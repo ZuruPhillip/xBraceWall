@@ -58,12 +58,18 @@ namespace CncWallStation.Services.DataCheck
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "版本解析失败，使用默认版本 V0.0.0");
-                version = "V0.0.0";
+                _logger.LogWarning(ex, "版本解析失败，使用默认版本 v{Version}", BimDataVersionResolver.DefaultVersion);
+                version = BimDataVersionResolver.DefaultVersion;
             }
 
-            // 2. 获取版本化校验器
-            var validator = _validatorFactory.GetValidator(version);
+            // 2. 获取版本化校验器（版本未注册时回退到最高版本）
+            var validatorResolution = _validatorFactory.Resolve(version);
+            var validator = validatorResolution.Instance;
+            if (validatorResolution.UsedFallback)
+            {
+                _logger.LogWarning("预检版本回退: WallId={WallKey}, 请求版本 v{Requested}, 实际版本 v{Actual}",
+                    wall.WallId, version, validatorResolution.ActualVersion);
+            }
             var allErrors = new List<ValidationErrorEntity>();
 
             // 3. BimData 校验
@@ -185,10 +191,21 @@ namespace CncWallStation.Services.DataCheck
                 {
                     try
                     {
-                        var mapper = _mapperFactory.GetMapper(version);
+                        var mapperResolution = _mapperFactory.Resolve(version);
+                        var mapper = mapperResolution.Instance;
                         var momWall = mapper.Map(wall.BimJsonData);
                         var momJson = JsonSerializer.Serialize(momWall, SharedJsonOptions.Instance);
                         wallToUpdate.UpdateMomJsonData(momJson);
+
+                        // 版本未注册已回退到最高版本 → 同步墙体 SchemaVersion
+                        if (mapperResolution.UsedFallback)
+                        {
+                            wallToUpdate.SetSchemaVersion(mapperResolution.ActualVersion);
+                            _logger.LogWarning(
+                                "预检转换版本回退: WallId={WallKey}, 请求版本 v{Requested}, 实际版本 v{Actual}, SchemaVersion 已同步更新",
+                                wallToUpdate.WallId, version, mapperResolution.ActualVersion);
+                        }
+
                         _logger.LogInformation("Converted 阶段：已生成 MomJson 写入 Wall.MomJsonData");
                     }
                     catch (Exception ex)
@@ -333,10 +350,11 @@ namespace CncWallStation.Services.DataCheck
             }
             catch
             {
-                version = "V0.0.0";
+                version = BimDataVersionResolver.DefaultVersion;
             }
 
-            var validator = _validatorFactory.GetValidator(version);
+            // 版本未注册时回退到最高版本（工厂内部记录告警）
+            var validator = _validatorFactory.Resolve(version).Instance;
             var allErrors = new List<ValidationErrorEntity>();
 
             var bimResults = await validator.ValidateBimDataAsync(wall.BimJsonData, wall.WallId);

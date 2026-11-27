@@ -179,6 +179,15 @@ namespace CncWallStation.Services
                 return result;
             }
 
+            // 版本不存在已回退到最高版本 → 把墙体 SchemaVersion 更新为实际使用的版本
+            if (convertResult.UsedFallback && !string.IsNullOrWhiteSpace(convertResult.ActualVersion))
+            {
+                wall.SetSchemaVersion(convertResult.ActualVersion!);
+                _logger.LogWarning(
+                    "墙体版本不存在，已按最高版本执行: WallId={WallId}, SchemaVersion → v{Version}",
+                    wallId, convertResult.ActualVersion);
+            }
+
             // 通过领域方法更新 MomJsonData + 阶段
             wall.UpdateMomJsonData(convertResult.MomJsonData!);
             wall.UpdatePipelineStage(PipelineStage.Converted);
@@ -322,14 +331,18 @@ namespace CncWallStation.Services
 
         // ==================== BimJSON → MomJSON 转换（版本控制） ====================
 
+        /// <summary>转换结果（含实际使用的版本与回退标志）</summary>
+        private readonly record struct ConversionOutcome(
+            bool Success, string? MomJsonData, string? ErrorMessage, string? ActualVersion, bool UsedFallback);
+
         /// <summary>
         /// BimJSON → MomJSON 转换（版本控制）
         /// 参考 ControllerPageViewModel.ConvertToMom 实现逻辑：
         /// 1. BimDataVersionResolver.ResolveVersion 解析版本
-        /// 2. BimWallMapperFactory.GetMapper 获取对应版本 Mapper
+        /// 2. BimWallMapperFactory.Resolve 获取对应版本 Mapper（版本不存在时回退到最高版本）
         /// 3. mapper.Map 执行转换
         /// </summary>
-        private (bool Success, string? MomJsonData, string? ErrorMessage) ConvertToMom(string bimJsonData)
+        private ConversionOutcome ConvertToMom(string bimJsonData)
         {
             try
             {
@@ -337,26 +350,26 @@ namespace CncWallStation.Services
                 string version = BimDataVersionResolver.ResolveVersion(bimJsonData);
                 _logger.LogInformation("检测到 BimData 版本：v{Version}", version);
 
-                // 2. 获取对应版本的 Mapper
-                IBimWallMapper mapper = _mapperFactory.GetMapper(version);
+                // 2. 获取对应版本的 Mapper（未注册则回退到最高版本）
+                var resolution = _mapperFactory.Resolve(version);
 
                 // 3. 转换 BimJson → MomWall 领域对象
-                var momWall = mapper.Map(bimJsonData);
+                var momWall = resolution.Instance.Map(bimJsonData);
 
-                // ── 3. 序列化 ─────────────────────────────────────────
+                // ── 4. 序列化 ─────────────────────────────────────────
                 var momJson = JsonSerializer.Serialize(momWall, SharedJsonOptions.Instance);
 
-                return (true, momJson, null);
+                return new ConversionOutcome(true, momJson, null, resolution.ActualVersion, resolution.UsedFallback);
             }
             catch (NotSupportedException ex)
             {
                 _logger.LogError(ex, "不支持的 BimData 版本");
-                return (false, null, $"不支持的 BimData 版本：{ex.Message}");
+                return new ConversionOutcome(false, null, $"不支持的 BimData 版本：{ex.Message}", null, false);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "BimJSON → MomJSON 版本控制转换异常");
-                return (false, null, $"转换异常: {ex.Message}");
+                return new ConversionOutcome(false, null, $"转换异常: {ex.Message}", null, false);
             }
         }
 
