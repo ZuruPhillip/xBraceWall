@@ -96,6 +96,10 @@
   <data name="Manual_Tab_BottomKey" xml:space="preserve"><value>底部剪力钉</value></data>
   <data name="Manual_Tab_TopKey" xml:space="preserve"><value>顶部剪力钉</value></data>
   <data name="Manual_Tab_Rebar" xml:space="preserve"><value>钢筋</value></data>
+  <data name="Manual_Tab_PositioningHoles" xml:space="preserve"><value>定位孔</value></data>
+  <data name="Manual_Tab_EdgeMoldGroove" xml:space="preserve"><value>边模槽</value></data>
+  <data name="Manual_Tab_MepDevice" xml:space="preserve"><value>MEP设备</value></data>
+  <data name="Manual_Tab_Mep" xml:space="preserve"><value>MEP管线</value></data>
   <data name="Manual_Tab_Json" xml:space="preserve"><value>JSON 预览</value></data>
   <data name="Manual_Btn_New" xml:space="preserve"><value>新建</value></data>
   <data name="Manual_Btn_Save" xml:space="preserve"><value>保存</value></data>

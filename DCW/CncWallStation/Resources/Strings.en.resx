@@ -351,6 +351,18 @@
   <data name="Manual_Tab_Rebar" xml:space="preserve">
     <value>Rebar</value>
   </data>
+  <data name="Manual_Tab_PositioningHoles" xml:space="preserve">
+    <value>Positioning Holes</value>
+  </data>
+  <data name="Manual_Tab_EdgeMoldGroove" xml:space="preserve">
+    <value>Edge Mold Groove</value>
+  </data>
+  <data name="Manual_Tab_MepDevice" xml:space="preserve">
+    <value>MEP Devices</value>
+  </data>
+  <data name="Manual_Tab_Mep" xml:space="preserve">
+    <value>MEP Piping</value>
+  </data>
   <data name="Manual_Tab_Json" xml:space="preserve">
     <value>JSON Preview</value>
   </data>

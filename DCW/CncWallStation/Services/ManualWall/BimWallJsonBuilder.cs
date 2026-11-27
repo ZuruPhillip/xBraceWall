@@ -55,6 +55,10 @@ namespace CncWallStation.Services.ManualWall
                 Id = wallId,
                 Pn = ManualWallDefaults.WallPn,
                 WallType = config.WallType.ToJsonValue(),
+                IsOutsideWall = config.IsOutsideWall,
+                PositioningHoles = BuildPositioningHoles(config),
+                MepCables = BuildMepCables(config),
+                MepDevices = BuildMepDevices(config),
                 AacDensity = ManualWallDefaults.AacDensity,
                 CoreHeight = config.Height,
                 CoreThickness = thickness,
@@ -162,6 +166,84 @@ namespace CncWallStation.Services.ManualWall
             {
                 if (!IsFinite(x) || x < 0f || x > config.Length)
                     errors.Add($"斜撑 X 坐标 {x} 超出墙体范围 [0, {config.Length}]");
+            }
+
+            // ── 定位孔 ────────────────────────────────────────────
+            for (int i = 0; i < config.PositioningHoles.Count; i++)
+            {
+                var hole = config.PositioningHoles[i];
+                if (hole == null || !IsFinite(hole.X) || !IsFinite(hole.Y))
+                {
+                    errors.Add($"定位孔第 {i + 1} 行的坐标不合法");
+                    continue;
+                }
+
+                if (hole.X < 0f || hole.X > config.Length)
+                    errors.Add($"定位孔第 {i + 1} 行的 X 坐标 {hole.X} 超出墙体范围 [0, {config.Length}]");
+
+                if (hole.Y < 0f || hole.Y > config.Thickness)
+                    errors.Add($"定位孔第 {i + 1} 行的 Y 坐标 {hole.Y} 需在 [0, {config.Thickness}] 范围内（Y 为墙厚方向）");
+            }
+
+            // ── MEP 设备 ──────────────────────────────────────────
+            for (int i = 0; i < config.MepDevices.Count; i++)
+            {
+                var device = config.MepDevices[i];
+                if (device == null || !IsFinite(device.X) || !IsFinite(device.Y))
+                {
+                    errors.Add($"MEP 设备第 {i + 1} 行的坐标不合法");
+                    continue;
+                }
+
+                if (device.X < 0f || device.X > config.Length)
+                    errors.Add($"MEP 设备第 {i + 1} 行的 X 坐标 {device.X} 超出墙体范围 [0, {config.Length}]");
+
+                if (device.Y < 0f || device.Y > config.Height)
+                    errors.Add($"MEP 设备第 {i + 1} 行的 Y 坐标 {device.Y} 超出墙体范围 [0, {config.Height}]");
+            }
+
+            // ── MEP 电缆 ──────────────────────────────────────────
+            for (int i = 0; i < config.MepCables.Count; i++)
+            {
+                var cable = config.MepCables[i];
+                var label = $"MEP 电缆第 {i + 1} 条";
+
+                if (cable?.Points == null || cable.Points.Count < 2)
+                {
+                    errors.Add($"{label}至少需要 2 个路径节点");
+                    continue;
+                }
+
+                var faces = new HashSet<bool>();
+
+                for (int j = 0; j < cable.Points.Count; j++)
+                {
+                    var point = cable.Points[j];
+                    if (point == null || !IsFinite(point.X) || !IsFinite(point.Y))
+                    {
+                        errors.Add($"{label}的第 {j + 1} 个节点坐标不合法");
+                        continue;
+                    }
+
+                    faces.Add(point.FrontFace);
+
+                    if (point.X < 0f || point.X > config.Length)
+                        errors.Add($"{label}的第 {j + 1} 个节点 X 坐标 {point.X} 超出墙体范围 [0, {config.Length}]");
+
+                    if (point.Y < 0f || point.Y > config.Height)
+                        errors.Add($"{label}的第 {j + 1} 个节点 Y 坐标 {point.Y} 超出墙体范围 [0, {config.Height}]");
+
+                    var type = (point.Type ?? string.Empty).Trim().ToLowerInvariant();
+                    if (type is ManualWallDefaults.MepPointTypeWaffleBox or ManualWallDefaults.MepPointTypeDevice)
+                    {
+                        if (j > 0 && j < cable.Points.Count - 1)
+                            errors.Add($"{label}的第 {j + 1} 个节点为 {point.Type}，只能作为首节点或末节点");
+                    }
+                }
+
+                // 转换器只读取首节点的加工面，加工面不一致时提示用户统一
+                if (faces.Count > 1)
+                    errors.Add($"{label}的所有节点加工面必须一致");
             }
 
             // ── 钢筋 ──────────────────────────────────────────────
@@ -389,6 +471,100 @@ namespace CncWallStation.Services.ManualWall
                     EndThreading = false
                 };
             }
+        }
+
+        /// <summary>定位孔：无数据时返回 null（JSON 中省略），有数据时聚合为一个对象</summary>
+        private static BimPositioningHoleDtoV000? BuildPositioningHoles(ManualWallConfig config)
+        {
+            var points = config.PositioningHoles
+                .Where(p => p != null)
+                .Select(p => new PointXyzDto { X = p.X, Y = p.Y, Z = 0f })
+                .ToList();
+
+            if (points.Count == 0)
+                return null;
+
+            return new BimPositioningHoleDtoV000
+            {
+                Pn = ManualWallDefaults.PositioningHolePn,
+                HoleDiameter = ManualWallDefaults.PositioningHoleDiameter,
+                Points = points
+            };
+        }
+
+        /// <summary>MEP 设备：PN 固定取默认值，无数据时返回 null</summary>
+        private static List<BimMepDeviceDtoV000>? BuildMepDevices(ManualWallConfig config)
+        {
+            var devices = config.MepDevices
+                .Where(d => d != null)
+                .Select(d => new BimMepDeviceDtoV000
+                {
+                    Pn = ManualWallDefaults.MepDevicePn,
+                    FrontFace = d.FrontFace,
+                    Position = new PointXyDto { X = d.X, Y = d.Y }
+                })
+                .ToList();
+
+            return devices.Count == 0 ? null : devices;
+        }
+
+        /// <summary>MEP 电缆：PN 固定取默认值，无数据时返回 null</summary>
+        private static List<BimMepCableDtoV000>? BuildMepCables(ManualWallConfig config)
+        {
+            var cables = new List<BimMepCableDtoV000>();
+
+            foreach (var cable in config.MepCables)
+            {
+                if (cable?.Points == null)
+                    continue;
+
+                var points = cable.Points
+                    .Where(p => p != null)
+                    .Select(p => new BimMepCablePointXyDto
+                    {
+                        FrontFace = p.FrontFace,
+                        Position = new PointXyDto { X = p.X, Y = p.Y },
+                        Type = string.IsNullOrWhiteSpace(p.Type) ? null : p.Type.Trim()
+                    })
+                    .ToList();
+
+                if (points.Count == 0)
+                    continue;
+
+                cables.Add(new BimMepCableDtoV000
+                {
+                    Pn = ManualWallDefaults.MepCablePn,
+                    Points = points,
+                    Hash = ComputeMepCableHash(points)
+                });
+            }
+
+            return cables.Count == 0 ? null : cables;
+        }
+
+        /// <summary>
+        /// 按节点坐标计算 FNV-1a 稳定哈希。
+        /// 转换器在 Pn 为空时用 Hash 作为特征 ID，固定 Pn 后该值仅用于保证
+        /// 同形状电缆每次生成结果一致（预览/保存/反解幂等）。
+        /// </summary>
+        private static long ComputeMepCableHash(List<BimMepCablePointXyDto> points)
+        {
+            const ulong offsetBasis = 14695981039346656037UL;
+            const ulong prime = 1099511628211UL;
+
+            var hash = offsetBasis;
+
+            foreach (var point in points)
+            {
+                unchecked
+                {
+                    hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(point.Position?.X ?? 0f)) * prime;
+                    hash = (hash ^ (uint)BitConverter.SingleToInt32Bits(point.Position?.Y ?? 0f)) * prime;
+                    hash = (hash ^ (uint)(point.FrontFace ? 1 : 0)) * prime;
+                }
+            }
+
+            return (long)(hash & long.MaxValue);
         }
 
         private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);

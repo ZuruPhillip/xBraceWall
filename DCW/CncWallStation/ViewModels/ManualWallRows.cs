@@ -1,12 +1,23 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CncWallStation.Services.ManualWall;
+using System.Collections.ObjectModel;
 
 namespace CncWallStation.ViewModels
 {
     /// <summary>
+    /// 可勾选行的基类（表格复选框 + 多选删除）
+    /// </summary>
+    public partial class SelectableRow : ObservableObject
+    {
+        /// <summary>是否勾选（用于多选删除）</summary>
+        [ObservableProperty]
+        private bool _isSelected;
+    }
+
+    /// <summary>
     /// 钢柱录入行（只录入 X/Z，Y 由生成器取默认值）
     /// </summary>
-    public partial class ManualColumnRow : ObservableObject
+    public partial class ManualColumnRow : SelectableRow
     {
         [ObservableProperty]
         private double _startX;
@@ -51,7 +62,7 @@ namespace CncWallStation.ViewModels
     /// <summary>
     /// BendingKey / 斜撑的单个 X 坐标行
     /// </summary>
-    public partial class KeyXRow : ObservableObject
+    public partial class KeyXRow : SelectableRow
     {
         [ObservableProperty]
         private double _x;
@@ -60,7 +71,7 @@ namespace CncWallStation.ViewModels
     /// <summary>
     /// 一组钢筋的录入行
     /// </summary>
-    public partial class RebarGroupRow : ObservableObject
+    public partial class RebarGroupRow : SelectableRow
     {
         /// <summary>钢筋方向（横向/纵向）</summary>
         [ObservableProperty]
@@ -117,5 +128,68 @@ namespace CncWallStation.ViewModels
             OnPropertyChanged(nameof(IsHorizontal));
             OnPropertyChanged(nameof(IsVertical));
         }
+    }
+
+    /// <summary>
+    /// 单个定位孔的录入行（X/Y，Z 固定写 0）
+    /// </summary>
+    public partial class PositioningHoleRow : SelectableRow
+    {
+        /// <summary>X 坐标（沿墙长）</summary>
+        [ObservableProperty]
+        private double _x;
+
+        /// <summary>Y 坐标（沿墙厚方向）</summary>
+        [ObservableProperty]
+        private double _y;
+    }
+
+    /// <summary>
+    /// MEP 设备录入行（PN 固定取默认值，不在界面维护）
+    /// </summary>
+    public partial class MepDeviceRow : SelectableRow
+    {
+        /// <summary>加工面：true=正面（Top），false=背面（Bottom）</summary>
+        [ObservableProperty]
+        private bool _frontFace = true;
+
+        /// <summary>X 坐标（沿墙长）</summary>
+        [ObservableProperty]
+        private double _x;
+
+        /// <summary>Y 坐标（沿墙高）</summary>
+        [ObservableProperty]
+        private double _y;
+    }
+
+    /// <summary>
+    /// MEP 电缆路径节点录入行
+    /// </summary>
+    public partial class MepCablePointRow : SelectableRow
+    {
+        /// <summary>加工面：true=正面（Top），false=背面（Bottom）</summary>
+        [ObservableProperty]
+        private bool _frontFace = true;
+
+        /// <summary>X 坐标（沿墙长）</summary>
+        [ObservableProperty]
+        private double _x;
+
+        /// <summary>Y 坐标（沿墙高）</summary>
+        [ObservableProperty]
+        private double _y;
+
+        /// <summary>节点类型（空=普通，corner/waffleBox/device/piercing）</summary>
+        [ObservableProperty]
+        private string _type = ManualWallDefaults.MepPointTypeNormal;
+    }
+
+    /// <summary>
+    /// 一条 MEP 电缆的录入行（PN 固定取默认值，不在界面维护）
+    /// </summary>
+    public partial class MepCableRow : SelectableRow
+    {
+        /// <summary>路径节点（至少 2 个）</summary>
+        public ObservableCollection<MepCablePointRow> Points { get; } = new();
     }
 }

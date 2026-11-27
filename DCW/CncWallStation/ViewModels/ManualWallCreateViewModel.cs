@@ -65,6 +65,16 @@ namespace CncWallStation.ViewModels
             new(RebarArrayDirection.Z, "沿 Z")
         };
 
+        /// <summary>MEP 电缆节点类型下拉选项（与转换器识别的 type 取值一致）</summary>
+        public IReadOnlyList<TextOption> MepPointTypeOptions { get; } = new List<TextOption>
+        {
+            new(ManualWallDefaults.MepPointTypeNormal, "普通"),
+            new(ManualWallDefaults.MepPointTypeCorner, "拐角"),
+            new(ManualWallDefaults.MepPointTypeWaffleBox, "华夫盒"),
+            new(ManualWallDefaults.MepPointTypeDevice, "设备"),
+            new(ManualWallDefaults.MepPointTypePiercing, "穿出")
+        };
+
         // ══════════════════════════════════════════════════════
         //  列表 / 查询状态
         // ══════════════════════════════════════════════════════
@@ -167,6 +177,31 @@ namespace CncWallStation.ViewModels
 
         [ObservableProperty]
         private RebarGroupRow? _selectedRebarGroup;
+
+        /// <summary>是否为外墙（边模槽判定）</summary>
+        [ObservableProperty]
+        private bool _isOutsideWall;
+
+        [ObservableProperty]
+        private ObservableCollection<PositioningHoleRow> _positioningHoles = new();
+
+        [ObservableProperty]
+        private PositioningHoleRow? _selectedPositioningHole;
+
+        [ObservableProperty]
+        private ObservableCollection<MepDeviceRow> _mepDevices = new();
+
+        [ObservableProperty]
+        private MepDeviceRow? _selectedMepDevice;
+
+        [ObservableProperty]
+        private ObservableCollection<MepCableRow> _mepCables = new();
+
+        [ObservableProperty]
+        private MepCableRow? _selectedMepCable;
+
+        [ObservableProperty]
+        private MepCablePointRow? _selectedMepCablePoint;
 
         [ObservableProperty]
         private string _jsonPreview = string.Empty;
@@ -398,6 +433,42 @@ namespace CncWallStation.ViewModels
                     ArrayCount = g.ArrayCount
                 }));
 
+                IsOutsideWall = config.IsOutsideWall;
+
+                PositioningHoles = new ObservableCollection<PositioningHoleRow>(
+                    config.PositioningHoles.Select(h => new PositioningHoleRow
+                    {
+                        X = h.X,
+                        Y = h.Y
+                    }));
+
+                MepDevices = new ObservableCollection<MepDeviceRow>(
+                    config.MepDevices.Select(d => new MepDeviceRow
+                    {
+                        FrontFace = d.FrontFace,
+                        X = d.X,
+                        Y = d.Y
+                    }));
+
+                MepCables = new ObservableCollection<MepCableRow>(
+                    config.MepCables.Select(c =>
+                    {
+                        var cable = new MepCableRow();
+                        foreach (var p in c.Points)
+                        {
+                            cable.Points.Add(new MepCablePointRow
+                            {
+                                FrontFace = p.FrontFace,
+                                X = p.X,
+                                Y = p.Y,
+                                Type = p.Type
+                            });
+                        }
+                        return cable;
+                    }));
+
+                SelectMepCable(MepCables.FirstOrDefault());
+
                 HookRows();
 
                 ErrorSummary = string.Empty;
@@ -520,6 +591,199 @@ namespace CncWallStation.ViewModels
             if (row == null) return;
             RebarGroups.Remove(row);
             MarkDirty();
+        }
+
+        // ══════════════════════════════════════════════════════
+        //  定位孔 / MEP 行操作
+        // ══════════════════════════════════════════════════════
+
+        [RelayCommand]
+        private void AddPositioningHole()
+        {
+            var row = new PositioningHoleRow
+            {
+                X = 0,
+                Y = Math.Round(Thickness / 2, 1)
+            };
+            row.PropertyChanged += Row_PropertyChanged;
+            PositioningHoles.Add(row);
+            MarkDirty();
+        }
+
+        [RelayCommand]
+        private void RemovePositioningHole(PositioningHoleRow? row)
+        {
+            if (row == null) return;
+            PositioningHoles.Remove(row);
+            MarkDirty();
+        }
+
+        [RelayCommand]
+        private void AddMepDevice()
+        {
+            var row = new MepDeviceRow
+            {
+                FrontFace = true,
+                X = 0,
+                Y = 0
+            };
+            row.PropertyChanged += Row_PropertyChanged;
+            MepDevices.Add(row);
+            MarkDirty();
+        }
+
+        [RelayCommand]
+        private void RemoveMepDevice(MepDeviceRow? row)
+        {
+            if (row == null) return;
+            MepDevices.Remove(row);
+            MarkDirty();
+        }
+
+        [RelayCommand]
+        private void AddMepCable()
+        {
+            var cable = new MepCableRow();
+            AddCablePointCore(cable, 0, 0);
+            AddCablePointCore(cable, 0, 0);
+
+            MepCables.Add(cable);
+            SelectMepCable(cable);
+            MarkDirty();
+        }
+
+        [RelayCommand]
+        private void RemoveMepCable(MepCableRow? row)
+        {
+            if (row == null) return;
+            MepCables.Remove(row);
+
+            if (ReferenceEquals(SelectedMepCable, row))
+                SelectMepCable(MepCables.LastOrDefault());
+
+            MarkDirty();
+        }
+
+        [RelayCommand]
+        private void AddMepCablePoint()
+        {
+            var cable = SelectedMepCable;
+            if (cable == null) return;
+
+            AddCablePointCore(cable, 0, 0);
+
+            SelectedMepCablePoint = cable.Points.LastOrDefault();
+            MarkDirty();
+        }
+
+        [RelayCommand]
+        private void RemoveMepCablePoint(MepCablePointRow? row)
+        {
+            if (row == null) return;
+
+            var cable = MepCables.FirstOrDefault(c => c.Points.Contains(row));
+            if (cable == null) return;
+
+            cable.Points.Remove(row);
+
+            if (ReferenceEquals(SelectedMepCablePoint, row))
+                SelectedMepCablePoint = cable.Points.LastOrDefault();
+
+            MarkDirty();
+        }
+
+        // ══════════════════════════════════════════════════════
+        //  多选删除（表格复选框）
+        // ══════════════════════════════════════════════════════
+
+        [RelayCommand]
+        private void RemoveSelectedColumns()
+        {
+            if (RemoveSelected(Columns) == 0) return;
+            RefreshColumnSides();
+        }
+
+        [RelayCommand]
+        private void RemoveSelectedBottomKeys() => RemoveSelected(BottomKeyXs);
+
+        [RelayCommand]
+        private void RemoveSelectedTopKeys() => RemoveSelected(TopKeyXs);
+
+        [RelayCommand]
+        private void RemoveSelectedBracings() => RemoveSelected(BracingXs);
+
+        [RelayCommand]
+        private void RemoveSelectedRebarGroups() => RemoveSelected(RebarGroups);
+
+        [RelayCommand]
+        private void RemoveSelectedPositioningHoles() => RemoveSelected(PositioningHoles);
+
+        [RelayCommand]
+        private void RemoveSelectedMepDevices() => RemoveSelected(MepDevices);
+
+        [RelayCommand]
+        private void RemoveSelectedMepCables()
+        {
+            var selectedCableRemoved = SelectedMepCable?.IsSelected == true;
+
+            if (RemoveSelected(MepCables) > 0 && selectedCableRemoved)
+                SelectMepCable(MepCables.LastOrDefault());
+        }
+
+        [RelayCommand]
+        private void RemoveSelectedMepCablePoints()
+        {
+            var cable = SelectedMepCable;
+            if (cable == null)
+                return;
+
+            var selectedPointRemoved = SelectedMepCablePoint?.IsSelected == true;
+
+            if (RemoveSelected(cable.Points) > 0 && selectedPointRemoved)
+                SelectedMepCablePoint = cable.Points.LastOrDefault();
+        }
+
+        /// <summary>删除集合中所有勾选行，返回删除数量（有删除时置脏）</summary>
+        private int RemoveSelected<T>(ObservableCollection<T> rows) where T : SelectableRow
+        {
+            var selected = rows.Where(r => r.IsSelected).ToList();
+            if (selected.Count == 0)
+                return 0;
+
+            foreach (var row in selected)
+                rows.Remove(row);
+
+            MarkDirty();
+            return selected.Count;
+        }
+
+        /// <summary>向电缆追加一个节点（沿用首个节点的加工面，转换器只读取首节点）</summary>
+        private void AddCablePointCore(MepCableRow cable, double x, double y)
+        {
+            var frontFace = cable.Points.FirstOrDefault()?.FrontFace ?? true;
+
+            var point = new MepCablePointRow
+            {
+                FrontFace = frontFace,
+                X = x,
+                Y = y,
+                Type = ManualWallDefaults.MepPointTypeNormal
+            };
+            point.PropertyChanged += Row_PropertyChanged;
+
+            cable.Points.Add(point);
+        }
+
+        /// <summary>切换选中电缆并同步节点选中项</summary>
+        private void SelectMepCable(MepCableRow? cable)
+        {
+            SelectedMepCable = cable;
+            SelectedMepCablePoint = cable?.Points.FirstOrDefault();
+        }
+
+        partial void OnSelectedMepCableChanged(MepCableRow? value)
+        {
+            SelectedMepCablePoint = value?.Points.FirstOrDefault();
         }
 
         // ══════════════════════════════════════════════════════
@@ -731,6 +995,28 @@ namespace CncWallStation.ViewModels
             Height = (float)Height,
             Thickness = (float)Thickness,
             WallType = SelectedWallTypeOption?.Value ?? WallType.XBraceWall,
+            IsOutsideWall = IsOutsideWall,
+            PositioningHoles = PositioningHoles.Select(h => new ManualPositioningHoleConfig
+            {
+                X = (float)h.X,
+                Y = (float)h.Y
+            }).ToList(),
+            MepDevices = MepDevices.Select(d => new ManualMepDeviceConfig
+            {
+                FrontFace = d.FrontFace,
+                X = (float)d.X,
+                Y = (float)d.Y
+            }).ToList(),
+            MepCables = MepCables.Select(c => new ManualMepCableConfig
+            {
+                Points = c.Points.Select(p => new ManualMepCablePointConfig
+                {
+                    FrontFace = p.FrontFace,
+                    X = (float)p.X,
+                    Y = (float)p.Y,
+                    Type = p.Type ?? string.Empty
+                }).ToList()
+            }).ToList(),
             Columns = Columns.Select(c => new ManualColumnConfig
             {
                 StartX = (float)c.StartX,
@@ -775,11 +1061,22 @@ namespace CncWallStation.ViewModels
             foreach (var row in TopKeyXs) row.PropertyChanged += Row_PropertyChanged;
             foreach (var row in BracingXs) row.PropertyChanged += Row_PropertyChanged;
             foreach (var row in RebarGroups) row.PropertyChanged += Row_PropertyChanged;
+            foreach (var row in PositioningHoles) row.PropertyChanged += Row_PropertyChanged;
+            foreach (var row in MepDevices) row.PropertyChanged += Row_PropertyChanged;
+
+            foreach (var cable in MepCables)
+            {
+                foreach (var point in cable.Points) point.PropertyChanged += Row_PropertyChanged;
+            }
         }
 
         private void Row_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
             if (_isApplyingConfig) return;
+
+            // 勾选行仅用于多选删除，不代表数据变更
+            if (e.PropertyName == nameof(SelectableRow.IsSelected))
+                return;
 
             IsDirty = true;
 
@@ -787,6 +1084,28 @@ namespace CncWallStation.ViewModels
             {
                 RefreshColumnSides();
                 UpdateXBracePreview();
+            }
+
+            // 同一条电缆的所有节点共用加工面（转换器只读取首节点）
+            if (sender is MepCablePointRow changedPoint
+                && e.PropertyName == nameof(MepCablePointRow.FrontFace))
+            {
+                SyncCablePointFace(changedPoint);
+            }
+        }
+
+        /// <summary>把节点的加工面同步到同一条电缆的其他节点</summary>
+        private void SyncCablePointFace(MepCablePointRow changedPoint)
+        {
+            var cable = MepCables.FirstOrDefault(c => c.Points.Contains(changedPoint));
+            if (cable == null) return;
+
+            foreach (var point in cable.Points)
+            {
+                if (ReferenceEquals(point, changedPoint) || point.FrontFace == changedPoint.FrontFace)
+                    continue;
+
+                point.FrontFace = changedPoint.FrontFace;
             }
         }
 
@@ -797,6 +1116,7 @@ namespace CncWallStation.ViewModels
             nameof(Length), nameof(Height), nameof(Thickness),
             nameof(SelectedWallTypeOption),
             nameof(BottomKeyY), nameof(TopKeyY),
+            nameof(IsOutsideWall),
             nameof(SelectedProject)
         };
 
@@ -821,4 +1141,7 @@ namespace CncWallStation.ViewModels
 
     /// <summary>通用枚举下拉选项</summary>
     public sealed record EnumOption<T>(T Value, string Display) where T : struct, Enum;
+
+    /// <summary>字符串值下拉选项</summary>
+    public sealed record TextOption(string Value, string Display);
 }

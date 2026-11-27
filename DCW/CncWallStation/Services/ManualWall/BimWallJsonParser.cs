@@ -37,13 +37,16 @@ namespace CncWallStation.Services.ManualWall
             {
                 WallId = dto.Id ?? string.Empty,
                 Thickness = dto.CoreThickness,
-                WallType = WallTypeExtensions.FromJsonValue(dto.WallType)
+                WallType = WallTypeExtensions.FromJsonValue(dto.WallType),
+                IsOutsideWall = dto.IsOutsideWall
             };
 
             ResolveSize(dto, config);
             ResolveColumns(dto, config);
             ResolveBendingKeys(dto, config);
             ResolveTopPlate(dto, config);
+            ResolvePositioningHoles(dto, config);
+            ResolveMep(dto, config);
             ResolveRebars(dto, config);
 
             return config;
@@ -128,6 +131,55 @@ namespace CncWallStation.Services.ManualWall
 
             if (bracingXs.Count > 0)
                 config.BracingXs = bracingXs;
+        }
+
+        private static void ResolvePositioningHoles(BimWallDtoV000 dto, ManualWallConfig config)
+        {
+            var points = dto.PositioningHoles?.Points;
+            if (points == null || points.Count == 0)
+                return;
+
+            config.PositioningHoles = points
+                .Where(p => p != null)
+                .Select(p => new ManualPositioningHoleConfig { X = p.X, Y = p.Y })
+                .ToList();
+        }
+
+        private static void ResolveMep(BimWallDtoV000 dto, ManualWallConfig config)
+        {
+            if (dto.MepDevices is { Count: > 0 })
+            {
+                config.MepDevices = dto.MepDevices
+                    .Where(d => d?.Position != null)
+                    .Select(d => new ManualMepDeviceConfig
+                    {
+                        FrontFace = d!.FrontFace,
+                        X = d.Position!.X,
+                        Y = d.Position.Y
+                    })
+                    .ToList();
+            }
+
+            if (dto.MepCables is { Count: > 0 })
+            {
+                config.MepCables = dto.MepCables
+                    .Where(c => c?.Points != null)
+                    .Select(c => new ManualMepCableConfig
+                    {
+                        Points = c!.Points!
+                            .Where(p => p?.Position != null)
+                            .Select(p => new ManualMepCablePointConfig
+                            {
+                                FrontFace = p!.FrontFace,
+                                X = p.Position!.X,
+                                Y = p.Position.Y,
+                                Type = p.Type ?? string.Empty
+                            })
+                            .ToList()
+                    })
+                    .Where(c => c.Points.Count > 0)
+                    .ToList();
+            }
         }
 
         private static void ResolveRebars(BimWallDtoV000 dto, ManualWallConfig config)

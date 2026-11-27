@@ -99,6 +99,60 @@ namespace CncWallStation.Services.ManualWall
     }
 
     /// <summary>
+    /// 单个定位孔的录入配置（只录入 X/Y，Z 固定写 0）
+    /// </summary>
+    public class ManualPositioningHoleConfig
+    {
+        /// <summary>X 坐标（沿墙长）</summary>
+        public float X { get; set; }
+
+        /// <summary>Y 坐标（沿墙厚方向）</summary>
+        public float Y { get; set; }
+    }
+
+    /// <summary>
+    /// MEP 设备录入配置（PN 由生成器取默认值）
+    /// </summary>
+    public class ManualMepDeviceConfig
+    {
+        /// <summary>加工面：true=正面（Top），false=背面（Bottom）</summary>
+        public bool FrontFace { get; set; } = true;
+
+        /// <summary>X 坐标（沿墙长）</summary>
+        public float X { get; set; }
+
+        /// <summary>Y 坐标（沿墙高）</summary>
+        public float Y { get; set; }
+    }
+
+    /// <summary>
+    /// MEP 电缆路径节点录入配置
+    /// </summary>
+    public class ManualMepCablePointConfig
+    {
+        /// <summary>加工面：true=正面（Top），false=背面（Bottom）</summary>
+        public bool FrontFace { get; set; } = true;
+
+        /// <summary>X 坐标（沿墙长）</summary>
+        public float X { get; set; }
+
+        /// <summary>Y 坐标（沿墙高）</summary>
+        public float Y { get; set; }
+
+        /// <summary>节点类型（空=普通，corner/waffleBox/device/piercing）</summary>
+        public string Type { get; set; } = string.Empty;
+    }
+
+    /// <summary>
+    /// 一条 MEP 电缆的录入配置（PN 由生成器取默认值）
+    /// </summary>
+    public class ManualMepCableConfig
+    {
+        /// <summary>路径节点（至少 2 个）</summary>
+        public List<ManualMepCablePointConfig> Points { get; set; } = new();
+    }
+
+    /// <summary>
     /// 「手动创建」页面的墙体特征配置（表单模型）
     /// </summary>
     public class ManualWallConfig
@@ -129,6 +183,18 @@ namespace CncWallStation.Services.ManualWall
 
         /// <summary>墙体类型</summary>
         public WallType WallType { get; set; } = WallType.XBraceWall;
+
+        /// <summary>是否为外墙（边模槽判定），默认 false</summary>
+        public bool IsOutsideWall { get; set; }
+
+        /// <summary>定位孔列表</summary>
+        public List<ManualPositioningHoleConfig> PositioningHoles { get; set; } = new();
+
+        /// <summary>MEP 设备列表</summary>
+        public List<ManualMepDeviceConfig> MepDevices { get; set; } = new();
+
+        /// <summary>MEP 电缆列表</summary>
+        public List<ManualMepCableConfig> MepCables { get; set; } = new();
 
         /// <summary>钢柱列表</summary>
         public List<ManualColumnConfig> Columns { get; set; } = new();

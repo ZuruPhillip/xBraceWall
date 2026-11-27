@@ -26,6 +26,15 @@ namespace CncWallStation.Services.ManualWall
         public const string RebarPn = "10015";
         public const string BracingCutoutPn = "10030";
 
+        /// <summary>定位孔产品号（与 BendingKey 一致）</summary>
+        public const string PositioningHolePn = "10016";
+
+        /// <summary>MEP 电缆产品号（界面不展示，固定默认值）</summary>
+        public const string MepCablePn = "MEP_CABLE_5";
+
+        /// <summary>MEP 设备产品号（界面不展示，固定默认值）</summary>
+        public const string MepDevicePn = "MEP_DEVICE_8";
+
         // ── 几何/材料默认值 ──────────────────────────────────────
         /// <summary>AAC 密度</summary>
         public const float AacDensity = 500f;
@@ -44,6 +53,21 @@ namespace CncWallStation.Services.ManualWall
 
         /// <summary>剪力钉孔径</summary>
         public const float StudHoleDiameter = 12f;
+
+        /// <summary>定位孔孔径（与 PLC 定位孔钻 Φ25 对齐）</summary>
+        public const float PositioningHoleDiameter = 25f;
+
+        // ── MEP 电缆节点类型（与 BimMepCablePointXyDto.Type 对齐）──
+        /// <summary>普通节点（直线段）</summary>
+        public const string MepPointTypeNormal = "";
+        /// <summary>拐角节点（R60 圆角）</summary>
+        public const string MepPointTypeCorner = "corner";
+        /// <summary>华夫盒节点（仅端点）</summary>
+        public const string MepPointTypeWaffleBox = "waffleBox";
+        /// <summary>设备节点（仅端点）</summary>
+        public const string MepPointTypeDevice = "device";
+        /// <summary>穿出节点（普通直线段处理）</summary>
+        public const string MepPointTypePiercing = "piercing";
 
         /// <summary>钢筋直径（转换器不参与加工，仅记录）</summary>
         public const float RebarDiameter = 6f;

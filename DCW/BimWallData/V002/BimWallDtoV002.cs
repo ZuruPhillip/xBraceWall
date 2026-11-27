@@ -16,6 +16,14 @@ namespace BimWallData.V002
         [JsonProperty("coreHeight")]
         public float CoreHeight { get; set; }
 
+        /// <summary>是否为外墙（边模槽判定），默认 false</summary>
+        [JsonProperty("isOutsideWall")]
+        public bool IsOutsideWall { get; set; }
+
+        /// <summary>定位孔（结构与 BimStudDtoV002 一致），默认为空</summary>
+        [JsonProperty("positioningHoles")]
+        public BimPositioningHoleDtoV002? PositioningHoles { get; set; }
+
         [JsonProperty("aacSlices")]
         public List<BimAacSliceDtoV002>? AacSlices { get; set; }
 
