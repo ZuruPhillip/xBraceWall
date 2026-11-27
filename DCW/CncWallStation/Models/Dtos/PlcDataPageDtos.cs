@@ -39,8 +39,20 @@ namespace CncWallStation.Models.Dtos
         [ObservableProperty]
         private float _z1;
 
-        /// <summary>排序序号</summary>
+        /// <summary>排序序号（内部 0 基，用于持久化排序）</summary>
         public int SortOrder { get; set; }
+
+        /// <summary>表格 "#" 列显示用的序号（1 基）</summary>
+        public int DisplayIndex => SortOrder + 1;
+
+        /// <summary>来源特征描述（原始值，参与持久化，不做本地化）</summary>
+        public string Description { get; set; } = string.Empty;
+
+        /// <summary>表格展示用描述：描述仅按中文维护，英文界面不展示</summary>
+        public string DescriptionDisplay =>
+            LocalizationService.Instance.CurrentLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase)
+                ? Description
+                : string.Empty;
 
         /// <summary>原始 PlcInstruction 转 DTO</summary>
         public static PlcInstructionDto FromPlcInstruction(Plcs.PlcInstruction inst, int sortOrder = 0)
@@ -56,7 +68,8 @@ namespace CncWallStation.Models.Dtos
                 X1 = inst.X1,
                 Y1 = inst.Y1,
                 Z1 = inst.Z1,
-                SortOrder = sortOrder
+                SortOrder = sortOrder,
+                Description = inst.Description ?? string.Empty
             };
         }
 
@@ -73,7 +86,8 @@ namespace CncWallStation.Models.Dtos
                 Z0 = Z0,
                 X1 = X1,
                 Y1 = Y1,
-                Z1 = Z1
+                Z1 = Z1,
+                Description = Description
             };
         }
     }

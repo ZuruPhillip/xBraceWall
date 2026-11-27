@@ -20,7 +20,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = w.Width,
                 Y1 = w.Height,
                 Z1 = w.Depth            //ctx.TargetThickness   // 穿透
-            });
+            }, w.Description);
         }
     }
 }

@@ -1165,6 +1165,7 @@ namespace CncWallStation.ViewModels
 				Priority = dto.Priority,
 				Status = (ProcessStatus)dto.Status,
 				AuditStatus = dto.AuditStatus,
+				SourceType = dto.SourceType,
 				SchemaVersion = dto.SchemaVersion,
 				IsDeleted = dto.IsDeleted,
 				UpdatedAt = dto.UpdatedAt,
@@ -1266,14 +1267,14 @@ namespace CncWallStation.ViewModels
         private static async Task ExportCsvAsync(string filePath, List<WallListItem> data)
         {
             await using var writer = new StreamWriter(filePath, false, System.Text.Encoding.UTF8);
-            await writer.WriteLineAsync("项目名称,楼层,墙体ID,墙体名称,版本号,导入时间,管线阶段,加工优先级,生产状态,审核状态");
+            await writer.WriteLineAsync("项目名称,楼层,墙体ID,墙体名称,版本号,导入时间,管线阶段,加工优先级,生产状态,审核状态,数据来源");
 
             foreach (var item in data)
             {
                 await writer.WriteLineAsync(
                     $"\"{item.ProjectName}\",{item.Floor},\"{item.WallId}\",\"{item.WallName}\"," +
                     $"{item.SchemaVersion}," +
-                    $"\"{item.ImportTime:yyyy-MM-dd HH:mm:ss}\",{item.PipelineStageText},{item.Priority},{item.Status},{item.AuditStatusText}");
+                    $"\"{item.ImportTime:yyyy-MM-dd HH:mm:ss}\",{item.PipelineStageText},{item.Priority},{item.Status},{item.AuditStatusText},{item.SourceTypeText}");
             }
         }
 
@@ -1292,6 +1293,7 @@ namespace CncWallStation.ViewModels
                 Priority = x.Priority,
                 Status = x.Status.ToString(),
                 AuditStatus = x.AuditStatusText,
+                SourceType = x.SourceTypeText,
                 x.ValidationErrorSummary
             }).ToList();
 

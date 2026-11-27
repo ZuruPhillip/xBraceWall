@@ -55,7 +55,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = wallLength,// 墙长度
                 Y1 = WallConstants.TopPlateGrooveDepth,                     
                 Z1 = WallConstants.TopPlateGrooveWidth 
-            });
+            }, g.Description);
         }
     }
 }

@@ -22,13 +22,15 @@ namespace CncWallStation.Features
         public Pocket(string id, MachineSide side,
                       Vec2 center, float width, float length,
                       float depth, float cornerRadius = 0f,
-                      PocketType pocketType = PocketType.General)
+                      PocketType pocketType = PocketType.General,
+                      string description = "")
             : base(id, FeatureType.Pocket, side, center, depth)
         {
             Width = width;
             Length = length;
             CornerRadius = cornerRadius;
             PocketType = pocketType;
+            Description = description;
         }
 
         public Pocket() : base() { }

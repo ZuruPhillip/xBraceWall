@@ -30,7 +30,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = p.Length,
                 Y1 = p.Width,
                 Z1 = p.Depth
-            });
+            }, p.Description);
         }
     }
 }

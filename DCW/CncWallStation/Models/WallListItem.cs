@@ -138,6 +138,15 @@ namespace CncWallStation.Models
 				? AuditStatusExtensions.FromInt(AuditStatus).ToDisplayTextEn()
 				: AuditStatusExtensions.FromInt(AuditStatus).ToDisplayText();
 
+		/// <summary>数据来源：0=自动导入，1=手动创建</summary>
+		public int SourceType { get; set; } = 0;
+
+		/// <summary>数据来源显示文本</summary>
+		public string SourceTypeText =>
+			CncWallStation.Localization.LocalizationService.Instance.CurrentLanguage.StartsWith("en")
+				? WallSourceTypeExtensions.FromInt(SourceType).ToDisplayTextEn()
+				: WallSourceTypeExtensions.FromInt(SourceType).ToDisplayText();
+
 		/// <summary>Schema 版本号（来自 BimJson schema 字段）</summary>
 		public string SchemaVersion { get; set; } = "V0.0.0";
 

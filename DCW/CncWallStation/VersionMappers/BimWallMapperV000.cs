@@ -3,7 +3,6 @@ using CncWallStation.Consts;
 using CncWallStation.Features;
 using CncWallStation.Features.Grooves;
 using CncWallStation.Features.MepSlots;
-using CncWallStation.Features.Props;
 using CncWallStation.MomWallData;
 using CncWallStation.Transforms;
 using Infrastructure.Maths;
@@ -14,6 +13,12 @@ namespace CncWallStation.VersionMappers
     public class BimWallMapperV000 : IBimWallMapper
     {
         public string SupportedVersion => "0.0.0";
+
+        /// <summary>历史默认斜撑中心 X（BimJson 未提供 bracingCutouts 时回落此值）</summary>
+        private const float DefaultProppingCenterX = 2000f;
+
+        /// <summary>坐标去重容差（mm）</summary>
+        private const float CoordinateTolerance = 1e-3f;
 
         public MomWall Map(string json)
         {
@@ -51,13 +56,18 @@ namespace CncWallStation.VersionMappers
             ConvertMepCableToFeature(dto.MepCables, momWallData);
 
             //生成设备盒线槽数据
-            ConvertDeviceToFeature(dto.MepDevices,momWallData);
+            ConvertDeviceToFeature(dto.MepDevices, momWallData);
 
-            //生成斜撑数据
-            ConvertProppingToFeature(2000f,momWallData);
+            //生成斜撑数据（优先读取 topPlate.bracingCutouts 中的 X 位置，缺失时回落到历史默认 2000mm）
+            var proppingXs = CollectBracingCutoutXs(dto.TopPlate);
+            if (proppingXs.Count == 0)
+                proppingXs.Add(DefaultProppingCenterX);
+
+            foreach (var proppingX in proppingXs)
+                ConvertProppingToFeature(proppingX, momWallData);
 
             //生成窗户数据
-            ConvertOpeningToFeature(dto.OpeningHoles,momWallData);
+            ConvertOpeningToFeature(dto.OpeningHoles, momWallData);
 
             return momWallData;
         }
@@ -103,7 +113,8 @@ namespace CncWallStation.VersionMappers
                     endPt: leftLowerEndPt,
                     width: WallConstants.ColumnSteelGrooveLowerWidth,
                     depth: WallConstants.ColumnSteelGrooveDepth,
-                    grooveType: GrooveType.SteelColumn);
+                    grooveType: GrooveType.SteelColumn,
+                    description: "钢柱槽下段");
 
                     momWallData.Features.Add(leftColumnGrooveLower);
 
@@ -118,7 +129,8 @@ namespace CncWallStation.VersionMappers
                     endPt: leftUpperEndPt,
                     width: WallConstants.ColumnSteelGrooveUpperWidth,
                     depth: WallConstants.ColumnSteelGrooveDepth,
-                    grooveType: GrooveType.SteelColumn);
+                    grooveType: GrooveType.SteelColumn,
+                    description: "钢柱槽上段");
 
                     momWallData.Features.Add(leftColumnGrooveUpper);
 
@@ -135,7 +147,8 @@ namespace CncWallStation.VersionMappers
                             endPt: columnGrooveLeftBaseEndPt,
                             width: WallConstants.BaseBracketGrooveWidth,
                             depth: WallConstants.BaseBracketGrooveDepth,
-                            grooveType: GrooveType.BaseBracket);
+                            grooveType: GrooveType.BaseBracket,
+                            description: "左侧钢柱底板槽");
                     momWallData.Features.Add(leftBasePlateGroove);
                     break;
 
@@ -153,7 +166,8 @@ namespace CncWallStation.VersionMappers
                     endPt: rightLowerEndPt,
                     width: WallConstants.ColumnSteelGrooveLowerWidth,
                     depth: WallConstants.ColumnSteelGrooveDepth,
-                    grooveType: GrooveType.SteelColumn);
+                    grooveType: GrooveType.SteelColumn,
+                    description: "钢柱槽下段");
 
                     momWallData.Features.Add(rightColumnGrooveLower);
 
@@ -168,7 +182,8 @@ namespace CncWallStation.VersionMappers
                     endPt: rightUpperEndPt,
                     width: WallConstants.ColumnSteelGrooveUpperWidth,
                     depth: WallConstants.ColumnSteelGrooveDepth,
-                    grooveType: GrooveType.SteelColumn);
+                    grooveType: GrooveType.SteelColumn,
+                    description: "钢柱槽上段");
 
                     momWallData.Features.Add(rightColumnGrooveUpper);
 
@@ -185,7 +200,8 @@ namespace CncWallStation.VersionMappers
                             endPt: columnGrooveBaseRightEndPt,
                             width: WallConstants.BaseBracketGrooveWidth,
                             depth: WallConstants.BaseBracketGrooveDepth,
-                            grooveType: GrooveType.BaseBracket);
+                            grooveType: GrooveType.BaseBracket,
+                            description: "右侧钢柱底板槽");
                     momWallData.Features.Add(rightBasePlateGroove);
                     break;
 
@@ -228,7 +244,8 @@ namespace CncWallStation.VersionMappers
                     endPt: topPlateEndPt,
                     width: topPlateWidth,
                     depth: WallConstants.TopPlateGrooveDepth,
-                    grooveType: GrooveType.TopPlate);
+                    grooveType: GrooveType.TopPlate,
+                    description: "顶板槽");
 
             momWallData.Features.Add(topPlateGroove);
         }
@@ -277,11 +294,12 @@ namespace CncWallStation.VersionMappers
                         ? $"Studs-{pn}"
                         : $"Studs-{pn}-{j:D2}";
 
-                    // ── 中心点（Front 面：X=墙长，Z=墙高）────
-                    var center = new Vec2((float)point.X, WallConstants.StudEdgeDistance);
+                    // ── 中心点（Front 面：X=墙长，Y=BimJson 中给定的加工位置，缺省回落 StudEdgeDistance）────
+                    var center = new Vec2(
+                        (float)point.X,
+                        point.Y > 0f ? (float)point.Y : WallConstants.StudEdgeDistance);
 
                     // ── 构造腰形孔 Feature ────────────────────
-                    //    总长 200 = 两圆心距(175) + 2 × 半径(12.5)
                     var hole = Hole.CreateSlotted(
                         id: id,
                         side: MachineSide.Front,
@@ -290,7 +308,8 @@ namespace CncWallStation.VersionMappers
                         depth: WallConstants.StudSlotHoleDepth,
                         slotLength: WallConstants.StudSlotHoleTotalLength
                                     - WallConstants.StudSlotHoleRadius * 2f,
-                        throughHole: false);
+                        throughHole: false,
+                        description: "顶板螺柱腰孔");
 
                     momWallData.Features.Add(hole);
                 }
@@ -315,7 +334,8 @@ namespace CncWallStation.VersionMappers
                     endPt: glueSealEndPt,
                     width: WallConstants.GlueSealGrooveWidth,
                     depth: WallConstants.GlueSealGrooveDepth,
-                    grooveType: GrooveType.GlueSeal);
+                    grooveType: GrooveType.GlueSeal,
+                    description: "胶水密封槽");
 
             momWallData.Features.Add(glueSealGroove);
         }
@@ -356,7 +376,8 @@ namespace CncWallStation.VersionMappers
                 depth: WallConstants.BendingKeyHoleDepth,                // 孔加工深度
                 slotLength: WallConstants.BendingKeyHoleSlotLength,      // 两圆心距
                 slotAngleDeg: WallConstants.BendingKeyHoleSlotAngleDeg,  // 沿 X 轴
-                throughHole: false
+                throughHole: false,
+                description: "定位孔"
                 );
 
                 momWallData.Features.Add(slottedHole);
@@ -400,7 +421,8 @@ namespace CncWallStation.VersionMappers
                 width: WallConstants.DevicePocketWidth,
                 depth: WallConstants.DevicePocketDepth,
                 cornerRadius: WallConstants.DevicePocketCornerRadius,
-                pocketType: PocketType.SwitchBox);
+                pocketType: PocketType.SwitchBox,
+                description: "开关盒槽");
 
             momWallData.Features.Add(pocket);
         }
@@ -617,6 +639,42 @@ namespace CncWallStation.VersionMappers
         #region Propping 斜撑
 
         /// <summary>
+        /// 从 topPlate[].bracingCutouts[].points[] 中收集斜撑中心 X（去重、保序、过滤非法值）。
+        /// </summary>
+        /// <param name="topPlates">顶板 DTO 列表</param>
+        /// <returns>斜撑中心 X 列表；数据缺失时返回空列表</returns>
+        private static List<float> CollectBracingCutoutXs(List<BimTopPlateDtoV000>? topPlates)
+        {
+            var result = new List<float>();
+
+            if (topPlates == null || topPlates.Count == 0)
+                return result;
+
+            foreach (var topPlate in topPlates)
+            {
+                if (topPlate?.BracingCutouts == null || topPlate.BracingCutouts.Count == 0)
+                    continue;
+
+                foreach (var cutout in topPlate.BracingCutouts)
+                {
+                    if (cutout?.Points == null || cutout.Points.Count == 0)
+                        continue;
+
+                    foreach (var point in cutout.Points)
+                    {
+                        if (point == null) continue;
+                        if (float.IsNaN(point.X) || float.IsInfinity(point.X)) continue;
+                        if (result.Any(x => MathF.Abs(x - point.X) <= CoordinateTolerance)) continue;
+
+                        result.Add(point.X);
+                    }
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
         /// 以斜撑中心 X 为定位，生成斜撑 Pocket、顶部螺栓孔与正面螺栓孔并添加到 MomWall
         /// （斜撑槽 Propping Feature 的生成逻辑暂时注释，需要时取消注释即可）
         /// </summary>
@@ -678,7 +736,8 @@ namespace CncWallStation.VersionMappers
                     length: WallConstants.TopPlatePocket0Length,
                     width: WallConstants.TopPlatePocket0Width,
                     depth: WallConstants.TopPlatePocket0Depth,
-                    pocketType: PocketType.Propping));
+                    pocketType: PocketType.Propping,
+                    description: "斜撑固定槽-01"));
 
                 // ── Pocket 02：长 106 × 宽 18 × 深 36 ────────────
                 momWallData.Features.Add(new Pocket(
@@ -689,7 +748,8 @@ namespace CncWallStation.VersionMappers
                     length: WallConstants.TopPlatePocket1Length,
                     width: WallConstants.TopPlatePocket1Width,
                     depth: WallConstants.TopPlatePocket1Depth,
-                    pocketType: PocketType.Propping));
+                    pocketType: PocketType.Propping,
+                    description: "斜撑固定槽-02"));
 
                 // ── Pocket 03：长 252 × 宽 4 × 深 100 ────────────
                 momWallData.Features.Add(new Pocket(
@@ -700,7 +760,8 @@ namespace CncWallStation.VersionMappers
                     length: WallConstants.TopPlatePocket2Length,
                     width: WallConstants.TopPlatePocket2Width,
                     depth: WallConstants.TopPlatePocket2Depth,
-                    pocketType: PocketType.Propping));
+                    pocketType: PocketType.Propping,
+                    description: "斜撑固定槽-03"));
             }
         }
         #endregion
@@ -820,7 +881,8 @@ namespace CncWallStation.VersionMappers
                     endPt: splitPt,
                     width: WallConstants.XBraceGrooveWidth,
                     depth: WallConstants.XBraceGrooveDepth,
-                    grooveType: GrooveType.XBraceSteel));
+                    grooveType: GrooveType.XBraceSteel,
+                    description: "斜撑钢槽下段"));
 
                 // 上段槽（自分割点至顶端）
                 momWallData.Features.Add(new Groove(
@@ -830,7 +892,8 @@ namespace CncWallStation.VersionMappers
                     endPt: top,
                     width: WallConstants.XBraceUpperGrooveWidth,
                     depth: WallConstants.XBraceGrooveDepth,
-                    grooveType: GrooveType.XBraceSteel));
+                    grooveType: GrooveType.XBraceSteel,
+                    description: "斜撑钢槽上段"));
             }
 
             // ── 9. 交点处：沿 4 条交线方向各生成 1 个槽 ──────────
@@ -866,7 +929,8 @@ namespace CncWallStation.VersionMappers
                     endPt: slotEnd,
                     width: WallConstants.XBraceCenterGrooveWidth,
                     depth: WallConstants.XBraceCenterGrooveDepth,
-                    grooveType: GrooveType.XBraceSteel));
+                    grooveType: GrooveType.XBraceSteel,
+                    description: "斜撑钢槽中心槽"));
             }
         }
 
@@ -896,11 +960,11 @@ namespace CncWallStation.VersionMappers
 
             // ── 2. 中心点 ───────────────────────────────────────
             float offsetX = WallConstants.SidePlateSmallGrooveLength / 2f
-                          + WallConstants.ColumnSteelGrooveWidth;
+                          + WallConstants.ColumnSteelGrooveLowerWidth;
 
-            var center = new Vec2(
-                isLeft ? columnX + WallConstants.ColumnSteelGrooveWidth / 2 + offsetX : columnX - WallConstants.ColumnSteelGrooveWidth / 2 - offsetX,
-                WallConstants.SidePlateSmallGrooveCenterY);
+            float centerX = isLeft ? offsetX : momWallData.Length - offsetX;
+
+            var center = new Vec2(centerX, WallConstants.SidePlateSmallGrooveCenterY);
 
             // ── 3. 生成侧板小槽 ─────────────────────────────────
             AddSteelColumnSidePlateSmallGroovesAndScrewHoles(center, isLeft, momWallData);
@@ -928,7 +992,8 @@ namespace CncWallStation.VersionMappers
                 length: WallConstants.SidePlateSmallGrooveLength,
                 width: WallConstants.SidePlateSmallGrooveWidth,
                 depth: WallConstants.SidePlateSmallGrooveDepth,
-                pocketType: PocketType.SteelColumnSidePocket));
+                pocketType: PocketType.SteelColumnSidePocket,
+                description: "钢柱侧板小槽"));
 
             // ── 中心点 2：X 偏移两槽长度差 / 2（左柱向左、右柱向右）──
             float offsetX = (WallConstants.SidePlateSmallGrooveLength
@@ -946,7 +1011,8 @@ namespace CncWallStation.VersionMappers
                 length: WallConstants.SidePlateNarrowGrooveLength,
                 width: WallConstants.SidePlateNarrowGrooveWidth,
                 depth: WallConstants.SidePlateNarrowGrooveDepth,
-                pocketType: PocketType.SteelColumnSidePocket));
+                pocketType: PocketType.SteelColumnSidePocket,
+                description: "钢柱侧板窄槽"));
 
             // ── 对应的 4 孔螺栓孔（以中心点 1 为中心）────────────
             AddSteelColumnSidePlateScrewHoles(
@@ -985,7 +1051,7 @@ namespace CncWallStation.VersionMappers
             float offsetX = WallConstants.SidePlateGrooveLength / 2f
                           + WallConstants.ColumnSteelGrooveUpperWidth;
 
-            float centerX = isLeft ? columnX + WallConstants.ColumnSteelGrooveWidth / 2 + offsetX : columnX - WallConstants.ColumnSteelGrooveWidth / 2 - offsetX;
+            float centerX = isLeft ? offsetX : momWallData.Length - offsetX;
 
             // ── 3. 中心点 Y（下 / 上两个位置）───────────────────
             float[] centerYs =
@@ -1024,7 +1090,8 @@ namespace CncWallStation.VersionMappers
                 length: WallConstants.SidePlateGrooveLength,
                 width: WallConstants.SidePlateGrooveOuterWidth,
                 depth: WallConstants.SidePlateGrooveOuterDepth,
-                pocketType: PocketType.SteelColumnSidePocket));
+                pocketType: PocketType.SteelColumnSidePocket,
+                description: "钢柱侧板外槽"));
 
             // 内槽（长 180，宽 120，深 40）
             momWallData.Features.Add(new Pocket(
@@ -1034,7 +1101,8 @@ namespace CncWallStation.VersionMappers
                 length: WallConstants.SidePlateGrooveLength,
                 width: WallConstants.SidePlateGrooveInnerWidth,
                 depth: WallConstants.SidePlateGrooveInnerDepth,
-                pocketType: PocketType.SteelColumnSidePocket));
+                pocketType: PocketType.SteelColumnSidePocket,
+                description: "钢柱侧板内槽"));
 
             // ── 对应的 6 孔螺栓孔 ───────────────────────────────
             AddSteelColumnSidePlateScrewHoles(
@@ -1142,7 +1210,8 @@ namespace CncWallStation.VersionMappers
                     GenerateProppingTopBoltHolePositions(center),
                     momWallData,
                     MachineSide.Top,
-                    idPrefix: "ProppingTopScrew");
+                    idPrefix: "ProppingTopScrew",
+                    description: "斜撑顶部螺栓孔");
             }
         }
 
@@ -1165,7 +1234,8 @@ namespace CncWallStation.VersionMappers
                     GenerateProppingFrontBoltHolePositions(center, momWallData),
                     momWallData,
                     MachineSide.Front,
-                    idPrefix: "ProppingFrontScrew");
+                    idPrefix: "ProppingFrontScrew",
+                    description: "斜撑正面螺栓孔");
             }
         }
 
@@ -1175,7 +1245,8 @@ namespace CncWallStation.VersionMappers
         /// </summary>
         private static void AddProppingScrewHoles(
             List<Vec2> positions, MomWall momWallData,
-            MachineSide side, string idPrefix)
+            MachineSide side, string idPrefix,
+            string description = "")
         {
             if (positions == null || positions.Count == 0) return;
 
@@ -1187,7 +1258,8 @@ namespace CncWallStation.VersionMappers
                     center: pos,
                     radius: WallConstants.ProppingScrewHoleDiameter / 2f,
                     depth: WallConstants.ProppingScrewHoleDepth,
-                    throughHole: false));
+                    throughHole: false,
+                    description: description));
             }
         }
 
@@ -1211,7 +1283,8 @@ namespace CncWallStation.VersionMappers
                     center: center,
                     radius: WallConstants.SidePlateScrewHoleDiameter / 2f,
                     depth: WallConstants.SidePlateScrewHoleDepth,
-                    throughHole: false));
+                    throughHole: false,
+                    description: "钢柱侧板螺栓孔"));
             }
         }
         #endregion

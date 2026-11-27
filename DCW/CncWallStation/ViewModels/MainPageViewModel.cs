@@ -17,6 +17,7 @@ namespace CncWallStation.ViewModels
         private readonly Dictionary<string, (string HeaderKey, Type PageType)> _pageMap = new()
         {
             { "WallListPage", ("TabHeader_WallList", typeof(Views.WallListPage)) },
+            { "ManualWallCreatePage", ("TabHeader_ManualWallCreate", typeof(Views.ManualWallCreatePage)) },
             { "BimDataRenderPage", ("TabHeader_BimRender", typeof(Views.BimDataRenderPage)) },
             { "MomDataRenderPage", ("TabHeader_MomRender", typeof(Views.MomDataRenderPage)) },
             { "ControllerPage", ("TabHeader_Controller", typeof(Views.ControllerPage)) },

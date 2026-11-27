@@ -193,6 +193,7 @@ namespace CncWallStation.Services.Application
                     Side = item.Side,
                     HandlerName = item.HandlerName,
                     FeatureName = item.FeatureName,
+                    Description = item.Description,
                     UpdatedBy = updatedBy,
                     UpdatedAt = now
                 });

@@ -43,6 +43,9 @@ namespace CncWallStation.Features
         [JsonIgnore]
         public MachineFace Face { get; private set; }
 
+        /// <summary>特征描述（创建时指定，用于展示与追溯，如 "左柱侧板槽-01"）</summary>
+        public string Description { get; set; } = string.Empty;
+
         /// <summary>备注</summary>
         public string Remark { get; set; } = string.Empty;
 

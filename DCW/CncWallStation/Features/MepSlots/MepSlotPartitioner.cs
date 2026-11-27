@@ -99,7 +99,10 @@ namespace CncWallStation.Features.MepSlots
                     if (IsSamePoint(ccw.StartPoint, prevLine.EndPoint))
                     {
                         // 正向：[prevMid→prevEnd] + Arc(逆时针) + [nextStart→nextMid]
-                        arcPart = new MepSlot($"{slot.Id}-arc{i}", slot.InitialSide, slot.Width);
+                        arcPart = new MepSlot($"{slot.Id}-arc{i}", slot.InitialSide, slot.Width)
+                        {
+                            Description = slot.Description
+                        };
 
                         arcPart.AddSegment(
                             new LineSegment(prevMid, prevLine.EndPoint, prevLine.Depth)
@@ -112,7 +115,10 @@ namespace CncWallStation.Features.MepSlots
                     else if (IsSamePoint(ccw.StartPoint, nextLine.StartPoint))
                     {
                         // 反向（原顺时针弧）：[nextMid→nextStart] + Arc(逆时针) + [prevEnd→prevMid]
-                        arcPart = new MepSlot($"{slot.Id}-arc{i}", slot.InitialSide, slot.Width);
+                        arcPart = new MepSlot($"{slot.Id}-arc{i}", slot.InitialSide, slot.Width)
+                        {
+                            Description = slot.Description
+                        };
 
                         arcPart.AddSegment(
                             new LineSegment(nextMid, nextLine.StartPoint, nextLine.Depth)
@@ -163,7 +169,10 @@ namespace CncWallStation.Features.MepSlots
             {
                 FlushLinePart(b);
                 b.Part = new MepSlot(
-                    $"{slot.Id}-line{result.Count + 1}", slot.InitialSide, width);
+                    $"{slot.Id}-line{result.Count + 1}", slot.InitialSide, width)
+                {
+                    Description = slot.Description
+                };
                 b.Width = width;
                 b.Depth = depth;
                 result.Add(b.Part);

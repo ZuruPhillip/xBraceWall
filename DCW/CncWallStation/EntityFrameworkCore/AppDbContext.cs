@@ -44,6 +44,7 @@ namespace CncWallStation.EntityFrameworkCore
 
                 entity.Property(e => e.HandlerName).HasMaxLength(64);
                 entity.Property(e => e.FeatureName).HasMaxLength(64);
+                entity.Property(e => e.Description).HasMaxLength(128).HasDefaultValue(string.Empty);
                 entity.Property(e => e.UpdatedBy).HasMaxLength(64).IsRequired(false);
 
                 entity.Property(e => e.UpdatedAt)
@@ -192,6 +193,8 @@ namespace CncWallStation.EntityFrameworkCore
                 entity.Property(w => w.AuditStatus).HasDefaultValue(0);
                 entity.Property(w => w.SchemaVersion).HasMaxLength(64).HasDefaultValue("V0.0.0");
                 entity.Property(w => w.IsDeleted).HasDefaultValue(false);
+                // 数据来源：0=自动导入，1=手动创建
+                entity.Property(w => w.SourceType).HasDefaultValue(0);
 
                 // timestamp 列
                 entity.Property(w => w.ImportTime)

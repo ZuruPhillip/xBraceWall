@@ -53,6 +53,9 @@ namespace CncWallStation.Models.Entities
         /// <summary>特征中文名称（如 "墙定义"）</summary>
         public string FeatureName { get; set; } = string.Empty;
 
+        /// <summary>来源特征描述（如 "斜撑顶部螺栓孔"），仅用于界面展示</summary>
+        public string Description { get; set; } = string.Empty;
+
         /// <summary>最后更新人</summary>
         public string? UpdatedBy { get; set; }
 

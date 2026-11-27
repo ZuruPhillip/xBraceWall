@@ -58,6 +58,12 @@
                 Command="{Binding NavigateCommand}"
                 CommandParameter="WallListPage"/>
 
+                <!-- 手动创建 -->
+                <hc:SideMenuItem 
+                Header="{l:Loc Menu_ManualWallCreate}" 
+                Command="{Binding NavigateCommand}"
+                CommandParameter="ManualWallCreatePage"/>
+
                 <hc:SideMenuItem 
                 Header="{l:Loc Menu_BimRender}" 
                 Command="{Binding NavigateCommand}"

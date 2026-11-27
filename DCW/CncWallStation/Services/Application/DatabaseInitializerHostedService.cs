@@ -55,6 +55,11 @@ namespace CncWallStation.Services.Application
                     "数据库自动初始化已禁用（{ConfigKey} = false），跳过建库/建表与升级脚本；" +
                     "库结构应由 documents/sql 下的脚本手工维护。",
                     AutoInitializeConfigKey);
+
+                // 兼容性列与建表脚本无关：程序代码已依赖 Wall.SourceType，
+                // 若库中没有该列，墙体查询会直接抛 Unknown column 错误。
+                // 因此该步骤不随开关跳过（失败只告警，不阻断启动）。
+                await TryEnsureCompatibilityColumnsAsync(cancellationToken);
                 return;
             }
 
@@ -139,11 +144,63 @@ namespace CncWallStation.Services.Application
             return ex is System.Data.Common.DbException or TimeoutException;
         }
 
+        /// <summary>
+        /// 程序代码依赖的「兼容性列」检查：无论 AutoInitialize 是否开启都必须执行。
+        /// 失败只记录日志，不阻断应用启动（数据库不可用时由业务调用报错）。
+        /// </summary>
+        private async Task TryEnsureCompatibilityColumnsAsync(CancellationToken cancellationToken)
+        {
+            try
+            {
+                await EnsureWallSourceTypeColumnAsync(cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "检查/补充 Wall.SourceType 列失败，墙体相关查询可能报 Unknown column 'w.SourceType'。" +
+                    "请手工执行：ALTER TABLE Wall ADD COLUMN SourceType TINYINT NOT NULL DEFAULT 0;");
+            }
+        }
+
+        /// <summary>
+        /// 确保 Wall 表存在 SourceType 列（0=自动导入，1=手动创建）。
+        /// 说明：统一使用 COUNT(*) 标量查询（列名必须为 Value），避免字符串结果集映射差异。
+        /// </summary>
+        private async Task EnsureWallSourceTypeColumnAsync(CancellationToken cancellationToken)
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
+
+            // 表不存在（全新库且未执行 EnsureCreated）时直接跳过
+            var wallTableCount = db.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Wall'"
+            ).AsEnumerable().FirstOrDefault();
+
+            if (wallTableCount == 0)
+                return;
+
+            var columnCount = db.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM INFORMATION_SCHEMA.COLUMNS " +
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Wall' AND COLUMN_NAME = 'SourceType'"
+            ).AsEnumerable().FirstOrDefault();
+
+            if (columnCount > 0)
+                return;
+
+            await db.Database.ExecuteSqlRawAsync(
+                "ALTER TABLE Wall ADD COLUMN SourceType TINYINT NOT NULL DEFAULT 0",
+                cancellationToken);
+
+            _logger.LogInformation("Wall 表已补充 SourceType 列（数据来源：0=自动导入，1=手动创建）");
+        }
+
         private async Task InitializeSchemaAsync(CancellationToken cancellationToken)
         {
             await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
             await db.Database.EnsureCreatedAsync(cancellationToken);
+
+            // ===== Wall 升级：为已存在的表补 SourceType 列（0=自动导入，1=手动创建）=====
+            await TryEnsureCompatibilityColumnsAsync(cancellationToken);
 
             // ===== PlcInstruction =====
             await db.Database.ExecuteSqlRawAsync(@"
@@ -163,6 +220,7 @@ namespace CncWallStation.Services.Application
                     SortOrder INT NOT NULL,
                     HandlerName VARCHAR(64) NOT NULL,
                     FeatureName VARCHAR(64) NOT NULL,
+                    Description VARCHAR(128) NOT NULL DEFAULT '',
                     UpdatedBy VARCHAR(64) NULL,
                     UpdatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                     INDEX IX_PlcInstruction_WallId (WallId),
@@ -172,14 +230,28 @@ namespace CncWallStation.Services.Application
                 );", cancellationToken);
 
             // ===== PlcInstruction 升级：为已存在的表补 Side 列 =====
-            var plcExistingColumns = db.Database.SqlQueryRaw<string>(
-                "SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'PlcInstruction'"
-            ).ToHashSet();
+            var plcSideColumnCount = db.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM INFORMATION_SCHEMA.COLUMNS " +
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'PlcInstruction' AND COLUMN_NAME = 'Side'"
+            ).AsEnumerable().FirstOrDefault();
 
-            if (!plcExistingColumns.Contains("Side"))
+            if (plcSideColumnCount == 0)
             {
                 await db.Database.ExecuteSqlRawAsync(
                     "ALTER TABLE PlcInstruction ADD COLUMN Side INT NOT NULL DEFAULT 0",
+                    cancellationToken);
+            }
+
+            // ===== PlcInstruction 升级：为已存在的表补 Description 列（来源特征描述）=====
+            var plcDescriptionColumnCount = db.Database.SqlQueryRaw<int>(
+                "SELECT COUNT(*) AS Value FROM INFORMATION_SCHEMA.COLUMNS " +
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'PlcInstruction' AND COLUMN_NAME = 'Description'"
+            ).AsEnumerable().FirstOrDefault();
+
+            if (plcDescriptionColumnCount == 0)
+            {
+                await db.Database.ExecuteSqlRawAsync(
+                    "ALTER TABLE PlcInstruction ADD COLUMN Description VARCHAR(128) NOT NULL DEFAULT ''",
                     cancellationToken);
             }
 

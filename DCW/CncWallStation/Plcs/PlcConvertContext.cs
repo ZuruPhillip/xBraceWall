@@ -27,6 +27,13 @@
 
         public List<PlcInstruction> Output { get; } = new();
 
-        public void Emit(PlcInstruction ins) => Output.Add(ins);
+        /// <summary>
+        /// 发射一条指令；<paramref name="description"/> 为来源特征的描述（可选）。
+        /// </summary>
+        public void Emit(PlcInstruction ins, string? description = null)
+        {
+            ins.Description = description ?? string.Empty;
+            Output.Add(ins);
+        }
     }
 }

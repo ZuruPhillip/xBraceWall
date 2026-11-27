@@ -53,7 +53,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = maxX - minX,           // 槽长（X 方向跨度）
                 Y1 = maxY - minY,           // 槽宽（Y 方向跨度）
                 Z1 = g.Depth
-            });
+            }, g.Description);
         }
 
 

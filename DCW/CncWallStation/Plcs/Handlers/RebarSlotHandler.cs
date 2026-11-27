@@ -90,7 +90,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = x1,
                 Y1 = y1,
                 Z1 = z1
-            });
+            }, first.Description);
         }
 
         private static float RoundByTol(float v, float tol)

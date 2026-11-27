@@ -10,6 +10,9 @@ namespace CncWallStation.Models.Dtos
         /// <summary>主键</summary>
         public long Id { get; set; }
 
+        /// <summary>所属项目批次主键</summary>
+        public int ProjectId { get; set; }
+
         /// <summary>项目名称</summary>
         public string ProjectName { get; set; } = string.Empty;
 
@@ -39,6 +42,9 @@ namespace CncWallStation.Models.Dtos
 
         /// <summary>审核状态：0=未审核，1=已审核</summary>
         public int AuditStatus { get; set; }
+
+        /// <summary>数据来源：0=自动导入，1=手动创建</summary>
+        public int SourceType { get; set; }
 
         /// <summary>Schema 版本号（来自 BimJson）</summary>
         public string SchemaVersion { get; set; } = "V0.0.0";

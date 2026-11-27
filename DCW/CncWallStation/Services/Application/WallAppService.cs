@@ -64,6 +64,9 @@ namespace CncWallStation.Services.Application
             if (input.AuditStatuses is { Count: > 0 })
                 query = query.Where(w => input.AuditStatuses.Contains(w.AuditStatus));
 
+            if (input.SourceTypes is { Count: > 0 })
+                query = query.Where(w => input.SourceTypes.Contains(w.SourceType));
+
             if (input.EndProductionTimeFrom.HasValue)
                 query = query.Where(w => w.EndProductionTime >= input.EndProductionTimeFrom.Value);
 
@@ -126,6 +129,7 @@ namespace CncWallStation.Services.Application
                 .Select(w => new WallDto
                 {
                     Id = w.Id,
+                    ProjectId = w.ProjectId,
                     ProjectName = w.ProjectName,
                     WallId = w.WallId,
                     WallName = w.WallName,
@@ -134,6 +138,7 @@ namespace CncWallStation.Services.Application
                     Priority = w.Priority,
                     Status = w.Status,
                     AuditStatus = w.AuditStatus,
+                    SourceType = w.SourceType,
                     SchemaVersion = w.SchemaVersion,
                     StartProductionTime = w.StartProductionTime,
                     EndProductionTime = w.EndProductionTime,

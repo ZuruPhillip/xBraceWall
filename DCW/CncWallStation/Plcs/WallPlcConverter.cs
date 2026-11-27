@@ -112,7 +112,7 @@ namespace CncWallStation.Plcs
                 AddGroupIfNotEmpty(groups, "CableHandler", "电缆槽", ctx.Output, before);
             }
 
-            // 台阶
+            // 钢柱槽
             var stepGrooves = grooves.Where(
                 g => g.GrooveType == GrooveType.SteelColumn
                 || g.GrooveType == GrooveType.BaseBracket
@@ -126,6 +126,24 @@ namespace CncWallStation.Plcs
                     StepHandler.Handle(step, ctx, wall);
                 }
                 AddGroupIfNotEmpty(groups, "StepHandler", "钢柱槽", ctx.Output, before);
+            }
+
+            // 钢柱侧板槽
+            var steelSidePockets = boxes.Where(g => g.PocketType == PocketType.SteelColumnSidePocket).ToList();
+            if (steelSidePockets.Count > 0)
+            {
+                before = ctx.Output.Count;
+                SteelSidePocketHandler.HandleBatch(steelSidePockets, ctx);
+                AddGroupIfNotEmpty(groups, "SteelSidePocketHandler", "钢柱侧板槽", ctx.Output, before);
+            }
+
+            // 斜撑固定槽
+            var proppingPockets = boxes.Where(g => g.PocketType == PocketType.Propping).ToList();
+            if (proppingPockets.Count > 0)
+            {
+                before = ctx.Output.Count;
+                ProppingHandler.HandleBatch(proppingPockets, ctx);
+                AddGroupIfNotEmpty(groups, "ProppingHandler", "斜撑", ctx.Output, before);
             }
 
             // 密封条
@@ -158,11 +176,12 @@ namespace CncWallStation.Plcs
                 AddGroupIfNotEmpty(groups, "XBraceHandler", "X斜槽", ctx.Output, before);
             }
 
-            //开关盒
-            if (boxes.Count > 0)
+            // 开关盒
+            var switchBoxes = boxes.Where(g => g.PocketType == PocketType.SwitchBox).ToList();
+            if (switchBoxes.Count > 0)
             {
                 before = ctx.Output.Count;
-                BoxHandler.HandleBatch(boxes, ctx);
+                BoxHandler.HandleBatch(switchBoxes, ctx);
                 AddGroupIfNotEmpty(groups, "BoxHandler", "开关盒", ctx.Output, before);
             }
             return groups;

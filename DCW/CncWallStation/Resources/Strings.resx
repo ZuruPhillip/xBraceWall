@@ -84,6 +84,24 @@
   <data name="Column_ProductionStatus" xml:space="preserve"><value>生产状态</value></data>
   <data name="Column_AuditStatus" xml:space="preserve"><value>审核</value></data>
   <data name="Column_AuditStatus_Sort" xml:space="preserve"><value>审核 ▾</value></data>
+  <data name="Column_SourceType" xml:space="preserve"><value>数据来源</value></data>
+  <data name="Menu_ManualWallCreate" xml:space="preserve"><value>手动创建</value></data>
+  <data name="TabHeader_ManualWallCreate" xml:space="preserve"><value>手动创建</value></data>
+  <data name="PageTitle_ManualWallCreate" xml:space="preserve"><value>手动创建墙体</value></data>
+  <data name="Manual_Label_Project" xml:space="preserve"><value>项目:</value></data>
+  <data name="Manual_Tab_Basic" xml:space="preserve"><value>基本信息</value></data>
+  <data name="Manual_Tab_Columns" xml:space="preserve"><value>钢柱</value></data>
+  <data name="Manual_Tab_WallType" xml:space="preserve"><value>墙体类型</value></data>
+  <data name="Manual_Tab_Bracing" xml:space="preserve"><value>斜撑</value></data>
+  <data name="Manual_Tab_BottomKey" xml:space="preserve"><value>底部剪力钉</value></data>
+  <data name="Manual_Tab_TopKey" xml:space="preserve"><value>顶部剪力钉</value></data>
+  <data name="Manual_Tab_Rebar" xml:space="preserve"><value>钢筋</value></data>
+  <data name="Manual_Tab_Json" xml:space="preserve"><value>JSON 预览</value></data>
+  <data name="Manual_Btn_New" xml:space="preserve"><value>新建</value></data>
+  <data name="Manual_Btn_Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Manual_Btn_SaveConvert" xml:space="preserve"><value>保存并转换</value></data>
+  <data name="Manual_Btn_RefreshPreview" xml:space="preserve"><value>刷新 JSON</value></data>
+  <data name="Manual_Btn_Delete" xml:space="preserve"><value>删除</value></data>
   <data name="Column_Floor_Sort" xml:space="preserve"><value>楼层 ▾</value></data>
   <data name="Column_WallId_Sort" xml:space="preserve"><value>墙体ID ▾</value></data>
   <data name="Column_WallName_Sort" xml:space="preserve"><value>墙体名称 ▾</value></data>
@@ -304,6 +322,7 @@
   <data name="Label_ProjectInfo" xml:space="preserve"><value>项目号: </value></data>
   <data name="Label_FloorInfo" xml:space="preserve"><value>楼层: </value></data>
   <data name="Label_ActualDimensions" xml:space="preserve"><value>毛坯尺寸</value></data>
+  <data name="Label_Description" xml:space="preserve"><value>描述</value></data>
   <data name="Label_ActualLength" xml:space="preserve"><value>长:</value></data>
   <data name="Label_ActualWidth" xml:space="preserve"><value>宽:</value></data>
   <data name="Label_ActualHeight" xml:space="preserve"><value>高:</value></data>

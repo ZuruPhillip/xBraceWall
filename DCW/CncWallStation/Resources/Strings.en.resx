@@ -315,6 +315,60 @@
   <data name="Column_AuditStatus_Sort" xml:space="preserve">
     <value>Audit ▾</value>
   </data>
+  <data name="Column_SourceType" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Menu_ManualWallCreate" xml:space="preserve">
+    <value>Manual Create</value>
+  </data>
+  <data name="TabHeader_ManualWallCreate" xml:space="preserve">
+    <value>Manual Create</value>
+  </data>
+  <data name="PageTitle_ManualWallCreate" xml:space="preserve">
+    <value>Create Wall Manually</value>
+  </data>
+  <data name="Manual_Label_Project" xml:space="preserve">
+    <value>Project:</value>
+  </data>
+  <data name="Manual_Tab_Basic" xml:space="preserve">
+    <value>Basic</value>
+  </data>
+  <data name="Manual_Tab_Columns" xml:space="preserve">
+    <value>Columns</value>
+  </data>
+  <data name="Manual_Tab_WallType" xml:space="preserve">
+    <value>Wall Type</value>
+  </data>
+  <data name="Manual_Tab_Bracing" xml:space="preserve">
+    <value>Bracing</value>
+  </data>
+  <data name="Manual_Tab_BottomKey" xml:space="preserve">
+    <value>Bottom Shear Stud</value>
+  </data>
+  <data name="Manual_Tab_TopKey" xml:space="preserve">
+    <value>Top Shear Stud</value>
+  </data>
+  <data name="Manual_Tab_Rebar" xml:space="preserve">
+    <value>Rebar</value>
+  </data>
+  <data name="Manual_Tab_Json" xml:space="preserve">
+    <value>JSON Preview</value>
+  </data>
+  <data name="Manual_Btn_New" xml:space="preserve">
+    <value>New</value>
+  </data>
+  <data name="Manual_Btn_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Manual_Btn_SaveConvert" xml:space="preserve">
+    <value>Save &amp; Convert</value>
+  </data>
+  <data name="Manual_Btn_RefreshPreview" xml:space="preserve">
+    <value>Refresh JSON</value>
+  </data>
+  <data name="Manual_Btn_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
   <data name="Column_Floor_Sort" xml:space="preserve">
     <value>Floor ▾</value>
   </data>
@@ -874,6 +928,9 @@ Operator: {1}</value>
   </data>
   <data name="Label_ActualDimensions" xml:space="preserve">
     <value>Blank Dims</value>
+  </data>
+  <data name="Label_Description" xml:space="preserve">
+    <value>Description</value>
   </data>
   <data name="Label_ActualLength" xml:space="preserve">
     <value>L:</value>

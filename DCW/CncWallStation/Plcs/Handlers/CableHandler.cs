@@ -129,7 +129,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = overrideW,
                 Y1 = totalLineLength,
                 Z1 = slot.Segments[0].Depth
-            });
+            }, slot.Description);
         }
 
         /// <summary>
@@ -157,7 +157,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = dx,
                 Y1 = dy,
                 Z1 = slot.Segments[0].Depth
-            });
+            }, slot.Description);
         }
 
         /// <summary>
@@ -209,7 +209,7 @@ namespace CncWallStation.Plcs.Handlers
                     X1 = dx,
                     Y1 = dy,
                     Z1 = line.Depth
-                });
+                }, slot.Description);
             }
         }
 

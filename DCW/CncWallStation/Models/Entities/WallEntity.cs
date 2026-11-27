@@ -24,8 +24,10 @@ namespace CncWallStation.Models.Entities
             int floor,
             string bimJsonData,
             string wallName = "",
-            string schemaVersion = "V0.0.0")
+            string schemaVersion = "V0.0.0",
+            int sourceType = 0)
         {
+            SourceType = sourceType;
             ProjectId = projectId;
             WallId = wallId ?? throw new ArgumentNullException(nameof(wallId));
             ProjectName = projectName ?? throw new ArgumentNullException(nameof(projectName));
@@ -89,6 +91,9 @@ namespace CncWallStation.Models.Entities
         /// <summary>Schema版本号（来自 BimJson schema 字段）</summary>
         [MaxLength(64)]
         public string SchemaVersion { get; private set; } = "V0.0.0";
+
+        /// <summary>数据来源：0=自动导入，1=手动创建</summary>
+        public int SourceType { get; private set; } = (int)Enums.WallSourceType.自动导入;
 
 		/// <summary>软删除标记</summary>
 		public bool IsDeleted { get; private set; } = false;
@@ -185,6 +190,24 @@ namespace CncWallStation.Models.Entities
         public void SetSchemaVersion(string schemaVersion)
         {
             SchemaVersion = schemaVersion ?? "V0.0.0";
+            UpdatedAt = DateTime.Now;
+        }
+
+        /// <summary>设置数据来源（0=自动导入，1=手动创建）</summary>
+        public void SetSourceType(int sourceType, string? updatedBy = null)
+        {
+            SourceType = sourceType;
+            if (updatedBy != null)
+                UpdatedBy = updatedBy;
+            UpdatedAt = DateTime.Now;
+        }
+
+        /// <summary>设置楼层</summary>
+        public void SetFloor(int floor, string? updatedBy = null)
+        {
+            Floor = floor;
+            if (updatedBy != null)
+                UpdatedBy = updatedBy;
             UpdatedAt = DateTime.Now;
         }
 

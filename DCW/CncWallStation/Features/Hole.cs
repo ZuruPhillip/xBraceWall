@@ -57,12 +57,14 @@ public class Hole : Feature
 
     public Hole(string id, MachineSide side,
                 Vec2 center, float radius, float depth,
-                bool throughHole = false)
+                bool throughHole = false,
+                string description = "")
         : base(id, FeatureType.Hole, side, center, depth)
     {
         Shape = HoleShape.Round;
         Radius = radius;
         ThroughHole = throughHole;
+        Description = description;
     }
 
     // ── 构造函数：腰孔 ────────────────────────────────────────
@@ -70,7 +72,8 @@ public class Hole : Feature
     public Hole(string id, MachineSide side,
                 Vec2 center, float radius, float depth,
                 float slotLength, float slotAngleDeg = 0f,
-                bool throughHole = false)
+                bool throughHole = false,
+                string description = "")
         : base(id, FeatureType.Hole, side, center, depth)
     {
         Shape = HoleShape.Slotted;
@@ -78,6 +81,7 @@ public class Hole : Feature
         SlotLength = slotLength;
         SlotAngleDeg = slotAngleDeg;
         ThroughHole = throughHole;
+        Description = description;
     }
 
     public Hole() : base() { }
@@ -87,17 +91,19 @@ public class Hole : Feature
     public static Hole CreateRound(
         string id, MachineSide side,
         Vec2 center, float radius, float depth,
-        bool throughHole = false)
-        => new Hole(id, side, center, radius, depth, throughHole);
+        bool throughHole = false,
+        string description = "")
+        => new Hole(id, side, center, radius, depth, throughHole, description);
 
     /// <summary>创建腰孔</summary>
     public static Hole CreateSlotted(
         string id, MachineSide side,
         Vec2 center, float radius, float depth,
         float slotLength, float slotAngleDeg = 0f,
-        bool throughHole = false)
+        bool throughHole = false,
+        string description = "")
         => new Hole(id, side, center, radius, depth,
-                    slotLength, slotAngleDeg, throughHole);
+                    slotLength, slotAngleDeg, throughHole, description);
 
     // ── Info ─────────────────────────────────────────────────
 

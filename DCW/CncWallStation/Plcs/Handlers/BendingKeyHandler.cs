@@ -79,7 +79,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = chain.Dx,
                 Y1 = key.Depth,           // 孔深
                 Z1 = 0                    // 条孔长
-            });
+            }, first.Description);
         }
 
         // ══════════════════════════════════════════════════════

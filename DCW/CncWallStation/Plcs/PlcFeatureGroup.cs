@@ -18,6 +18,7 @@ namespace CncWallStation.Plcs
         {
             { "WallHandler", "墙定义" },
             { "BoxHandler", "开关盒" },
+            { "SteelSidePocketHandler", "钢柱侧板槽" },
             { "HoleHandler", "普通孔" },
             { "BendingKeyHandler", "定位孔" },
             { "RebarSlotHandler", "钢筋槽" },
@@ -37,6 +38,7 @@ namespace CncWallStation.Plcs
         {
             { "WallHandler", "Wall Definition" },
             { "BoxHandler", "Switch Box" },
+            { "SteelSidePocketHandler", "Steel Column Side Pocket" },
             { "HoleHandler", "Hole" },
             { "BendingKeyHandler", "Bending Key" },
             { "RebarSlotHandler", "Rebar Slot" },

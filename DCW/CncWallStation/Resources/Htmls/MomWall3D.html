@@ -1233,9 +1233,13 @@ function showMomTooltip(mesh, mouseX, mouseY) {
     const d = r != null ? (r * 2) : (feature.diameter != null ? (+feature.diameter) : null);
     document.getElementById('mtt-dep').textContent = feature.depth != null ? (+feature.depth).toFixed(1) + ' mm' : '—';
 
-    // 长度/宽度：BendingKey（腰孔）展示，圆孔隐藏
+    // 长度/宽度：BendingKey（腰孔）展示实际腰孔总长 = slotLength + 2R，圆孔隐藏
     if (isSlotted) {
-      document.getElementById('mtt-len').textContent = feature.slotLength != null ? (+feature.slotLength).toFixed(1) + ' mm' : '—';
+      // totalLength 由 Hole.TotalLength 序列化而来；缺失时用 slotLength + 2R 兜底
+      const slotTotalLen = feature.totalLength != null
+        ? (+feature.totalLength)
+        : (feature.slotLength != null && r != null ? (+feature.slotLength) + r * 2 : null);
+      document.getElementById('mtt-len').textContent = slotTotalLen != null ? slotTotalLen.toFixed(1) + ' mm' : '—';
       document.getElementById('mtt-wid').textContent = d != null ? d.toFixed(1) + ' mm' : '—';
       document.getElementById('mtt-len').parentElement.style.display = '';
       document.getElementById('mtt-wid').parentElement.style.display = '';

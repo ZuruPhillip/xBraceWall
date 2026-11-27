@@ -71,7 +71,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = wallLength,                        // 墙长度
                 Y1 = WallConstants.GlueSealGrooveDepth, // 切削深度
                 Z1 = WallConstants.GlueSealGrooveWidth  // 切削宽度
-            });
+            }, g.Description);
         }
     }
 }

@@ -29,6 +29,9 @@ namespace CncWallStation.Models.Dtos
         /// <summary>审核状态列表</summary>
         public List<int>? AuditStatuses { get; set; }
 
+        /// <summary>数据来源列表（0=自动导入，1=手动创建），null 表示不过滤</summary>
+        public List<int>? SourceTypes { get; set; }
+
 		/// <summary>生产结束时间起</summary>
 		public DateTime? EndProductionTimeFrom { get; set; }
 

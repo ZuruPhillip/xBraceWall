@@ -81,7 +81,8 @@ namespace CncWallStation.Features.Grooves
                       Vec2 endPt,
                       float width,
                       float depth,
-                      GrooveType grooveType = GrooveType.General)
+                      GrooveType grooveType = GrooveType.General,
+                      string description = "")
             : base(id, FeatureType.Groove, side, startPt, depth)
         {
             StartPt = startPt;
@@ -89,6 +90,7 @@ namespace CncWallStation.Features.Grooves
             LeftWidth = width * 0.5f;
             RightWidth = width * 0.5f;
             GrooveType = grooveType;
+            Description = description;
         }
 
         // ══════════════════════════════════════════════════════
@@ -105,7 +107,8 @@ namespace CncWallStation.Features.Grooves
                       float leftWidth,
                       float rightWidth,
                       float depth,
-                      GrooveType grooveType = GrooveType.General)
+                      GrooveType grooveType = GrooveType.General,
+                      string description = "")
             : base(id, FeatureType.Groove, side, startPt, depth)
         {
             StartPt = startPt;
@@ -113,6 +116,7 @@ namespace CncWallStation.Features.Grooves
             LeftWidth = leftWidth;
             RightWidth = rightWidth;
             GrooveType = grooveType;
+            Description = description;
         }
 
         public Groove() : base() { }

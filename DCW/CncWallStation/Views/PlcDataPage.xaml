@@ -266,7 +266,7 @@
                               Background="White">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="#" Width="50" IsReadOnly="True"
-                                                Binding="{Binding SortOrder}">
+                                                Binding="{Binding DisplayIndex}">
                                 <DataGridTextColumn.ElementStyle>
                                     <Style TargetType="TextBlock">
                                         <Setter Property="HorizontalAlignment" Value="Center" />
@@ -299,18 +299,28 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="X0" Width="80"
+                            <DataGridTextColumn Header="X0" Width="60"
                                                 Binding="{Binding X0, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="Y0" Width="80"
+                            <DataGridTextColumn Header="Y0" Width="60"
                                                 Binding="{Binding Y0, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="Z0" Width="80"
+                            <DataGridTextColumn Header="Z0" Width="60"
                                                 Binding="{Binding Z0, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="X1" Width="80"
+                            <DataGridTextColumn Header="X1" Width="60"
                                                 Binding="{Binding X1, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="Y1" Width="80"
+                            <DataGridTextColumn Header="Y1" Width="60"
                                                 Binding="{Binding Y1, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="Z1" Width="80"
+                            <DataGridTextColumn Header="Z1" Width="60"
                                                 Binding="{Binding Z1, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
+                            <DataGridTextColumn Header="{l:Loc Label_Description}" Width="120" IsReadOnly="True"
+                                                Binding="{Binding DescriptionDisplay}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="VerticalAlignment" Value="Center" />
+                                        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                                        <Setter Property="ToolTip" Value="{Binding DescriptionDisplay}" />
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
                         </DataGrid.Columns>
                     </DataGrid>
                 </TabItem>

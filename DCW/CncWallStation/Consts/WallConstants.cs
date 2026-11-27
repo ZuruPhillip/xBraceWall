@@ -115,10 +115,10 @@
         public const float StudSlotHoleRadius = 12.5f;
 
         /// <summary>剪力钉腰形孔总长度（mm，含两端半圆）</summary>
-        public const float StudSlotHoleTotalLength = 225f;
+        public const float StudSlotHoleTotalLength = 275f;
 
         /// <summary>剪力钉腰形孔切削深度（mm）</summary>
-        public const float StudSlotHoleDepth = 114f;
+        public const float StudSlotHoleDepth = 112f;
 
         // ══════════════════════════════════════════════════════════
         // 顶板槽底部 Pocket 尺寸（贴顶板槽槽底，Y = wallWidth - TopPlateGrooveDepth - 宽度/2）

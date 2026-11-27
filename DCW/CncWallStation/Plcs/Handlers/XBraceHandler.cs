@@ -82,7 +82,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = end.X,
                 Y1 = end.Y,
                 Z1 = g.Depth
-            });
+            }, g.Description);
         }
 
         // ══════════════════════════════════════════════════════

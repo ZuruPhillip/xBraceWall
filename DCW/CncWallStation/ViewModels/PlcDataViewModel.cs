@@ -494,7 +494,8 @@ namespace CncWallStation.ViewModels
                             SortOrder = sortOrder++,
                             Side = 0,
                             HandlerName = group.HandlerName,
-                            FeatureName = group.FeatureName
+                            FeatureName = group.FeatureName,
+                            Description = inst.Description
                         });
                     }
                 }
@@ -519,7 +520,8 @@ namespace CncWallStation.ViewModels
                             SortOrder = sortOrder++,
                             Side = 1,
                             HandlerName = group.HandlerName,
-                            FeatureName = group.FeatureName
+                            FeatureName = group.FeatureName,
+                            Description = inst.Description
                         });
                     }
                 }
@@ -793,7 +795,8 @@ namespace CncWallStation.ViewModels
                             X1 = e.X1,
                             Y1 = e.Y1,
                             Z1 = e.Z1,
-                            SortOrder = e.SortOrder
+                            SortOrder = e.SortOrder,
+                            Description = e.Description
                         };
                         return dto;
                     })

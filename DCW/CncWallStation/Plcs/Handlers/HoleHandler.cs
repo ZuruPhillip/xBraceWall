@@ -135,7 +135,7 @@ namespace CncWallStation.Plcs.Handlers
                 X1 = chain.Dx,
                 Y1 = key.Depth,
                 Z1 = chain.Dy
-            });
+            }, first.Description);
         }
 
         /// <summary>
