@@ -53,7 +53,7 @@ namespace CncWallStation.Models.Enums
             _ => "#999999"
         };
 
-        /// <summary>获取严重等级评分权重</summary>
+        /// <summary>获取严重等级评分权重（Info 提示类不扣分）</summary>
         public static int GetWeight(this ErrorSeverity severity) => severity switch
         {
             ErrorSeverity.Info => 1,

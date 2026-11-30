@@ -38,6 +38,15 @@ namespace CncWallStation.Models.Dtos
         /// <summary>该特征下的详细异常列表</summary>
         public List<ValidationErrorEntity> Errors { get; set; } = new();
 
+        /// <summary>阻断级异常数（致命 + 错误）</summary>
+        public int BlockingCount => CriticalCount + ErrorCount;
+
+        /// <summary>
+        /// 是否为“校验不通过”的特征：存在 Critical 或 Error 即视为不通过
+        /// （Warning / Info 不计入）
+        /// </summary>
+        public bool HasBlockingError => BlockingCount > 0;
+
         /// <summary>是否通过（无 Critical 且 Score >= 阈值）</summary>
         public bool IsPassed => CriticalCount == 0 && Score >= 60;
     }

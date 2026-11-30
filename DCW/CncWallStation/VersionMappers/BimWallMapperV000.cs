@@ -17,6 +17,12 @@ namespace CncWallStation.VersionMappers
         /// <summary>历史默认斜撑中心 X（BimJson 未提供 bracingCutouts 时回落此值）</summary>
         private const float DefaultProppingCenterX = 2000f;
 
+        /// <summary>
+        /// 无斜撑数据时，允许在默认位置生成斜撑的最小墙体长度（mm）。
+        /// 墙体长度不大于该值时不再生成斜撑。
+        /// </summary>
+        private const float DefaultProppingMinWallLength = 3000f;
+
         /// <summary>坐标去重容差（mm）</summary>
         private const float CoordinateTolerance = 1e-3f;
 
@@ -58,9 +64,10 @@ namespace CncWallStation.VersionMappers
             //生成设备盒线槽数据
             ConvertDeviceToFeature(dto.MepDevices, momWallData);
 
-            //生成斜撑数据（优先读取 topPlate.bracingCutouts 中的 X 位置，缺失时回落到历史默认 2000mm）
+            //生成斜撑数据（优先读取 topPlate.bracingCutouts 中的 X 位置；
+            //缺失斜撑数据时，仅当墙体长度 > 3000mm 才在默认 2000mm 处生成）
             var proppingXs = CollectBracingCutoutXs(dto.TopPlate);
-            if (proppingXs.Count == 0)
+            if (proppingXs.Count == 0 && momWallData.Length > DefaultProppingMinWallLength)
                 proppingXs.Add(DefaultProppingCenterX);
 
             foreach (var proppingX in proppingXs)

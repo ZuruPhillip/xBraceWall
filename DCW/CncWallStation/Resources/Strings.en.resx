@@ -857,6 +857,21 @@ Operator: {1}</value>
   <data name="GroupBox_PersistentErrors" xml:space="preserve">
     <value>Persistent Errors</value>
   </data>
+  <data name="GroupBox_FailedFeatures" xml:space="preserve">
+    <value>Failed Features (Critical / Error)</value>
+  </data>
+  <data name="Text_NoFailedFeatures" xml:space="preserve">
+    <value>All features passed validation</value>
+  </data>
+  <data name="Filter_BlockingOnly" xml:space="preserve">
+    <value>Blocking Only</value>
+  </data>
+  <data name="Label_BimSource" xml:space="preserve">
+    <value>BIM</value>
+  </data>
+  <data name="Label_MomSource" xml:space="preserve">
+    <value>MOM</value>
+  </data>
   <data name="Section_BatchCheck" xml:space="preserve">
     <value>Batch Check</value>
   </data>

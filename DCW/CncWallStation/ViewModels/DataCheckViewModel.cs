@@ -10,8 +10,10 @@ using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.Logging;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using System.Windows.Data;
 
 namespace CncWallStation.ViewModels
 {
@@ -117,6 +119,15 @@ namespace CncWallStation.ViewModels
         [ObservableProperty]
         private ObservableCollection<FeatureCategoryResult> _momFeatureResults = new();
 
+        // ==================== 不通过特征（存在 Critical / Error） ====================
+
+        /// <summary>不通过特征清单（按 BIM → MOM 顺序，含首条阻断错误摘要）</summary>
+        [ObservableProperty]
+        private ObservableCollection<FailedFeatureItem> _failedFeatures = new();
+
+        [ObservableProperty]
+        private bool _hasFailedFeatures;
+
         // ==================== 异常清单 ====================
 
         [ObservableProperty]
@@ -125,8 +136,26 @@ namespace CncWallStation.ViewModels
         [ObservableProperty]
         private ObservableCollection<ValidationErrorEntity> _filteredErrors = new();
 
+        /// <summary>异常清单分组视图（按特征类别分组、严重等级降序）</summary>
+        private ListCollectionView? _filteredErrorsView;
+
+        public ListCollectionView? FilteredErrorsView
+        {
+            get => _filteredErrorsView;
+            private set
+            {
+                if (ReferenceEquals(_filteredErrorsView, value)) return;
+                _filteredErrorsView = value;
+                OnPropertyChanged(nameof(FilteredErrorsView));
+            }
+        }
+
         [ObservableProperty]
         private ErrorSeverity? _selectedSeverityFilter;
+
+        /// <summary>是否仅显示阻断项（Critical + Error），默认开启</summary>
+        [ObservableProperty]
+        private bool _blockingOnly = true;
 
         // ==================== 批量预检 ====================
 
@@ -225,6 +254,11 @@ namespace CncWallStation.ViewModels
                 BimFeatureResults = new ObservableCollection<FeatureCategoryResult>(BimFeatureResults);
             if (MomFeatureResults.Count > 0)
                 MomFeatureResults = new ObservableCollection<FeatureCategoryResult>(MomFeatureResults);
+            if (FailedFeatures.Count > 0)
+                FailedFeatures = new ObservableCollection<FailedFeatureItem>(FailedFeatures);
+
+            // 重建分组视图，使分组头特征名随语言切换刷新
+            ApplySeverityFilter();
         }
 
         private void InitBatchFilterVersionOptions()
@@ -342,7 +376,19 @@ namespace CncWallStation.ViewModels
 
             BimFeatureResults = new ObservableCollection<FeatureCategoryResult>(result.BimFeatureResults);
             MomFeatureResults = new ObservableCollection<FeatureCategoryResult>(result.MomFeatureResults);
+
+            // 不通过特征：存在 Critical/Error 的类别，BIM 在前、MOM 在后
+            var failed = new List<FailedFeatureItem>();
+            failed.AddRange(result.FailedBimFeatures.Select(f => FailedFeatureItem.From("BIM", f)));
+            failed.AddRange(result.FailedMomFeatures.Select(f => FailedFeatureItem.From("MOM", f)));
+            FailedFeatures = new ObservableCollection<FailedFeatureItem>(failed);
+            HasFailedFeatures = FailedFeatures.Count > 0;
+
             AllErrors = new ObservableCollection<ValidationErrorEntity>(result.AllErrors);
+
+            // 每次新结果默认只看阻断项（清空上次的单一等级筛选，避免组合出空集）
+            SelectedSeverityFilter = null;
+            BlockingOnly = true;
             ApplySeverityFilter();
         }
 
@@ -353,9 +399,27 @@ namespace CncWallStation.ViewModels
             ApplySeverityFilter();
         }
 
+        partial void OnBlockingOnlyChanged(bool value)
+        {
+            ApplySeverityFilter();
+        }
+
+        /// <summary>
+        /// 异常清单过滤：Blocking=仅阻断项（Critical+Error），All=全部，
+        /// 其余为单一严重等级过滤
+        /// </summary>
         [RelayCommand]
         private void SetSeverityFilter(string? severity)
         {
+            if (severity == "Blocking")
+            {
+                BlockingOnly = true;
+                SelectedSeverityFilter = null;
+                return;
+            }
+
+            // 切到具体等级或全部时，取消“仅阻断项”限制，避免组合出空集
+            BlockingOnly = false;
             SelectedSeverityFilter = severity switch
             {
                 "Critical" => ErrorSeverity.Critical,
@@ -368,11 +432,28 @@ namespace CncWallStation.ViewModels
 
         private void ApplySeverityFilter()
         {
-            if (SelectedSeverityFilter == null)
-                FilteredErrors = new ObservableCollection<ValidationErrorEntity>(AllErrors);
-            else
-                FilteredErrors = new ObservableCollection<ValidationErrorEntity>(
-                    AllErrors.Where(e => e.Severity == SelectedSeverityFilter.Value));
+            IEnumerable<ValidationErrorEntity> query = AllErrors;
+
+            if (BlockingOnly)
+            {
+                query = query.Where(e =>
+                    e.Severity == ErrorSeverity.Critical || e.Severity == ErrorSeverity.Error);
+            }
+
+            if (SelectedSeverityFilter != null)
+                query = query.Where(e => e.Severity == SelectedSeverityFilter.Value);
+
+            FilteredErrors = new ObservableCollection<ValidationErrorEntity>(query);
+
+            // 按特征类别分组、组内按严重等级降序（阻断项优先）
+            var view = new ListCollectionView(FilteredErrors);
+            view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(ValidationErrorEntity.FeatureCategory)));
+            view.SortDescriptions.Add(new SortDescription(
+                nameof(ValidationErrorEntity.Severity), ListSortDirection.Descending));
+            view.SortDescriptions.Add(new SortDescription(
+                nameof(ValidationErrorEntity.FeatureCategory), ListSortDirection.Ascending));
+
+            FilteredErrorsView = view;
         }
 
         // ==================== 批量预检 ====================

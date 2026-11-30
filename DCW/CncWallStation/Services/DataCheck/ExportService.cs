@@ -111,6 +111,9 @@ namespace CncWallStation.Services.DataCheck
                 leftMargin, y, rightMargin, y);
             y += 15;
 
+            // ── 不通过特征（存在 Critical / Error） ──
+            y = DrawFailedFeatureList(gfx, y, leftMargin, rightMargin, result, fontBold, fontSmall);
+
             // ── 特征分类统计（BimData） ──
             if (result.BimFeatureResults.Count > 0)
             {
@@ -148,7 +151,14 @@ namespace CncWallStation.Services.DataCheck
             var wsFeatures = workbook.Worksheets.Add("特征分类统计");
             BuildFeaturesSheet(wsFeatures, result);
 
-            // Sheet 3: 异常清单
+            // Sheet 3: 不通过特征（存在 Critical / Error）
+            if (result.HasFailedFeatures)
+            {
+                var wsFailed = workbook.Worksheets.Add("不通过特征");
+                BuildFailedFeaturesSheet(wsFailed, result);
+            }
+
+            // Sheet 4: 异常清单
             if (result.AllErrors.Count > 0)
             {
                 var wsErrors = workbook.Worksheets.Add("异常清单");
@@ -166,6 +176,13 @@ namespace CncWallStation.Services.DataCheck
 
             var wsSummary = workbook.Worksheets.Add("批量预检汇总");
             BuildBatchSummarySheet(wsSummary, summary);
+
+            // 失败特征明细（仅当存在不通过特征时生成）
+            if (summary.WallResults.Any(r => r.HasFailedFeatures))
+            {
+                var wsFailed = workbook.Worksheets.Add("失败特征明细");
+                BuildBatchFailedDetailsSheet(wsFailed, summary);
+            }
 
             workbook.SaveAs(filePath);
             _logger.LogInformation("批量预检 Excel 已导出：{Path}", filePath);
@@ -217,6 +234,51 @@ namespace CncWallStation.Services.DataCheck
             gfx.DrawString(count.ToString(), font, XBrushes.Black,
                 new XRect(left + 115 + maxBarWidth, y, 40, 16), XStringFormats.TopLeft);
             y += 18;
+        }
+
+        /// <summary>
+        /// 绘制“不通过特征”段落：仅列出存在 Critical/Error 的类别，最多 6 行，超出提示总数
+        /// </summary>
+        private static float DrawFailedFeatureList(XGraphics gfx, float y, float left, float right,
+            DataCheckResultDto result, XFont fontBold, XFont fontSmall)
+        {
+            var items = new List<(string Source, FeatureCategoryResult Feature)>();
+            foreach (var f in result.FailedBimFeatures) items.Add(("BIM", f));
+            foreach (var f in result.FailedMomFeatures) items.Add(("MOM", f));
+
+            gfx.DrawString("不通过特征（存在 Critical / Error）", fontBold, XBrushes.Black,
+                new XRect(left, y, right - left, 20), XStringFormats.TopLeft);
+            y += 20;
+
+            if (items.Count == 0)
+            {
+                gfx.DrawString("全部特征均通过校验", fontSmall, XBrushes.Gray,
+                    new XRect(left, y, right - left, 14), XStringFormats.CenterLeft);
+                y += 14;
+            }
+            else
+            {
+                const int maxRows = 6;
+                foreach (var (source, feature) in items.Take(maxRows))
+                {
+                    string text = $"[{source}] {feature.CategoryNameCn}  致命:{feature.CriticalCount}  错误:{feature.ErrorCount}";
+                    gfx.DrawString(text, fontSmall, new XSolidBrush(ColorCritical),
+                        new XRect(left, y, right - left, 14), XStringFormats.CenterLeft);
+                    y += 14;
+                }
+
+                if (items.Count > maxRows)
+                {
+                    gfx.DrawString($"... 共 {items.Count} 个不通过特征，仅展示前 {maxRows} 个",
+                        fontSmall, XBrushes.Gray, new XRect(left, y, right - left, 14), XStringFormats.CenterLeft);
+                    y += 14;
+                }
+            }
+
+            y += 6;
+            gfx.DrawLine(new XPen(XColor.FromArgb(255, 0xE0, 0xE0, 0xE0), 1), left, y, right, y);
+            y += 12;
+            return y;
         }
 
         private static float DrawFeatureTable(XGraphics gfx, float y, float left, float right,
@@ -395,6 +457,53 @@ namespace CncWallStation.Services.DataCheck
             ws.Columns(1, 7).AdjustToContents();
         }
 
+        /// <summary>
+        /// 不通过特征工作表：仅列出存在 Critical/Error 的特征类别
+        /// </summary>
+        private static void BuildFailedFeaturesSheet(IXLWorksheet ws, DataCheckResultDto result)
+        {
+            ws.Cell("A1").Value = "不通过特征（存在 Critical / Error）";
+            ws.Cell("A1").Style.Font.Bold = true;
+            int row = 3;
+
+            string[] headers = { "来源", "特征名称", "致命", "错误", "首条阻断错误" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                ws.Cell(row, i + 1).Value = headers[i];
+                ws.Cell(row, i + 1).Style.Font.Bold = true;
+                ws.Cell(row, i + 1).Style.Fill.BackgroundColor = XLColor.LightGray;
+            }
+            row++;
+
+            foreach (var f in result.FailedBimFeatures)
+                WriteFailedFeatureRow(ws, ref row, "BIM", f);
+
+            foreach (var f in result.FailedMomFeatures)
+                WriteFailedFeatureRow(ws, ref row, "MOM", f);
+
+            ws.Columns(1, 5).AdjustToContents();
+            ws.Column(5).Width = 60;
+        }
+
+        private static void WriteFailedFeatureRow(IXLWorksheet ws, ref int row,
+            string source, FeatureCategoryResult feature)
+        {
+            ws.Cell(row, 1).Value = source;
+            ws.Cell(row, 2).Value = feature.CategoryNameCn;
+            ws.Cell(row, 3).Value = feature.CriticalCount;
+            ws.Cell(row, 4).Value = feature.ErrorCount;
+            ws.Cell(row, 5).Value = FirstBlockingMessage(feature);
+            row++;
+        }
+
+        /// <summary>取特征下首条 Critical/Error 的中文描述</summary>
+        private static string FirstBlockingMessage(FeatureCategoryResult feature)
+        {
+            var first = feature.Errors.FirstOrDefault(e =>
+                e.Severity == ErrorSeverity.Critical || e.Severity == ErrorSeverity.Error);
+            return first?.ErrorMessage ?? "-";
+        }
+
         private static void BuildErrorsSheet(IXLWorksheet ws, List<ValidationErrorEntity> errors)
         {
             ws.Cell("A1").Value = "异常清单";
@@ -443,7 +552,7 @@ namespace CncWallStation.Services.DataCheck
             AddExcelRow(ws, ref row, "操作员", summary.Operator);
 
             row += 2;
-            string[] headers = { "墙体ID", "BimScore", "MomScore", "Critical", "Error", "Warn", "Info", "结果" };
+            string[] headers = { "墙体ID", "BimScore", "MomScore", "Critical", "Error", "Warn", "Info", "结果", "不通过特征" };
             for (int i = 0; i < headers.Length; i++)
             {
                 ws.Cell(row, i + 1).Value = headers[i];
@@ -462,10 +571,54 @@ namespace CncWallStation.Services.DataCheck
                 ws.Cell(row, 6).Value = r.WarningCount;
                 ws.Cell(row, 7).Value = r.InfoCount;
                 ws.Cell(row, 8).Value = r.IsPassed ? "通过" : "失败";
+                ws.Cell(row, 9).Value = r.FailedFeatureSummary;
                 row++;
             }
 
-            ws.Columns(1, 8).AdjustToContents();
+            ws.Columns(1, 9).AdjustToContents();
+        }
+
+        /// <summary>
+        /// 批量失败特征明细工作表：每行一个（墙体, 来源, 特征）
+        /// </summary>
+        private static void BuildBatchFailedDetailsSheet(IXLWorksheet ws, BatchCheckSummaryDto summary)
+        {
+            ws.Cell("A1").Value = "失败特征明细（存在 Critical / Error）";
+            ws.Cell("A1").Style.Font.Bold = true;
+            int row = 3;
+
+            string[] headers = { "墙体ID", "来源", "特征名称", "致命", "错误", "首条阻断错误" };
+            for (int i = 0; i < headers.Length; i++)
+            {
+                ws.Cell(row, i + 1).Value = headers[i];
+                ws.Cell(row, i + 1).Style.Font.Bold = true;
+                ws.Cell(row, i + 1).Style.Fill.BackgroundColor = XLColor.LightGray;
+            }
+            row++;
+
+            foreach (var wall in summary.WallResults)
+            {
+                foreach (var f in wall.FailedBimFeatures)
+                    WriteBatchFailedRow(ws, ref row, wall.WallKey, "BIM", f);
+
+                foreach (var f in wall.FailedMomFeatures)
+                    WriteBatchFailedRow(ws, ref row, wall.WallKey, "MOM", f);
+            }
+
+            ws.Columns(1, 6).AdjustToContents();
+            ws.Column(6).Width = 60;
+        }
+
+        private static void WriteBatchFailedRow(IXLWorksheet ws, ref int row,
+            string wallKey, string source, FeatureCategoryResult feature)
+        {
+            ws.Cell(row, 1).Value = wallKey;
+            ws.Cell(row, 2).Value = source;
+            ws.Cell(row, 3).Value = feature.CategoryNameCn;
+            ws.Cell(row, 4).Value = feature.CriticalCount;
+            ws.Cell(row, 5).Value = feature.ErrorCount;
+            ws.Cell(row, 6).Value = FirstBlockingMessage(feature);
+            row++;
         }
 
         // ==================== 辅助 ====================

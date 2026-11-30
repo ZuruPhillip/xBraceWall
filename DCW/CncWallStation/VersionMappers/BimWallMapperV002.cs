@@ -14,6 +14,15 @@ namespace CncWallStation.VersionMappers
     {
         public string SupportedVersion => "0.0.2";
 
+        /// <summary>默认斜撑中心 X（V002 无斜撑位置数据来源）</summary>
+        private const float DefaultProppingCenterX = 2000f;
+
+        /// <summary>
+        /// 无斜撑数据时，允许在默认位置生成斜撑的最小墙体长度（mm）。
+        /// 墙体长度不大于该值时不再生成斜撑。
+        /// </summary>
+        private const float DefaultProppingMinWallLength = 3000f;
+
         public MomWall Map(string json)
         {
             var dto = JsonConvert.DeserializeObject<BimWallDtoV002>(json);
@@ -57,8 +66,9 @@ namespace CncWallStation.VersionMappers
             // 生成设备盒线槽数据
             ConvertDeviceToFeature(dto.MepDevices, momWallData);
 
-            // 生成斜撑数据（与 V000 一致：固定中心 X 定位，忽略 proppingConnectors 数据）
-            ConvertProppingToFeature(2000f, momWallData);
+            // 生成斜撑数据（V002 无斜撑位置数据：仅当墙体长度 > 3000mm，才在默认 2000mm 处生成）
+            if (momWallData.Length > DefaultProppingMinWallLength)
+                ConvertProppingToFeature(DefaultProppingCenterX, momWallData);
 
             // 生成窗户数据
             ConvertOpeningToFeature(dto.OpeningHoles, momWallData);

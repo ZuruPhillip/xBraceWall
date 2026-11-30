@@ -21,6 +21,9 @@
         <local:ScoreToColorConverter x:Key="ScoreToColorConverter"/>
         <local:IsPassedToColorConverter x:Key="IsPassedToColorConverter"/>
         <local:FeatureCategoryNameConverter x:Key="FeatureCategoryNameConverter"/>
+        <local:FailedFeatureSourceBrushConverter x:Key="FailedFeatureSourceBrushConverter"/>
+        <local:FailedFeatureSourceTextConverter x:Key="FailedFeatureSourceTextConverter"/>
+        <local:FeatureCategoryKeyNameConverter x:Key="FeatureCategoryKeyNameConverter"/>
     </Page.Resources>
 
     <Grid Background="#F5F5F5">
@@ -292,6 +295,51 @@
                                     </DataGrid.Columns>
                                 </DataGrid>
                             </GroupBox>
+
+                            <!-- 不通过特征（存在 Critical / Error） -->
+                            <GroupBox Header="{l:Loc GroupBox_FailedFeatures}" Padding="10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="{l:Loc Text_NoFailedFeatures}" FontSize="12" Foreground="#999"
+                                               Visibility="{Binding HasFailedFeatures, Converter={StaticResource BoolInvertConverter}}"/>
+                                    <ItemsControl ItemsSource="{Binding FailedFeatures}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Padding="8" Margin="0,0,0,4" CornerRadius="4"
+                                                        Background="#FFF7F7" BorderBrush="#FFE0E0" BorderThickness="1">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="52"/>
+                                                            <ColumnDefinition Width="120"/>
+                                                            <ColumnDefinition Width="150"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+
+                                                        <Border Background="{Binding Source, Converter={StaticResource FailedFeatureSourceBrushConverter}}"
+                                                                CornerRadius="3" Padding="4,1" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Source, Converter={StaticResource FailedFeatureSourceTextConverter}}"
+                                                                       Foreground="White" FontSize="11" FontWeight="SemiBold"
+                                                                       HorizontalAlignment="Center"/>
+                                                        </Border>
+
+                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="12"
+                                                                   Text="{Binding Category, Converter={StaticResource FeatureCategoryNameConverter}}"/>
+
+                                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="11">
+                                                            <Run Text="{l:Loc Severity_Critical}"/><Run Text=":"/><Run Text="{Binding CriticalCount, Mode=OneWay}" Foreground="#FF4D4F"/>
+                                                            <Run Text="  "/>
+                                                            <Run Text="{l:Loc Severity_Error}"/><Run Text=":"/><Run Text="{Binding ErrorCount, Mode=OneWay}" Foreground="#FF7A45"/>
+                                                        </TextBlock>
+
+                                                        <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="11"
+                                                                   Foreground="#666" TextTrimming="CharacterEllipsis"
+                                                                   Text="{Binding FirstErrorMessage}"/>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </GroupBox>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
@@ -309,6 +357,9 @@
                             <Button Content="{l:Loc Filter_All}" Width="100" Height="30" Margin="0,0,8,5"
                                     Command="{Binding SetSeverityFilterCommand}" CommandParameter=""
                                     Style="{StaticResource ButtonDefault}"/>
+                            <Button Content="{l:Loc Filter_BlockingOnly}" Width="120" Height="30" Margin="0,0,8,5"
+                                    Command="{Binding SetSeverityFilterCommand}" CommandParameter="Blocking"
+                                    Foreground="#FF4D4F" Style="{StaticResource ButtonDefault}"/>
                             <Button Content="{l:Loc Severity_Critical}" Width="100" Height="30" Margin="0,0,8,5"
                                     Command="{Binding SetSeverityFilterCommand}" CommandParameter="Critical"
                                     Foreground="#FF4D4F" Style="{StaticResource ButtonDefault}"/>
@@ -323,11 +374,27 @@
                                     Foreground="#1677FF" Style="{StaticResource ButtonDefault}"/>
                         </WrapPanel>
 
-                        <DataGrid Grid.Row="1" ItemsSource="{Binding FilteredErrors}"
+                        <DataGrid Grid.Row="1" ItemsSource="{Binding FilteredErrorsView}"
                                   AutoGenerateColumns="False" HeadersVisibility="Column"
                                   CanUserAddRows="False" CanUserDeleteRows="False"
                                   IsReadOnly="True" RowHeight="32"
                                   ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                            <DataGrid.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#F0F0F0" Padding="8,4" Margin="0,2,0,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{l:Loc Column_FeatureCategory}"
+                                                               Foreground="#666" FontSize="12" Margin="0,0,8,0"/>
+                                                    <TextBlock Text="{Binding Name, Converter={StaticResource FeatureCategoryKeyNameConverter}}"
+                                                               FontWeight="SemiBold" FontSize="12" Foreground="#333"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                </GroupStyle>
+                            </DataGrid.GroupStyle>
                             <DataGrid.Columns>
                                 <DataGridTemplateColumn Header="{l:Loc Column_Level}" Width="70">
                                     <DataGridTemplateColumn.CellTemplate>
@@ -508,6 +575,10 @@
                                                 <Run Text=" Mom:"/><Run Text="{Binding MomTotalScore, StringFormat={}{0:F0}}" Foreground="#FF7A45"/>
                                                 <Run Text=" Critical:"/><Run Text="{Binding CriticalCount}" Foreground="#FF4D4F"/>
                                             </TextBlock>
+                                            <TextBlock FontSize="11" Foreground="#FF4D4F" Margin="0,3,0,0"
+                                                       TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                                       Text="{Binding FailedFeatureSummary}"
+                                                       Visibility="{Binding HasFailedFeatures, Converter={StaticResource BoolToVisConverter}}"/>
                                         </StackPanel>
                                     </Border>
                                 </DataTemplate>

@@ -1,5 +1,6 @@
 using CncWallStation.Localization;
 using CncWallStation.Models.Enums;
+using CncWallStation.Services.DataCheck;
 using CncWallStation.ViewModels;
 using System.Globalization;
 using System.Windows;
@@ -111,6 +112,47 @@ namespace CncWallStation.Views
                 return isEn ? result.CategoryNameEn : result.CategoryNameCn;
             }
             return string.Empty;
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => throw new NotImplementedException();
+    }
+
+    /// <summary>不通过特征来源（BIM/MOM）→ 徽标底色</summary>
+    public class FailedFeatureSourceBrushConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            return value is string source && string.Equals(source, "MOM", StringComparison.OrdinalIgnoreCase)
+                ? new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x45))
+                : new SolidColorBrush(Color.FromRgb(0x16, 0x77, 0xFF));
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => throw new NotImplementedException();
+    }
+
+    /// <summary>不通过特征来源（BIM/MOM）→ 当前语言显示文本</summary>
+    public class FailedFeatureSourceTextConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            bool isMom = value is string source
+                         && string.Equals(source, "MOM", StringComparison.OrdinalIgnoreCase);
+            return LocalizationService.Instance[isMom ? "Label_MomSource" : "Label_BimSource"];
+        }
+
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+            => throw new NotImplementedException();
+    }
+
+    /// <summary>特征类别标识字符串 → 当前语言名称（用于异常清单分组头）</summary>
+    public class FeatureCategoryKeyNameConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            bool isEn = LocalizationService.Instance.CurrentLanguage.StartsWith("en");
+            return DataCheckValidatorBase.GetCategoryDisplayName(value as string, isEn);
         }
 
         public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)

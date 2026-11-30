@@ -57,5 +57,41 @@ namespace CncWallStation.Models.Dtos
 
         /// <summary>是否整体通过</summary>
         public bool IsPassed => CriticalCount == 0 && BimTotalScore >= 60 && MomTotalScore >= 60;
+
+        // ==================== 不通过特征（存在 Critical / Error） ====================
+
+        /// <summary>BIM 模型中存在阻断级异常（Critical/Error）的特征类别</summary>
+        public IReadOnlyList<FeatureCategoryResult> FailedBimFeatures
+            => BimFeatureResults.Where(f => f.HasBlockingError).ToList();
+
+        /// <summary>MOM 模型中存在阻断级异常（Critical/Error）的特征类别</summary>
+        public IReadOnlyList<FeatureCategoryResult> FailedMomFeatures
+            => MomFeatureResults.Where(f => f.HasBlockingError).ToList();
+
+        /// <summary>是否存在不通过特征</summary>
+        public bool HasFailedFeatures
+            => FailedBimFeatures.Count > 0 || FailedMomFeatures.Count > 0;
+
+        /// <summary>
+        /// 不通过特征摘要（形如 "BIM:钢框架柱、MOM:墙体几何"），
+        /// 供批量面板与导出报告直接使用；无失败特征时返回 “-”
+        /// </summary>
+        public string FailedFeatureSummary
+        {
+            get
+            {
+                var parts = new List<string>();
+
+                var bim = FailedBimFeatures;
+                if (bim.Count > 0)
+                    parts.Add($"BIM:{string.Join("、", bim.Select(f => f.CategoryNameCn))}");
+
+                var mom = FailedMomFeatures;
+                if (mom.Count > 0)
+                    parts.Add($"MOM:{string.Join("、", mom.Select(f => f.CategoryNameCn))}");
+
+                return parts.Count > 0 ? string.Join(" | ", parts) : "-";
+            }
+        }
     }
 }

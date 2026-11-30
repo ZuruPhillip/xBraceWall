@@ -272,6 +272,11 @@
   <data name="Severity_Info" xml:space="preserve"><value>提示</value></data>
   <data name="GroupBox_BimFeatureStats" xml:space="preserve"><value>BIM模型特征分类统计</value></data>
   <data name="GroupBox_MomFeatureStats" xml:space="preserve"><value>MOM模型特征分类统计</value></data>
+  <data name="GroupBox_FailedFeatures" xml:space="preserve"><value>不通过特征（存在致命/错误）</value></data>
+  <data name="Text_NoFailedFeatures" xml:space="preserve"><value>全部特征均通过校验</value></data>
+  <data name="Filter_BlockingOnly" xml:space="preserve"><value>仅阻断项</value></data>
+  <data name="Label_BimSource" xml:space="preserve"><value>BIM</value></data>
+  <data name="Label_MomSource" xml:space="preserve"><value>MOM</value></data>
   <data name="Column_FeatureName" xml:space="preserve"><value>特征名称</value></data>
   <data name="Column_CheckItems" xml:space="preserve"><value>检查项</value></data>
   <data name="Column_Score" xml:space="preserve"><value>得分</value></data>
