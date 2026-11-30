@@ -120,7 +120,7 @@
         <Grid Grid.Row="3"
               Visibility="{Binding IsWallLoaded, Converter={StaticResource BoolToVisibilityConverter}}">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="280" />
+                <ColumnDefinition Width="220" />
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
@@ -299,17 +299,17 @@
                                     </Style>
                                 </DataGridTextColumn.ElementStyle>
                             </DataGridTextColumn>
-                            <DataGridTextColumn Header="X0" Width="60"
+                            <DataGridTextColumn Header="X0" Width="70"
                                                 Binding="{Binding X0, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="Y0" Width="60"
+                            <DataGridTextColumn Header="Y0" Width="70"
                                                 Binding="{Binding Y0, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="Z0" Width="60"
+                            <DataGridTextColumn Header="Z0" Width="70"
                                                 Binding="{Binding Z0, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="X1" Width="60"
+                            <DataGridTextColumn Header="X1" Width="70"
                                                 Binding="{Binding X1, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="Y1" Width="60"
+                            <DataGridTextColumn Header="Y1" Width="70"
                                                 Binding="{Binding Y1, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
-                            <DataGridTextColumn Header="Z1" Width="60"
+                            <DataGridTextColumn Header="Z1" Width="70"
                                                 Binding="{Binding Z1, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}" />
                             <DataGridTextColumn Header="{l:Loc Label_Description}" Width="120" IsReadOnly="True"
                                                 Binding="{Binding DescriptionDisplay}">

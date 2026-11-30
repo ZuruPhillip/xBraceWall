@@ -676,8 +676,15 @@ function parseGrooveBox(f, WL, WH, WT) {
       cx=(sp.x+ep.x)/2; cy=(sp.y+ep.y)/2;
       rotationZ=Math.atan2(dy,dx);
     } else {
-      gx=Math.max(Math.abs(ep.x-sp.x),(f.length??0)*S,0.001); gy=width; gz=depth;
-      cx=(sp.x+ep.x)/2; cy=sp.y;
+      // 普通槽：按起终点主方向区分横向（上下轮廓）与纵向（左右轮廓）
+      const dx=Math.abs(ep.x-sp.x), dy=Math.abs(ep.y-sp.y);
+      if(dy>dx){                          // 纵向槽
+        gx=width; gy=Math.max(dy,(f.length??0)*S,0.001); gz=depth;
+        cx=sp.x; cy=(sp.y+ep.y)/2;
+      } else {                            // 横向槽
+        gx=Math.max(dx,(f.length??0)*S,0.001); gy=width; gz=depth;
+        cx=(sp.x+ep.x)/2; cy=sp.y;
+      }
     }
     cz=nz>0?WT-gz/2:gz/2; fn.set(0,0,nz);
   } else if (ny!==0&&nx===0&&nz===0) {

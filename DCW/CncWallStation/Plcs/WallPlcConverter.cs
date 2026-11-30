@@ -81,13 +81,13 @@ namespace CncWallStation.Plcs
                 AddGroupIfNotEmpty(groups, "HoleHandler", "普通孔", ctx.Output, before);
             }
 
-            // 定位孔（条形孔）
+            // 剪力钉孔（条形孔）
             var slotHoles = holes.Where(h => h.Shape == HoleShape.Slotted).ToList();
             if (slotHoles.Count > 0)
             {
                 before = ctx.Output.Count;
                 BendingKeyHandler.HandleBatch(slotHoles, ctx, wall);
-                AddGroupIfNotEmpty(groups, "BendingKeyHandler", "定位孔", ctx.Output, before);
+                AddGroupIfNotEmpty(groups, "BendingKeyHandler", "剪力钉孔", ctx.Output, before);
             }
 
             // 钢筋槽
@@ -126,6 +126,18 @@ namespace CncWallStation.Plcs
                     StepHandler.Handle(step, ctx, wall);
                 }
                 AddGroupIfNotEmpty(groups, "StepHandler", "钢柱槽", ctx.Output, before);
+            }
+
+            //边模槽
+            var edgeMoldGrooves = grooves.Where(g => g.GrooveType == GrooveType.EdgeMold).ToList();
+            if (edgeMoldGrooves.Count > 0)
+            {
+                before = ctx.Output.Count;
+                foreach (var edgeMold in edgeMoldGrooves)
+                {
+                    EdgeMoldHandler.Handle(edgeMold, ctx, wall);
+                }
+                AddGroupIfNotEmpty(groups, "EdgeMoldHandler", "边模槽", ctx.Output, before);
             }
 
             // 钢柱侧板槽

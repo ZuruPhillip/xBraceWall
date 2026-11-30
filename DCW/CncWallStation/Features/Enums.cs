@@ -65,6 +65,8 @@
         /// <summary>胶水密封槽</summary>
         GlueSeal,
 
+        EdgeMold,
+
         /// <summary>可扩展自定义类型</summary>
         Custom
     }

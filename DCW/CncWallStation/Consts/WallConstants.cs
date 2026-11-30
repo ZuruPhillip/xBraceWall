@@ -202,6 +202,35 @@
         /// </summary>
         public const float MepCableSlotCornerRadius = 60f;
 
+        // ══════════════════════════════════════════════════════════
+        // 定位孔 / 边模槽基础尺寸
+        // ══════════════════════════════════════════════════════════
+
+        /// <summary>
+        /// 定位孔孔径（mm）
+        /// </summary>
+        public const float PositioningHoleDiameter = 25f;
+
+        /// <summary>
+        /// 定位孔孔深（mm，非通孔）
+        /// </summary>
+        public const float PositioningHoleDepth = 80f;
+
+        /// <summary>
+        /// 边模槽槽宽（mm）
+        /// </summary>
+        public const float EdgeMoldGrooveWidth = 80f;
+
+        /// <summary>
+        /// 边模槽槽深（mm）
+        /// </summary>
+        public const float EdgeMoldGrooveDepth = 40f;
+
+        /// <summary>
+        /// 边模槽中心线相对墙体轮廓的内缩量（mm，= 槽宽/2，使槽外沿与轮廓齐平）
+        /// </summary>
+        public const float EdgeMoldGrooveInset = EdgeMoldGrooveWidth / 2f;
+
         /// <summary>
         /// 华夫盒线槽切削宽度（mm）
         /// </summary>

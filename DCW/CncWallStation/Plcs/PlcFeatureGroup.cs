@@ -20,7 +20,7 @@ namespace CncWallStation.Plcs
             { "BoxHandler", "开关盒" },
             { "SteelSidePocketHandler", "钢柱侧板槽" },
             { "HoleHandler", "普通孔" },
-            { "BendingKeyHandler", "定位孔" },
+            { "BendingKeyHandler", "剪力钉孔" },
             { "RebarSlotHandler", "钢筋槽" },
             { "WindowHandler", "窗户" },
             { "CableHandler", "电缆槽" },
@@ -28,7 +28,8 @@ namespace CncWallStation.Plcs
             { "StepHandler", "钢柱槽" },
             { "GlueSealHandler", "密封条" },
             { "XBraceHandler", "X斜槽" },
-            { "TopPlateHandler", "顶板" }
+            { "TopPlateHandler", "顶板" },
+            { "EdgeMoldHandler", "边模槽" }
         };
 
         /// <summary>
@@ -40,7 +41,7 @@ namespace CncWallStation.Plcs
             { "BoxHandler", "Switch Box" },
             { "SteelSidePocketHandler", "Steel Column Side Pocket" },
             { "HoleHandler", "Hole" },
-            { "BendingKeyHandler", "Bending Key" },
+            { "BendingKeyHandler", "Shear Stud Hole" },
             { "RebarSlotHandler", "Rebar Slot" },
             { "WindowHandler", "Window" },
             { "CableHandler", "MEP Cable Slot" },
@@ -48,7 +49,8 @@ namespace CncWallStation.Plcs
             { "StepHandler", "Column Steel Groove" },
             { "GlueSealHandler", "Glue Seal" },
             { "XBraceHandler", "X-Brace" },
-            { "TopPlateHandler", "Top Plate" }
+            { "TopPlateHandler", "Top Plate" },
+            { "EdgeMoldHandler", "Edge Mold Groove" }
         };
 
         /// <summary>该分组下的指令列表</summary>

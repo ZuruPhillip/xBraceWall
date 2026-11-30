@@ -59,6 +59,13 @@ namespace CncWallStation.VersionMappers
             // 生成窗户数据
             ConvertOpeningToFeature(dto.OpeningHoles, momWallData);
 
+            //生成定位孔数据（Front 面圆孔 Φ25、深 80）
+            EdgeFeatureConverter.AddPositioningHoles(
+                dto.PositioningHoles?.Pn, dto.PositioningHoles?.Points, momWallData);
+
+            //生成边模槽数据（存在边模时沿墙体轮廓在背面四周开槽，槽宽 80、槽深 40）
+            EdgeFeatureConverter.AddEdgeMoldGrooves(dto.IsOutsideWall, momWallData);
+
             return momWallData;
         }
 
