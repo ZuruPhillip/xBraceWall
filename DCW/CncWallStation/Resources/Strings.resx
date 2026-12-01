@@ -33,6 +33,7 @@
   <data name="TabHeader_PlcData" xml:space="preserve"><value>PLC指令单元</value></data>
   <data name="TabHeader_Settings" xml:space="preserve"><value>系统设置</value></data>
   <data name="TabHeader_OpcNodeConfig" xml:space="preserve"><value>OPC节点配置</value></data>
+  <data name="TabHeader_Report" xml:space="preserve"><value>报表分析</value></data>
 
   <!-- ══════════════════════════════════════════ -->
   <!--  通用                                      -->
@@ -52,6 +53,62 @@
   <data name="Common_Save" xml:space="preserve"><value>保存</value></data>
   <data name="Common_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Common_LoadingText" xml:space="preserve"><value>● 加载中...</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ReportPage · 报表分析                     -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Report_Subtitle" xml:space="preserve"><value>统计墙体数量、状态分布与完成率</value></data>
+  <data name="Report_Tab_Overview" xml:space="preserve"><value>统计分析</value></data>
+  <data name="Report_Tab_Details" xml:space="preserve"><value>项目墙体统计</value></data>
+  <data name="Report_Chart_StatusTitle" xml:space="preserve"><value>项目状态占比</value></data>
+  <data name="Report_Chart_ProjectLabel" xml:space="preserve"><value>项目</value></data>
+  <data name="Report_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="Report_ExportExcel" xml:space="preserve"><value>导出 Excel</value></data>
+  <data name="Report_Filter_Project" xml:space="preserve"><value>项目名称</value></data>
+  <data name="Report_Filter_Floor" xml:space="preserve"><value>楼层</value></data>
+  <data name="Report_Filter_StartProduction" xml:space="preserve"><value>开始生产时间</value></data>
+  <data name="Report_Filter_EndProduction" xml:space="preserve"><value>结束生产时间</value></data>
+  <data name="Report_Search" xml:space="preserve"><value>查询</value></data>
+  <data name="Report_Reset" xml:space="preserve"><value>重置</value></data>
+  <data name="Report_AllFloors" xml:space="preserve"><value>全部楼层</value></data>
+  <data name="Report_Kpi_ProjectCount" xml:space="preserve"><value>项目数</value></data>
+  <data name="Report_Kpi_TotalWalls" xml:space="preserve"><value>墙体总数</value></data>
+  <data name="Report_Kpi_Completed" xml:space="preserve"><value>完成墙体</value></data>
+  <data name="Report_Kpi_Rate" xml:space="preserve"><value>整体完成率</value></data>
+  <data name="Report_DetailTitle" xml:space="preserve"><value>项目墙体统计</value></data>
+  <data name="Report_Grid_Project" xml:space="preserve"><value>项目名称</value></data>
+  <data name="Report_Grid_Total" xml:space="preserve"><value>墙体总数</value></data>
+  <data name="Report_Grid_Completed" xml:space="preserve"><value>完成数</value></data>
+  <data name="Report_Grid_Rate" xml:space="preserve"><value>完成率</value></data>
+  <data name="Report_Status_Pending" xml:space="preserve"><value>待校验</value></data>
+  <data name="Report_Status_Queued" xml:space="preserve"><value>待加工</value></data>
+  <data name="Report_Status_Processing" xml:space="preserve"><value>加工中</value></data>
+  <data name="Report_Status_Error" xml:space="preserve"><value>异常</value></data>
+  <data name="Report_Status_Paused" xml:space="preserve"><value>暂停</value></data>
+  <data name="Report_Status_Aborted" xml:space="preserve"><value>中止</value></data>
+  <data name="Report_Status_QcPending" xml:space="preserve"><value>待质检</value></data>
+  <data name="Report_Status_QcPassed" xml:space="preserve"><value>已质检</value></data>
+  <data name="Report_Status_Completed" xml:space="preserve"><value>已完成</value></data>
+  <data name="Report_Empty" xml:space="preserve"><value>当前筛选条件下暂无数据</value></data>
+  <data name="Report_PreviousPage" xml:space="preserve"><value>上一页</value></data>
+  <data name="Report_NextPage" xml:space="preserve"><value>下一页</value></data>
+  <data name="Report_PageFormat" xml:space="preserve"><value>第 {0} 页，共 {1} 页</value></data>
+  <data name="Report_TotalProjectsFormat" xml:space="preserve"><value>共 {0} 个项目</value></data>
+  <data name="Report_UnnamedProject" xml:space="preserve"><value>（未命名项目）</value></data>
+  <data name="Report_LoadFailed" xml:space="preserve"><value>数据统计失败，请检查数据库连接后重试</value></data>
+  <data name="Report_ExportNoData" xml:space="preserve"><value>当前筛选条件下无数据可导出</value></data>
+  <data name="Report_ExportDialogTitle" xml:space="preserve"><value>导出报表</value></data>
+  <data name="Report_ExportSuccess" xml:space="preserve"><value>报表已导出：{0}</value></data>
+  <data name="Report_ExportFailed" xml:space="preserve"><value>导出失败：{0}</value></data>
+  <data name="Report_ChartUnavailable" xml:space="preserve"><value>图表不可用：{0}（表格与导出功能不受影响）</value></data>
+  <data name="Report_ChartInitFailed" xml:space="preserve"><value>WebView2 初始化未成功</value></data>
+  <data name="Report_ChartFileMissing" xml:space="preserve"><value>找不到图表文件：{0}</value></data>
+  <data name="Report_ExcelSheet_Projects" xml:space="preserve"><value>项目汇总</value></data>
+  <data name="Report_ExcelSheet_Status" xml:space="preserve"><value>状态分布汇总</value></data>
+  <data name="Report_Excel_Status" xml:space="preserve"><value>状态</value></data>
+  <data name="Report_Excel_Count" xml:space="preserve"><value>墙体数量</value></data>
+  <data name="Report_Excel_Ratio" xml:space="preserve"><value>占比</value></data>
+  <data name="Report_Excel_TotalRow" xml:space="preserve"><value>合计</value></data>
 
   <!-- ══════════════════════════════════════════ -->
   <!--  WallListPage                              -->

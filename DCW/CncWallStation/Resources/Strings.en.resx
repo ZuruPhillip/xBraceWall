@@ -186,6 +186,165 @@
   <data name="TabHeader_OpcNodeConfig" xml:space="preserve">
     <value>OPC Nodes</value>
   </data>
+  <data name="TabHeader_Report" xml:space="preserve">
+    <value>Reports</value>
+  </data>
+  <data name="Report_Subtitle" xml:space="preserve">
+    <value>Wall counts, status distribution and completion rate by project (completed = QC passed + completed)</value>
+  </data>
+  <data name="Report_Tab_Overview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="Report_Tab_Details" xml:space="preserve">
+    <value>Wall Statistics by Project</value>
+  </data>
+  <data name="Report_Chart_StatusTitle" xml:space="preserve">
+    <value>Status Breakdown</value>
+  </data>
+  <data name="Report_Chart_ProjectLabel" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="Report_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="Report_ExportExcel" xml:space="preserve">
+    <value>Export Excel</value>
+  </data>
+  <data name="Report_Filter_Project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="Report_Filter_Floor" xml:space="preserve">
+    <value>Floor</value>
+  </data>
+  <data name="Report_Filter_StartProduction" xml:space="preserve">
+    <value>Production started</value>
+  </data>
+  <data name="Report_Filter_EndProduction" xml:space="preserve">
+    <value>Production ended</value>
+  </data>
+  <data name="Report_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Report_Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Report_AllFloors" xml:space="preserve">
+    <value>All floors</value>
+  </data>
+  <data name="Report_Kpi_ProjectCount" xml:space="preserve">
+    <value>Projects</value>
+  </data>
+  <data name="Report_Kpi_TotalWalls" xml:space="preserve">
+    <value>Total walls</value>
+  </data>
+  <data name="Report_Kpi_Completed" xml:space="preserve">
+    <value>Completed walls</value>
+  </data>
+  <data name="Report_Kpi_Rate" xml:space="preserve">
+    <value>Overall completion</value>
+  </data>
+  <data name="Report_DetailTitle" xml:space="preserve">
+    <value>Wall Statistics by Project</value>
+  </data>
+  <data name="Report_Grid_Project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="Report_Grid_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Report_Grid_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Report_Grid_Rate" xml:space="preserve">
+    <value>Completion</value>
+  </data>
+  <data name="Report_Status_Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="Report_Status_Queued" xml:space="preserve">
+    <value>Queued</value>
+  </data>
+  <data name="Report_Status_Processing" xml:space="preserve">
+    <value>Processing</value>
+  </data>
+  <data name="Report_Status_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Report_Status_Paused" xml:space="preserve">
+    <value>Paused</value>
+  </data>
+  <data name="Report_Status_Aborted" xml:space="preserve">
+    <value>Aborted</value>
+  </data>
+  <data name="Report_Status_QcPending" xml:space="preserve">
+    <value>QC Pending</value>
+  </data>
+  <data name="Report_Status_QcPassed" xml:space="preserve">
+    <value>QC Passed</value>
+  </data>
+  <data name="Report_Status_Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Report_Empty" xml:space="preserve">
+    <value>No data for the current filters</value>
+  </data>
+  <data name="Report_PreviousPage" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Report_NextPage" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Report_PageFormat" xml:space="preserve">
+    <value>Page {0} of {1}</value>
+  </data>
+  <data name="Report_TotalProjectsFormat" xml:space="preserve">
+    <value>Total {0} projects</value>
+  </data>
+  <data name="Report_UnnamedProject" xml:space="preserve">
+    <value>(Unnamed project)</value>
+  </data>
+  <data name="Report_LoadFailed" xml:space="preserve">
+    <value>Failed to load statistics, please check the database connection</value>
+  </data>
+  <data name="Report_ExportNoData" xml:space="preserve">
+    <value>No data to export for the current filters</value>
+  </data>
+  <data name="Report_ExportDialogTitle" xml:space="preserve">
+    <value>Export Report</value>
+  </data>
+  <data name="Report_ExportSuccess" xml:space="preserve">
+    <value>Report exported: {0}</value>
+  </data>
+  <data name="Report_ExportFailed" xml:space="preserve">
+    <value>Export failed: {0}</value>
+  </data>
+  <data name="Report_ChartUnavailable" xml:space="preserve">
+    <value>Charts unavailable: {0} (tables and export are not affected)</value>
+  </data>
+  <data name="Report_ChartInitFailed" xml:space="preserve">
+    <value>WebView2 initialization failed</value>
+  </data>
+  <data name="Report_ChartFileMissing" xml:space="preserve">
+    <value>Chart page not found: {0}</value>
+  </data>
+  <data name="Report_ExcelSheet_Projects" xml:space="preserve">
+    <value>Project Summary</value>
+  </data>
+  <data name="Report_ExcelSheet_Status" xml:space="preserve">
+    <value>Status Summary</value>
+  </data>
+  <data name="Report_Excel_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Report_Excel_Count" xml:space="preserve">
+    <value>Wall Count</value>
+  </data>
+  <data name="Report_Excel_Ratio" xml:space="preserve">
+    <value>Ratio</value>
+  </data>
+  <data name="Report_Excel_TotalRow" xml:space="preserve">
+    <value>Total</value>
+  </data>
   <data name="Common_Search" xml:space="preserve">
     <value>Search</value>
   </data>

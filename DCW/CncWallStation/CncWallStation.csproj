@@ -53,6 +53,9 @@
 		<Content Include="Resources\PlcRender.html">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
+		<Content Include="Resources\Htmls\ReportCharts.html">
+			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		</Content>
 		<Content Include="Resources\Images\ZURU_Tech_logo.svg">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>

@@ -116,6 +116,9 @@ namespace CncWallStation
                     // 异常报告 PDF 导出服务
                     services.AddTransient<ExceptionReportExportService>();
 
+                    // 报表 Excel 导出服务（命名不以 AppService 结尾，需手工注册）
+                    services.AddTransient<ReportExportService>();
+
                     // 数据库初始化 HostedService（启动时执行建表/升级）
                     services.AddHostedService<DatabaseInitializerHostedService>();
                 })

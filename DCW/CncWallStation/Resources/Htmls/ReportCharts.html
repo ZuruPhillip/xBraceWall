@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Report Charts</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #FFFFFF;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: #262626;
+        }
+
+        #root {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        .panel {
+            position: relative;
+            flex: 1 1 50%;
+            min-width: 0;
+            height: 100%;
+            padding: 4px 6px 2px 6px;
+        }
+
+        .panel + .panel {
+            border-left: 1px solid #F0F0F0;
+        }
+
+        .panel-title {
+            height: 24px;
+            line-height: 24px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #262626;
+            padding-left: 8px;
+            position: relative;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .panel-title::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 7px;
+            width: 3px;
+            height: 11px;
+            border-radius: 2px;
+            background: linear-gradient(180deg, #40A9FF 0%, #1890FF 100%);
+        }
+
+        .chart {
+            width: 100%;
+            height: calc(100% - 24px);
+        }
+
+        .overlay {
+            position: absolute;
+            left: 0;
+            top: 24px;
+            right: 0;
+            bottom: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 12px;
+            color: #8C8C8C;
+            padding: 0 16px;
+            line-height: 1.7;
+        }
+
+        .overlay.show {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+    <div id="root">
+        <div class="panel">
+            <div class="panel-title" id="pieTitle">状态占比</div>
+            <div class="chart" id="pieChart"></div>
+            <div class="overlay" id="pieOverlay"></div>
+        </div>
+        <div class="panel">
+            <div class="panel-title" id="rankTitle">完成率排行</div>
+            <div class="chart" id="rankChart"></div>
+            <div class="overlay" id="rankOverlay"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script>
+        // 状态语义色（与 WPF 端报表状态色保持一致）
+        var STATUS_COLORS = [
+            '#8C8C8C', // 0 待校验
+            '#1677FF', // 1 待加工
+            '#13C2C2', // 2 加工中
+            '#FF4D4F', // 3 异常
+            '#FAAD14', // 4 暂停
+            '#722ED1', // 5 中止
+            '#FA8C16', // 6 待质检
+            '#52C41A', // 7 已质检
+            '#389E0D'  // 8 已完成
+        ];
+
+        var LABELS = {
+            zh: {
+                pie: '项目状态占比',
+                rank: '项目完成率排行',
+                empty: '暂无数据',
+                noSelection: '请选择项目查看状态占比',
+                loading: '图表加载中…',
+                unavailable: '图表组件加载失败（ECharts 不可达）\n表格数据与导出功能不受影响',
+                total: '墙体总数',
+                rate: '完成率',
+                completed: '完成数'
+            },
+            en: {
+                pie: 'Status Breakdown',
+                rank: 'Completion Rate Ranking',
+                empty: 'No data',
+                noSelection: 'Select a project to view status breakdown',
+                loading: 'Loading charts…',
+                unavailable: 'Failed to load ECharts\nTables and export remain available',
+                total: 'Total walls',
+                rate: 'Completion rate',
+                completed: 'Completed'
+            }
+        };
+
+        var state = {
+            lang: 'zh',
+            payload: null,
+            pieChart: null,
+            rankChart: null
+        };
+
+        function labels() {
+            return LABELS[state.lang] || LABELS.zh;
+        }
+
+        function setOverlay(id, text) {
+            var el = document.getElementById(id);
+            if (!el) { return; }
+            if (!text) {
+                el.classList.remove('show');
+                el.textContent = '';
+                return;
+            }
+            el.textContent = text;
+            el.classList.add('show');
+        }
+
+        function truncate(name, max) {
+            if (!name) { return ''; }
+            return name.length > max ? name.slice(0, max) + '…' : name;
+        }
+
+        // 标题：固定文案 + 当前选中项目（截断）
+        function setTitles(selectedName) {
+            var L = labels();
+            document.getElementById('pieTitle').textContent =
+                L.pie + (selectedName ? ' · ' + truncate(selectedName, 18) : '');
+            document.getElementById('rankTitle').textContent = L.rank;
+        }
+
+        function ensureCharts() {
+            if (typeof echarts === 'undefined') {
+                return false;
+            }
+            if (!state.pieChart) {
+                state.pieChart = echarts.init(document.getElementById('pieChart'), null, { renderer: 'canvas' });
+            }
+            if (!state.rankChart) {
+                state.rankChart = echarts.init(document.getElementById('rankChart'), null, { renderer: 'canvas' });
+            }
+            return true;
+        }
+
+        function resizeAll() {
+            if (state.pieChart) { state.pieChart.resize(); }
+            if (state.rankChart) { state.rankChart.resize(); }
+        }
+
+        // ── 左图：选中项目的状态占比（环形饼图） ──
+        function buildPieOption(data) {
+            var L = labels();
+            var selected = data.selected || {};
+            var statuses = data.statuses || [];
+            var counts = selected.counts || [];
+
+            var items = [];
+            for (var i = 0; i < statuses.length; i++) {
+                var value = counts[i] || 0;
+                if (value > 0) {
+                    items.push({
+                        name: statuses[i].name,
+                        value: value,
+                        itemStyle: { color: STATUS_COLORS[i % STATUS_COLORS.length] }
+                    });
+                }
+            }
+
+            return {
+                animationDuration: 420,
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: 'rgba(255,255,255,0.98)',
+                    borderColor: '#E0E0E0',
+                    textStyle: { color: '#262626', fontSize: 11 },
+                    confine: true,
+                    formatter: function (p) {
+                        return p.name + '<br/>' + L.total + ': <b>' + p.value + '</b><br/>' +
+                            p.percent.toFixed(1) + '%';
+                    }
+                },
+                legend: {
+                    type: 'scroll',
+                    bottom: 0,
+                    itemWidth: 9,
+                    itemHeight: 9,
+                    textStyle: { fontSize: 10, color: '#595959' }
+                },
+                series: [{
+                    type: 'pie',
+                    radius: ['44%', '66%'],
+                    center: ['50%', '46%'],
+                    avoidLabelOverlap: true,
+                    minAngle: 2,
+                    itemStyle: { borderColor: '#FFFFFF', borderWidth: 1 },
+                    label: {
+                        show: true,
+                        position: 'inside',
+                        fontSize: 9,
+                        color: '#FFFFFF',
+                        formatter: function (p) {
+                            return p.percent >= 4 ? p.percent.toFixed(0) + '%' : '';
+                        }
+                    },
+                    labelLine: { show: false },
+                    emphasis: {
+                        scale: true,
+                        scaleSize: 4,
+                        label: { show: true, fontSize: 10, color: '#FFFFFF', formatter: '{d}%' }
+                    },
+                    data: items
+                }],
+                graphic: [{
+                    type: 'text',
+                    left: 'center',
+                    top: '42%',
+                    silent: true,
+                    style: {
+                        text: L.total + '\n' + (selected.total || 0),
+                        textAlign: 'center',
+                        fill: '#8C8C8C',
+                        fontSize: 10,
+                        lineHeight: 16
+                    }
+                }]
+            };
+        }
+
+        // ── 右图：项目完成率排行（横向条形图） ──
+        function buildRankOption(data) {
+            var L = labels();
+            var projects = (data.projects || []).slice().sort(function (a, b) {
+                return (b.rate || 0) - (a.rate || 0);
+            }).slice(0, 10);
+
+            // 反转使最高完成率显示在顶部
+            projects.reverse();
+
+            var names = projects.map(function (p) { return truncate(p.name || '—', 10); });
+
+            return {
+                animationDuration: 420,
+                grid: { left: 8, right: 46, top: 12, bottom: 8, containLabel: true },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    backgroundColor: 'rgba(255,255,255,0.98)',
+                    borderColor: '#E0E0E0',
+                    textStyle: { color: '#262626', fontSize: 11 },
+                    confine: true,
+                    formatter: function (params) {
+                        var p = params[0];
+                        var item = projects[p.dataIndex];
+                        return p.name + '<br/>' + L.rate + ': <b>' +
+                            (item.rate || 0).toFixed(1) + '%</b><br/>' +
+                            L.completed + ': ' + (item.completed || 0) + ' / ' + (item.total || 0);
+                    }
+                },
+                xAxis: {
+                    type: 'value',
+                    max: 100,
+                    splitLine: { lineStyle: { color: '#F5F5F5' } },
+                    axisLabel: { fontSize: 10, color: '#8C8C8C', formatter: '{value}%' }
+                },
+                yAxis: {
+                    type: 'category',
+                    data: names,
+                    axisTick: { show: false },
+                    axisLine: { lineStyle: { color: '#E0E0E0' } },
+                    axisLabel: { fontSize: 10, color: '#595959' }
+                },
+                series: [{
+                    type: 'bar',
+                    barMaxWidth: 14,
+                    label: {
+                        show: true,
+                        position: 'right',
+                        fontSize: 10,
+                        color: '#595959',
+                        formatter: function (p) { return p.value.toFixed(1) + '%'; }
+                    },
+                    itemStyle: {
+                        borderRadius: [0, 3, 3, 0],
+                        color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                            { offset: 0, color: '#40A9FF' },
+                            { offset: 1, color: '#1890FF' }
+                        ])
+                    },
+                    data: projects.map(function (p) { return p.rate || 0; })
+                }]
+            };
+        }
+
+        function renderReport(payload) {
+            state.payload = payload || {};
+            state.lang = (payload && payload.lang === 'en') ? 'en' : 'zh';
+
+            var L = labels();
+            var projects = state.payload.projects || [];
+            var selected = state.payload.selected || null;
+
+            setTitles(selected ? selected.name : '');
+
+            if (!ensureCharts()) {
+                setOverlay('pieOverlay', L.unavailable);
+                setOverlay('rankOverlay', L.unavailable);
+                return;
+            }
+
+            if (!projects.length) {
+                setOverlay('pieOverlay', L.empty);
+                setOverlay('rankOverlay', L.empty);
+                state.pieChart.clear();
+                state.rankChart.clear();
+                return;
+            }
+
+            // 饼图：必须有选中项目
+            if (!selected || !selected.counts) {
+                setOverlay('pieOverlay', L.noSelection);
+                state.pieChart.clear();
+            } else {
+                setOverlay('pieOverlay', null);
+                state.pieChart.setOption(buildPieOption(state.payload), true);
+            }
+
+            setOverlay('rankOverlay', null);
+            state.rankChart.setOption(buildRankOption(state.payload), true);
+            resizeAll();
+        }
+
+        // 保留与其它渲染页一致的接口，语言由 WPF 端重新推送 payload 生效
+        function setLanguage(lang) {
+            var next = lang === 'en' ? 'en' : 'zh';
+            if (next === state.lang) { return; }
+            state.lang = next;
+            if (state.payload) { renderReport(state.payload); }
+        }
+
+        window.addEventListener('resize', resizeAll);
+
+        // 首帧：若 ECharts 未加载，先给出加载态
+        window.addEventListener('load', function () {
+            setTitles('');
+            if (typeof echarts === 'undefined' || !state.payload) {
+                var L = labels();
+                setOverlay('pieOverlay', typeof echarts === 'undefined' ? L.unavailable : L.loading);
+                setOverlay('rankOverlay', typeof echarts === 'undefined' ? L.unavailable : L.loading);
+            }
+        });
+    </script>
+</body>
+</html>

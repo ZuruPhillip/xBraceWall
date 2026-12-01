@@ -26,7 +26,8 @@ namespace CncWallStation.ViewModels
             { "DataCheckPage", ("TabHeader_DataCheck", typeof(Views.DataCheckPage)) },
             { "PlcDataPage", ("TabHeader_PlcData", typeof(Views.PlcDataPage)) },
             { "SettingPage", ("TabHeader_Settings", typeof(Views.SettingPage)) },
-            { "OpcNodeConfigPage", ("TabHeader_OpcNodeConfig", typeof(Views.OpcNodeConfigPage)) }
+            { "OpcNodeConfigPage", ("TabHeader_OpcNodeConfig", typeof(Views.OpcNodeConfigPage)) },
+            { "ReportPage", ("TabHeader_Report", typeof(Views.ReportPage)) }
         };
 
         public ObservableCollection<TabItemViewModel> Tabs { get; } = new();
