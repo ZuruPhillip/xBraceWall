@@ -483,7 +483,7 @@
 
                                 <DataGridTextColumn Header="{l:Loc OpcNode_ColDescription}"
                                                     Binding="{Binding Description}"
-                                                    Width="240">
+                                                    Width="220">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="VerticalAlignment" Value="Center"/>
@@ -495,7 +495,7 @@
 
                                 <DataGridTextColumn Header="{l:Loc OpcNode_ColGroup}"
                                                     Binding="{Binding GroupDisplayName}"
-                                                    Width="140"/>
+                                                    Width="120"/>
 
                                 <DataGridTemplateColumn Header="{l:Loc OpcNode_ColWritable}" Width="70">
                                     <DataGridTemplateColumn.CellTemplate>

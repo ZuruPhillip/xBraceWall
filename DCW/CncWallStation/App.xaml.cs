@@ -6,6 +6,7 @@ using CncWallStation.Services.Application;
 using CncWallStation.Services.Configs;
 using CncWallStation.Services.DataCheck;
 using CncWallStation.Services.Mappings;
+using CncWallStation.Services.ManualWall.Versions;
 using CncWallStation.Services.OpcUa;
 using CncWallStation.VersionMappers;
 using CncWallStation.ViewModels;
@@ -102,6 +103,9 @@ namespace CncWallStation
                     services.AddSingleton<JsonKeyTranslationConfig>();
                     services.AddSingleton<DataCheckValidatorFactory>();
                     services.AddSingleton<BimWallMapperFactory>();
+
+                    // BimJson 版本编辑器注册表（命名不以 AppService 结尾，需手工注册）
+                    services.AddSingleton<BimWallEditorRegistry>();
 
                     services.AddConventionalServices(Assembly.GetExecutingAssembly());
 

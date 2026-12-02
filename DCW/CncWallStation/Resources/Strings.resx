@@ -146,6 +146,18 @@
   <data name="TabHeader_ManualWallCreate" xml:space="preserve"><value>手动创建</value></data>
   <data name="PageTitle_ManualWallCreate" xml:space="preserve"><value>手动创建墙体</value></data>
   <data name="Manual_Label_Project" xml:space="preserve"><value>项目:</value></data>
+  <data name="Manual_Label_Source" xml:space="preserve"><value>来源:</value></data>
+  <data name="Manual_Project_All" xml:space="preserve"><value>全部项目</value></data>
+  <data name="Manual_Source_All" xml:space="preserve"><value>全部</value></data>
+  <data name="Manual_Source_Manual" xml:space="preserve"><value>手动创建</value></data>
+  <data name="Manual_Source_Imported" xml:space="preserve"><value>自动导入</value></data>
+  <data name="Manual_List_Title" xml:space="preserve"><value>墙体清单</value></data>
+  <data name="Manual_Version_Label" xml:space="preserve"><value>版本:</value></data>
+  <data name="Manual_Cap_ColumnsPartial" xml:space="preserve"><value>钢柱仅可编辑 X 与高度（起止 Z 由 origin + height 推导）</value></data>
+  <data name="Manual_Cap_Bracing" xml:space="preserve"><value>当前版本不写入斜撑位置，斜撑页签不可编辑</value></data>
+  <data name="Manual_Msg_SwitchDirty" xml:space="preserve"><value>当前墙体的修改尚未保存，切换将丢失修改。是否继续？</value></data>
+  <data name="Manual_Msg_UnsupportedVersion" xml:space="preserve"><value>墙体 "{0}" 的 BimJson 版本 v{1} 暂不支持表单编辑。是否打开 JSON 编辑器修改原文？</value></data>
+  <data name="Manual_Msg_RebuildImported" xml:space="preserve"><value>该墙体来源为「自动导入」，保存将按当前版本规则重建表单覆盖的字段，其余未映射字段保持不变。是否继续？</value></data>
   <data name="Manual_Tab_Basic" xml:space="preserve"><value>基本信息</value></data>
   <data name="Manual_Tab_Columns" xml:space="preserve"><value>钢柱</value></data>
   <data name="Manual_Tab_WallType" xml:space="preserve"><value>墙体类型</value></data>
@@ -600,4 +612,206 @@
   <data name="Controller_GridQuality" xml:space="preserve"><value>质量</value></data>
   <data name="Controller_GridWritable" xml:space="preserve"><value>可写</value></data>
   <data name="Controller_GridUpdated" xml:space="preserve"><value>更新时间</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · 查询栏 / 分页      -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Label_Keyword" xml:space="preserve"><value>关键字:</value></data>
+  <data name="Manual_Btn_Reset" xml:space="preserve"><value>重置</value></data>
+  <data name="Manual_Btn_PrevPage" xml:space="preserve"><value>上一页</value></data>
+  <data name="Manual_Btn_NextPage" xml:space="preserve"><value>下一页</value></data>
+  <data name="Manual_Msg_Loading" xml:space="preserve"><value>加载中...</value></data>
+  <data name="Manual_Tag_Unsaved" xml:space="preserve"><value>未保存更改</value></data>
+  <data name="Manual_Tag_New" xml:space="preserve"><value>新建</value></data>
+  <data name="Manual_Tag_Editing" xml:space="preserve"><value>编辑中</value></data>
+  <data name="Manual_Page_TotalPrefix" xml:space="preserve"><value>共</value></data>
+  <data name="Manual_Page_TotalSuffix" xml:space="preserve"><value>条</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · 列表 / 表格列名    -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Col_Updated" xml:space="preserve"><value>更新</value></data>
+  <data name="Manual_Col_Select" xml:space="preserve"><value>选择</value></data>
+  <data name="Manual_Col_StartX" xml:space="preserve"><value>起点 X</value></data>
+  <data name="Manual_Col_StartZHeight" xml:space="preserve"><value>起点 Z（高）</value></data>
+  <data name="Manual_Col_EndX" xml:space="preserve"><value>终点 X</value></data>
+  <data name="Manual_Col_EndZHeight" xml:space="preserve"><value>终点 Z（高）</value></data>
+  <data name="Manual_Col_Side" xml:space="preserve"><value>左右侧</value></data>
+  <data name="Manual_Col_BracingX" xml:space="preserve"><value>斜撑 X 位置</value></data>
+  <data name="Manual_Col_X" xml:space="preserve"><value>X 坐标</value></data>
+  <data name="Manual_Col_Y" xml:space="preserve"><value>Y 坐标</value></data>
+  <data name="Manual_Col_Direction" xml:space="preserve"><value>方向</value></data>
+  <data name="Manual_Col_Face" xml:space="preserve"><value>加工面</value></data>
+  <data name="Manual_Col_StartZ" xml:space="preserve"><value>起点 Z</value></data>
+  <data name="Manual_Col_EndZ" xml:space="preserve"><value>终点 Z</value></data>
+  <data name="Manual_Col_FixedX" xml:space="preserve"><value>位置 X</value></data>
+  <data name="Manual_Col_HeightZ" xml:space="preserve"><value>高度 Z</value></data>
+  <data name="Manual_Col_ArrayDirection" xml:space="preserve"><value>阵列方向</value></data>
+  <data name="Manual_Col_Spacing" xml:space="preserve"><value>间距</value></data>
+  <data name="Manual_Col_Count" xml:space="preserve"><value>数量</value></data>
+  <data name="Manual_Col_FrontFace" xml:space="preserve"><value>正面</value></data>
+  <data name="Manual_Col_PointCount" xml:space="preserve"><value>节点数</value></data>
+  <data name="Manual_Col_PointType" xml:space="preserve"><value>节点类型</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · 表单标签与按钮     -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Section_WallInfo" xml:space="preserve"><value>墙体信息</value></data>
+  <data name="Manual_Label_WallId" xml:space="preserve"><value>墙体ID:</value></data>
+  <data name="Manual_Label_WallName" xml:space="preserve"><value>墙体名称:</value></data>
+  <data name="Manual_Label_Floor" xml:space="preserve"><value>楼层:</value></data>
+  <data name="Manual_Label_Length" xml:space="preserve"><value>墙长:</value></data>
+  <data name="Manual_Label_Height" xml:space="preserve"><value>墙高（宽）:</value></data>
+  <data name="Manual_Label_Thickness" xml:space="preserve"><value>墙厚:</value></data>
+  <data name="Manual_Label_WallType" xml:space="preserve"><value>墙体类型:</value></data>
+  <data name="Manual_Label_SharedY" xml:space="preserve"><value>共用 Y（只填一次）:</value></data>
+  <data name="Manual_Label_IsOutsideWall" xml:space="preserve"><value>是否为外墙（IsOutsideWall）</value></data>
+  <data name="Manual_Unit_ThicknessHint" xml:space="preserve"><value>mm（≥100）</value></data>
+  <data name="Manual_Unit_ThicknessDirection" xml:space="preserve"><value>mm（墙厚方向）</value></data>
+  <data name="Manual_Btn_RemoveSelected" xml:space="preserve"><value>删除勾选</value></data>
+  <data name="Manual_Btn_AddColumn" xml:space="preserve"><value>添加钢柱</value></data>
+  <data name="Manual_Btn_AddBracing" xml:space="preserve"><value>添加斜撑位置</value></data>
+  <data name="Manual_Btn_AddX" xml:space="preserve"><value>添加 X</value></data>
+  <data name="Manual_Btn_AddRebarGroup" xml:space="preserve"><value>添加钢筋组</value></data>
+  <data name="Manual_Btn_AddPositioningHole" xml:space="preserve"><value>添加定位孔</value></data>
+  <data name="Manual_Btn_AddMepDevice" xml:space="preserve"><value>添加设备</value></data>
+  <data name="Manual_Btn_AddMepCable" xml:space="preserve"><value>添加电缆</value></data>
+  <data name="Manual_Btn_AddMepCablePoint" xml:space="preserve"><value>添加节点</value></data>
+  <data name="Manual_Btn_RefreshPreviewTab" xml:space="preserve"><value>刷新预览</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · 分区标题与提示     -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Section_XBracePreview" xml:space="preserve"><value>X-Brace 槽预览（由钢柱中心 X 与墙高/墙底自动推导，与斜撑相互独立）</value></data>
+  <data name="Manual_Section_EdgeMold" xml:space="preserve"><value>边模槽</value></data>
+  <data name="Manual_Section_MepDevice" xml:space="preserve"><value>MEP 设备（PN 默认 MEP_DEVICE_8）</value></data>
+  <data name="Manual_Section_MepCable" xml:space="preserve"><value>MEP 电缆（PN 默认 MEP_CABLE_5，每条至少 2 个节点）</value></data>
+  <data name="Manual_Hint_Basic" xml:space="preserve"><value>提示：产品号 PN、顶板宽度/厚度、加工深度等参数均按默认规则自动生成，无需手工填写；坐标单位均为 mm。</value></data>
+  <data name="Manual_Hint_ColumnY" xml:space="preserve"><value>Y 坐标取默认值（板厚 - 50mm），不参与加工</value></data>
+  <data name="Manual_Hint_Bracing" xml:space="preserve"><value>斜撑特征只需录入 X 位置，其余坐标与产品号取默认值，写入 topPlate.bracingCutouts；每个位置将生成 3 个斜撑 Pocket 与 4 个螺栓孔。</value></data>
+  <data name="Manual_Hint_TopKey" xml:space="preserve"><value>写入 topPlate.studs.points，顶板宽度/厚度按板厚自动生成</value></data>
+  <data name="Manual_Hint_Rebar" xml:space="preserve"><value>横向钢筋需同一高度（填写起点/终点 X + 高度 Z）；纵向钢筋需同一位置（填写起点/终点 Z + 位置 X）。加工面决定钢筋 Y 坐标，阵列按 X 或 Z 方向等间距复制。</value></data>
+  <data name="Manual_Hint_PositioningHole" xml:space="preserve"><value>定位孔只需录入 X / Y 坐标（Z 固定为 0），写入 BimWallJson 的 positioningHoles；PN 10016、孔径 25mm 为固定默认值，无数据时不输出该字段。</value></data>
+  <data name="Manual_Hint_EdgeMold" xml:space="preserve"><value>该开关写入 BimWallJson 顶层字段 isOutsideWall，默认关闭（false），用于区分外墙/内墙的边模槽加工规则。</value></data>
+  <data name="Manual_Hint_MepCableSelect" xml:space="preserve"><value>选中电缆后在下方编辑路径节点</value></data>
+  <data name="Manual_Hint_MepCablePoint" xml:space="preserve"><value>同一电缆的节点加工面需一致；华夫盒/设备只能作为首节点或末节点</value></data>
+  <data name="Manual_Hint_JsonVersion" xml:space="preserve"><value>预览按当前墙体版本生成：V000 全量重建，V001/V002 在原始 JSON 上补丁写回（未映射字段保持不变）</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · 下拉选项与侧别     -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Opt_DirectionHorizontal" xml:space="preserve"><value>横向</value></data>
+  <data name="Manual_Opt_DirectionVertical" xml:space="preserve"><value>纵向</value></data>
+  <data name="Manual_Opt_FaceTop" xml:space="preserve"><value>顶面</value></data>
+  <data name="Manual_Opt_FaceBottom" xml:space="preserve"><value>底面</value></data>
+  <data name="Manual_Opt_ArrayNone" xml:space="preserve"><value>不阵列</value></data>
+  <data name="Manual_Opt_ArrayX" xml:space="preserve"><value>沿 X</value></data>
+  <data name="Manual_Opt_ArrayZ" xml:space="preserve"><value>沿 Z</value></data>
+  <data name="Manual_Opt_MepNormal" xml:space="preserve"><value>普通</value></data>
+  <data name="Manual_Opt_MepCorner" xml:space="preserve"><value>拐角</value></data>
+  <data name="Manual_Opt_MepWaffleBox" xml:space="preserve"><value>华夫盒</value></data>
+  <data name="Manual_Opt_MepDevice" xml:space="preserve"><value>设备</value></data>
+  <data name="Manual_Opt_MepPiercing" xml:space="preserve"><value>穿出</value></data>
+  <data name="Manual_Side_Left" xml:space="preserve"><value>左</value></data>
+  <data name="Manual_Side_Right" xml:space="preserve"><value>右</value></data>
+  <data name="Manual_Side_Center" xml:space="preserve"><value>中</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · 状态与消息         -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Status_Ready" xml:space="preserve"><value>就绪</value></data>
+  <data name="Manual_Sep_List" xml:space="preserve"><value>；</value></data>
+  <data name="Manual_Status_NewWall" xml:space="preserve"><value>新建墙体</value></data>
+  <data name="Manual_Status_WallCount" xml:space="preserve"><value>共 {0} 面墙体</value></data>
+  <data name="Manual_Status_SaveFailed" xml:space="preserve"><value>保存失败</value></data>
+  <data name="Manual_Status_SaveFailedDetail" xml:space="preserve"><value>保存失败：{0}</value></data>
+  <data name="Manual_Status_Deleted" xml:space="preserve"><value>墙体 "{0}" 已删除</value></data>
+  <data name="Manual_Status_Loaded" xml:space="preserve"><value>已加载墙体 "{0}"（v{1}）</value></data>
+  <data name="Manual_Status_Saved" xml:space="preserve"><value>墙体 "{0}" 已保存</value></data>
+  <data name="Manual_Status_Updated" xml:space="preserve"><value>墙体 "{0}" 已更新（v{1}）</value></data>
+  <data name="Manual_Msg_SaveConvertOk" xml:space="preserve"><value>{0}，Bim→Mom 转换成功</value></data>
+  <data name="Manual_Msg_SaveConvertFailed" xml:space="preserve"><value>{0}，转换未通过（{1}）</value></data>
+  <data name="Manual_Title_Tip" xml:space="preserve"><value>提示</value></data>
+  <data name="Manual_Title_SaveFailed" xml:space="preserve"><value>保存失败</value></data>
+  <data name="Manual_Title_SaveException" xml:space="preserve"><value>保存异常</value></data>
+  <data name="Manual_Title_ConvertFailed" xml:space="preserve"><value>转换未通过</value></data>
+  <data name="Manual_Title_Error" xml:space="preserve"><value>错误</value></data>
+  <data name="Manual_Title_ConfirmDelete" xml:space="preserve"><value>确认删除</value></data>
+  <data name="Manual_Err_LoadProjects" xml:space="preserve"><value>加载项目列表失败：{0}</value></data>
+  <data name="Manual_Err_QueryFailed" xml:space="preserve"><value>查询失败：{0}</value></data>
+  <data name="Manual_Err_LoadWall" xml:space="preserve"><value>加载失败：{0}</value></data>
+  <data name="Manual_Err_SaveException" xml:space="preserve"><value>保存异常：{0}</value></data>
+  <data name="Manual_Err_DeleteFailed" xml:space="preserve"><value>删除失败，请查看日志</value></data>
+  <data name="Manual_Err_DeleteException" xml:space="preserve"><value>删除异常：{0}</value></data>
+  <data name="Manual_Err_GeneratePreview" xml:space="preserve"><value>// 生成失败：{0}</value></data>
+  <data name="Manual_Err_WallIdImmutable" xml:space="preserve"><value>编辑已有墙体时不允许修改墙体ID，请使用「新建」创建新墙体</value></data>
+  <data name="Manual_Err_DataValidation" xml:space="preserve"><value>数据校验未通过</value></data>
+  <data name="Manual_Err_ConfigEmpty" xml:space="preserve"><value>配置不能为空</value></data>
+  <data name="Manual_Msg_SelectWallToDelete" xml:space="preserve"><value>请先在左侧选择要删除的手动墙体</value></data>
+  <data name="Manual_Msg_ConfirmDelete" xml:space="preserve"><value>确认删除墙体 "{0}" ？
+
+（软删除，可在墙体清单中恢复）</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · X-Brace 预览文本   -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Msg_XBraceNotApplicable" xml:space="preserve"><value>当前墙体类型不生成 X-Brace 槽。</value></data>
+  <data name="Manual_Msg_XBraceNeedColumns" xml:space="preserve"><value>至少需要 2 根钢柱才能生成 X-Brace 槽。</value></data>
+  <data name="Manual_Msg_XBraceSameX" xml:space="preserve"><value>钢柱中心 X 全部相同，无法定位左右端点。</value></data>
+  <data name="Manual_Msg_XBraceSummaryColumns" xml:space="preserve"><value>左柱 X = {0:F1}，右柱 X = {1:F1}</value></data>
+  <data name="Manual_Msg_XBraceSummaryPoints" xml:space="preserve"><value>端点：( {0:F1}, {1:F1} ) / ( {0:F1}, {2:F1} ) / ( {3:F1}, {1:F1} ) / ( {3:F1}, {2:F1} )</value></data>
+  <data name="Manual_Msg_XBraceSummaryGrooves" xml:space="preserve"><value>槽宽：下段 {0} / 上段 {1}，槽深 {2}，交点偏移 {3}</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · 服务层消息         -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Err_WallNotFound" xml:space="preserve"><value>未找到墙体（Id={0}）</value></data>
+  <data name="Manual_Err_WallNotFoundRefresh" xml:space="preserve"><value>墙体不存在（Id={0}），请刷新列表后重试</value></data>
+  <data name="Manual_Err_ParseVersion" xml:space="preserve"><value>BimJson 解析失败：{0}</value></data>
+  <data name="Manual_Err_VersionUnsupportedEdit" xml:space="preserve"><value>BimJson 版本 v{0} 暂不支持表单编辑</value></data>
+  <data name="Manual_Err_VersionUnsupportedSave" xml:space="preserve"><value>BimJson 版本 v{0} 暂不支持表单保存</value></data>
+  <data name="Manual_Err_VersionUnsupportedPreview" xml:space="preserve"><value>BimJson 版本 v{0} 暂不支持预览</value></data>
+  <data name="Manual_Err_ReadBimJson" xml:space="preserve"><value>BimJson 反解失败：{0}</value></data>
+  <data name="Manual_Err_EnsureProject" xml:space="preserve"><value>获取项目失败：{0}</value></data>
+  <data name="Manual_Err_WallIdOccupied" xml:space="preserve"><value>墙体ID "{0}" 已被项目 "{1}" 占用，请更换墙体ID或项目</value></data>
+  <data name="Manual_Err_WallIdAudited" xml:space="preserve"><value>墙体ID "{0}" 已审核，不允许覆盖。请先执行反审核操作</value></data>
+  <data name="Manual_Err_BuildBimJson" xml:space="preserve"><value>生成 BimJson 失败：{0}</value></data>
+  <data name="Manual_Err_SaveFailedDetail" xml:space="preserve"><value>保存失败：{0}</value></data>
+
+  <!-- ══════════════════════════════════════════ -->
+  <!--  ManualWallCreatePage · 表单校验           -->
+  <!-- ══════════════════════════════════════════ -->
+  <data name="Manual_Val_ConfigEmpty" xml:space="preserve"><value>配置不能为空</value></data>
+  <data name="Manual_Val_WallIdRequired" xml:space="preserve"><value>墙体ID不能为空</value></data>
+  <data name="Manual_Val_LengthPositive" xml:space="preserve"><value>墙长必须大于 0</value></data>
+  <data name="Manual_Val_HeightPositive" xml:space="preserve"><value>墙高（宽）必须大于 0</value></data>
+  <data name="Manual_Val_ThicknessMin" xml:space="preserve"><value>板厚必须大于等于 100mm</value></data>
+  <data name="Manual_Val_ColumnCoordInvalid" xml:space="preserve"><value>钢柱第 {0} 行的坐标不合法</value></data>
+  <data name="Manual_Val_ColumnZeroHeight" xml:space="preserve"><value>钢柱第 {0} 行的起点与终点高度相同，无法形成中心线</value></data>
+  <data name="Manual_Val_XBraceNeedColumns" xml:space="preserve"><value>X-Brace Wall 至少需要 2 根钢柱来确定斜撑端点</value></data>
+  <data name="Manual_Val_XBraceSameX" xml:space="preserve"><value>X-Brace Wall 的钢柱中心 X 不能全部相同</value></data>
+  <data name="Manual_Val_BottomKeyXOutOfRange" xml:space="preserve"><value>底部 BendingKey 的 X 坐标 {0} 超出墙体范围 [0, {1}]</value></data>
+  <data name="Manual_Val_BottomKeyYOutOfRange" xml:space="preserve"><value>底部 BendingKey 的 Y 坐标需在 [0, {0}] 范围内（Y 为墙厚方向）</value></data>
+  <data name="Manual_Val_TopKeyXOutOfRange" xml:space="preserve"><value>顶部 BendingKey 的 X 坐标 {0} 超出墙体范围 [0, {1}]</value></data>
+  <data name="Manual_Val_TopKeyYOutOfRange" xml:space="preserve"><value>顶部 BendingKey 的 Y 坐标需在 [0, {0}] 范围内（Y 为墙厚方向）</value></data>
+  <data name="Manual_Val_BracingXOutOfRange" xml:space="preserve"><value>斜撑 X 坐标 {0} 超出墙体范围 [0, {1}]</value></data>
+  <data name="Manual_Val_HoleCoordInvalid" xml:space="preserve"><value>定位孔第 {0} 行的坐标不合法</value></data>
+  <data name="Manual_Val_HoleXOutOfRange" xml:space="preserve"><value>定位孔第 {0} 行的 X 坐标 {1} 超出墙体范围 [0, {2}]</value></data>
+  <data name="Manual_Val_HoleYOutOfRange" xml:space="preserve"><value>定位孔第 {0} 行的 Y 坐标 {1} 需在 [0, {2}] 范围内（Y 为墙厚方向）</value></data>
+  <data name="Manual_Val_MepDeviceCoordInvalid" xml:space="preserve"><value>MEP 设备第 {0} 行的坐标不合法</value></data>
+  <data name="Manual_Val_MepDeviceXOutOfRange" xml:space="preserve"><value>MEP 设备第 {0} 行的 X 坐标 {1} 超出墙体范围 [0, {2}]</value></data>
+  <data name="Manual_Val_MepDeviceYOutOfRange" xml:space="preserve"><value>MEP 设备第 {0} 行的 Y 坐标 {1} 超出墙体范围 [0, {2}]</value></data>
+  <data name="Manual_Val_MepCableLabel" xml:space="preserve"><value>MEP 电缆第 {0} 条</value></data>
+  <data name="Manual_Val_MepCableNeedPoints" xml:space="preserve"><value>{0}至少需要 2 个路径节点</value></data>
+  <data name="Manual_Val_MepCablePointCoordInvalid" xml:space="preserve"><value>{0}的第 {1} 个节点坐标不合法</value></data>
+  <data name="Manual_Val_MepCablePointXOutOfRange" xml:space="preserve"><value>{0}的第 {1} 个节点 X 坐标 {2} 超出墙体范围 [0, {3}]</value></data>
+  <data name="Manual_Val_MepCablePointYOutOfRange" xml:space="preserve"><value>{0}的第 {1} 个节点 Y 坐标 {2} 超出墙体范围 [0, {3}]</value></data>
+  <data name="Manual_Val_MepCablePointEndOnly" xml:space="preserve"><value>{0}的第 {1} 个节点为 {2}，只能作为首节点或末节点</value></data>
+  <data name="Manual_Val_MepCableFaceMismatch" xml:space="preserve"><value>{0}的所有节点加工面必须一致</value></data>
+  <data name="Manual_Val_RebarGroupLabel" xml:space="preserve"><value>钢筋第 {0} 组</value></data>
+  <data name="Manual_Val_RebarGroupEmpty" xml:space="preserve"><value>{0}数据为空</value></data>
+  <data name="Manual_Val_RebarArrayCount" xml:space="preserve"><value>{0}的阵列数量必须不小于 1</value></data>
+  <data name="Manual_Val_RebarCoordInvalid" xml:space="preserve"><value>{0}的坐标不合法</value></data>
+  <data name="Manual_Val_RebarHorizontalSameX" xml:space="preserve"><value>{0}（横向）的起点与终点 X 不能相同</value></data>
+  <data name="Manual_Val_RebarVerticalSameZ" xml:space="preserve"><value>{0}（纵向）的起点与终点 Z 不能相同</value></data>
 </root>

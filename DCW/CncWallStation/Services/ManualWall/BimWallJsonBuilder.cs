@@ -1,6 +1,7 @@
 using BimWallData.Public;
 using BimWallData.V000;
 using CncWallStation.Models.Enums;
+using CncWallStation.Services.ManualWall.Versions;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Serialization;
 
@@ -86,206 +87,10 @@ namespace CncWallStation.Services.ManualWall
 
         /// <summary>
         /// 校验配置是否可生成合法 BimWallJson，返回错误信息列表（为空表示通过）。
+        /// V000 为全功能版本，使用完整能力矩阵校验。
         /// </summary>
-        public static List<string> Validate(ManualWallConfig config)
-        {
-            var errors = new List<string>();
-
-            if (config == null)
-            {
-                errors.Add("配置不能为空");
-                return errors;
-            }
-
-            if (string.IsNullOrWhiteSpace(config.WallId))
-                errors.Add("墙体ID不能为空");
-
-            if (config.Length <= 0f)
-                errors.Add("墙长必须大于 0");
-
-            if (config.Height <= 0f)
-                errors.Add("墙高（宽）必须大于 0");
-
-            if (config.Thickness < 100f)
-                errors.Add("板厚必须大于等于 100mm");
-
-            // ── 钢柱 ──────────────────────────────────────────────
-            for (int i = 0; i < config.Columns.Count; i++)
-            {
-                var col = config.Columns[i];
-                if (col == null || !IsFinite(col.StartX) || !IsFinite(col.StartZ)
-                    || !IsFinite(col.EndX) || !IsFinite(col.EndZ))
-                {
-                    errors.Add($"钢柱第 {i + 1} 行的坐标不合法");
-                    continue;
-                }
-
-                if (MathF.Abs(col.EndZ - col.StartZ) <= ManualWallDefaults.CoordinateTolerance)
-                    errors.Add($"钢柱第 {i + 1} 行的起点与终点高度相同，无法形成中心线");
-            }
-
-            if (config.WallType == WallType.XBraceWall)
-            {
-                var validColumns = config.Columns
-                    .Where(c => c != null && IsFinite(c.StartX))
-                    .ToList();
-
-                if (validColumns.Count < 2)
-                    errors.Add("X-Brace Wall 至少需要 2 根钢柱来确定斜撑端点");
-
-                var distinctXs = validColumns
-                    .Select(c => c.StartX)
-                    .Distinct()
-                    .Count();
-                if (validColumns.Count >= 2 && distinctXs < 2)
-                    errors.Add("X-Brace Wall 的钢柱中心 X 不能全部相同");
-            }
-
-            // ── 底部 BendingKey ───────────────────────────────────
-            foreach (var x in config.BottomKeyXs)
-            {
-                if (!IsFinite(x) || x < 0f || x > config.Length)
-                    errors.Add($"底部 BendingKey 的 X 坐标 {x} 超出墙体范围 [0, {config.Length}]");
-            }
-
-            if (config.BottomKeyXs.Count > 0 && (config.BottomKeyY < 0f || config.BottomKeyY > config.Thickness))
-                errors.Add($"底部 BendingKey 的 Y 坐标需在 [0, {config.Thickness}] 范围内（Y 为墙厚方向）");
-
-            // ── 顶部 BendingKey（剪力钉）─────────────────────────
-            foreach (var x in config.TopKeyXs)
-            {
-                if (!IsFinite(x) || x < 0f || x > config.Length)
-                    errors.Add($"顶部 BendingKey 的 X 坐标 {x} 超出墙体范围 [0, {config.Length}]");
-            }
-
-            if (config.TopKeyXs.Count > 0 && (config.TopKeyY < 0f || config.TopKeyY > config.Thickness))
-                errors.Add($"顶部 BendingKey 的 Y 坐标需在 [0, {config.Thickness}] 范围内（Y 为墙厚方向）");
-
-            // ── 斜撑 ──────────────────────────────────────────────
-            foreach (var x in config.BracingXs)
-            {
-                if (!IsFinite(x) || x < 0f || x > config.Length)
-                    errors.Add($"斜撑 X 坐标 {x} 超出墙体范围 [0, {config.Length}]");
-            }
-
-            // ── 定位孔 ────────────────────────────────────────────
-            for (int i = 0; i < config.PositioningHoles.Count; i++)
-            {
-                var hole = config.PositioningHoles[i];
-                if (hole == null || !IsFinite(hole.X) || !IsFinite(hole.Y))
-                {
-                    errors.Add($"定位孔第 {i + 1} 行的坐标不合法");
-                    continue;
-                }
-
-                if (hole.X < 0f || hole.X > config.Length)
-                    errors.Add($"定位孔第 {i + 1} 行的 X 坐标 {hole.X} 超出墙体范围 [0, {config.Length}]");
-
-                if (hole.Y < 0f || hole.Y > config.Thickness)
-                    errors.Add($"定位孔第 {i + 1} 行的 Y 坐标 {hole.Y} 需在 [0, {config.Thickness}] 范围内（Y 为墙厚方向）");
-            }
-
-            // ── MEP 设备 ──────────────────────────────────────────
-            for (int i = 0; i < config.MepDevices.Count; i++)
-            {
-                var device = config.MepDevices[i];
-                if (device == null || !IsFinite(device.X) || !IsFinite(device.Y))
-                {
-                    errors.Add($"MEP 设备第 {i + 1} 行的坐标不合法");
-                    continue;
-                }
-
-                if (device.X < 0f || device.X > config.Length)
-                    errors.Add($"MEP 设备第 {i + 1} 行的 X 坐标 {device.X} 超出墙体范围 [0, {config.Length}]");
-
-                if (device.Y < 0f || device.Y > config.Height)
-                    errors.Add($"MEP 设备第 {i + 1} 行的 Y 坐标 {device.Y} 超出墙体范围 [0, {config.Height}]");
-            }
-
-            // ── MEP 电缆 ──────────────────────────────────────────
-            for (int i = 0; i < config.MepCables.Count; i++)
-            {
-                var cable = config.MepCables[i];
-                var label = $"MEP 电缆第 {i + 1} 条";
-
-                if (cable?.Points == null || cable.Points.Count < 2)
-                {
-                    errors.Add($"{label}至少需要 2 个路径节点");
-                    continue;
-                }
-
-                var faces = new HashSet<bool>();
-
-                for (int j = 0; j < cable.Points.Count; j++)
-                {
-                    var point = cable.Points[j];
-                    if (point == null || !IsFinite(point.X) || !IsFinite(point.Y))
-                    {
-                        errors.Add($"{label}的第 {j + 1} 个节点坐标不合法");
-                        continue;
-                    }
-
-                    faces.Add(point.FrontFace);
-
-                    if (point.X < 0f || point.X > config.Length)
-                        errors.Add($"{label}的第 {j + 1} 个节点 X 坐标 {point.X} 超出墙体范围 [0, {config.Length}]");
-
-                    if (point.Y < 0f || point.Y > config.Height)
-                        errors.Add($"{label}的第 {j + 1} 个节点 Y 坐标 {point.Y} 超出墙体范围 [0, {config.Height}]");
-
-                    var type = (point.Type ?? string.Empty).Trim().ToLowerInvariant();
-                    if (type is ManualWallDefaults.MepPointTypeWaffleBox or ManualWallDefaults.MepPointTypeDevice)
-                    {
-                        if (j > 0 && j < cable.Points.Count - 1)
-                            errors.Add($"{label}的第 {j + 1} 个节点为 {point.Type}，只能作为首节点或末节点");
-                    }
-                }
-
-                // 转换器只读取首节点的加工面，加工面不一致时提示用户统一
-                if (faces.Count > 1)
-                    errors.Add($"{label}的所有节点加工面必须一致");
-            }
-
-            // ── 钢筋 ──────────────────────────────────────────────
-            for (int i = 0; i < config.RebarGroups.Count; i++)
-            {
-                var group = config.RebarGroups[i];
-                var label = $"钢筋第 {i + 1} 组";
-                if (group == null)
-                {
-                    errors.Add($"{label}数据为空");
-                    continue;
-                }
-
-                if (group.ArrayCount < 1)
-                    errors.Add($"{label}的阵列数量必须不小于 1");
-
-                if (group.Direction == RebarDirection.Horizontal)
-                {
-                    if (!IsFinite(group.X1) || !IsFinite(group.X2) || !IsFinite(group.FixedZ))
-                    {
-                        errors.Add($"{label}的坐标不合法");
-                        continue;
-                    }
-
-                    if (MathF.Abs(group.X2 - group.X1) <= ManualWallDefaults.CoordinateTolerance)
-                        errors.Add($"{label}（横向）的起点与终点 X 不能相同");
-                }
-                else
-                {
-                    if (!IsFinite(group.Z1) || !IsFinite(group.Z2) || !IsFinite(group.FixedX))
-                    {
-                        errors.Add($"{label}的坐标不合法");
-                        continue;
-                    }
-
-                    if (MathF.Abs(group.Z2 - group.Z1) <= ManualWallDefaults.CoordinateTolerance)
-                        errors.Add($"{label}（纵向）的起点与终点 Z 不能相同");
-                }
-            }
-
-            return errors;
-        }
+        public static List<string> Validate(ManualWallConfig config) =>
+            ManualWallValidator.Validate(config, BimWallEditorCapabilities.V000);
 
         // ══════════════════════════════════════════════════════════
         //  构件构造
@@ -567,6 +372,6 @@ namespace CncWallStation.Services.ManualWall
             return (long)(hash & long.MaxValue);
         }
 
-        private static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+        private static bool IsFinite(float value) => ManualWallValidator.IsFinite(value);
     }
 }

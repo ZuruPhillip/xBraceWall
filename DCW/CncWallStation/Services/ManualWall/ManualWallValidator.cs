@@ -1,0 +1,262 @@
+using CncWallStation.Localization;
+using CncWallStation.Models.Enums;
+using CncWallStation.Services.ManualWall.Versions;
+
+namespace CncWallStation.Services.ManualWall
+{
+    /// <summary>
+    /// 与 BimJson 版本无关的表单校验规则。
+    ///
+    /// 版本相关的差异（如 V001/V002 无钢柱起止点、无斜撑位置）通过
+    /// <see cref="BimWallEditorCapabilities"/> 控制，避免把 V000 专属规则
+    /// 套用到其他版本导致合法数据无法保存。
+    ///
+    /// 返回的文案统一取自 Strings.resx（键名前缀 Manual_Val_），以便多语言切换。
+    /// </summary>
+    public static class ManualWallValidator
+    {
+        /// <summary>读取并格式化本地化校验文案</summary>
+        private static string L(string key, params object?[] args)
+            => string.Format(LocalizationService.Instance[key], args);
+
+        /// <summary>
+        /// 校验配置是否可生成合法 BimWallJson，返回错误信息列表（为空表示通过）。
+        /// </summary>
+        /// <param name="config">表单配置</param>
+        /// <param name="capabilities">版本能力；为空时按 V000 全量校验</param>
+        public static List<string> Validate(
+            ManualWallConfig? config,
+            BimWallEditorCapabilities? capabilities = null)
+        {
+            capabilities ??= BimWallEditorCapabilities.V000;
+
+            var errors = new List<string>();
+
+            if (config == null)
+            {
+                errors.Add(L("Manual_Val_ConfigEmpty"));
+                return errors;
+            }
+
+            if (string.IsNullOrWhiteSpace(config.WallId))
+                errors.Add(L("Manual_Val_WallIdRequired"));
+
+            if (config.Length <= 0f)
+                errors.Add(L("Manual_Val_LengthPositive"));
+
+            if (config.Height <= 0f)
+                errors.Add(L("Manual_Val_HeightPositive"));
+
+            if (config.Thickness < 100f)
+                errors.Add(L("Manual_Val_ThicknessMin"));
+
+            // ── 钢柱 ──────────────────────────────────────────────
+            if (capabilities.EditColumns)
+            {
+                for (int i = 0; i < config.Columns.Count; i++)
+                {
+                    var col = config.Columns[i];
+                    if (col == null || !IsFinite(col.StartX) || !IsFinite(col.StartZ)
+                        || !IsFinite(col.EndX) || !IsFinite(col.EndZ))
+                    {
+                        errors.Add(L("Manual_Val_ColumnCoordInvalid", i + 1));
+                        continue;
+                    }
+
+                    // 仅 V000 使用起止点结构，其余版本由 origin + height 表达
+                    if (capabilities.EditColumnStartEndZ
+                        && MathF.Abs(col.EndZ - col.StartZ) <= ManualWallDefaults.CoordinateTolerance)
+                    {
+                        errors.Add(L("Manual_Val_ColumnZeroHeight", i + 1));
+                    }
+                }
+            }
+
+            if (config.WallType == WallType.XBraceWall)
+            {
+                var validColumns = config.Columns
+                    .Where(c => c != null && IsFinite(c.StartX))
+                    .ToList();
+
+                if (validColumns.Count < 2)
+                    errors.Add(L("Manual_Val_XBraceNeedColumns"));
+
+                var distinctXs = validColumns
+                    .Select(c => c.StartX)
+                    .Distinct()
+                    .Count();
+                if (validColumns.Count >= 2 && distinctXs < 2)
+                    errors.Add(L("Manual_Val_XBraceSameX"));
+            }
+
+            // ── 底部 BendingKey / 剪力钉 ──────────────────────────
+            if (capabilities.EditBottomKeys)
+            {
+                foreach (var x in config.BottomKeyXs)
+                {
+                    if (!IsFinite(x) || x < 0f || x > config.Length)
+                        errors.Add(L("Manual_Val_BottomKeyXOutOfRange", x, config.Length));
+                }
+
+                if (config.BottomKeyXs.Count > 0 && (config.BottomKeyY < 0f || config.BottomKeyY > config.Thickness))
+                    errors.Add(L("Manual_Val_BottomKeyYOutOfRange", config.Thickness));
+            }
+
+            // ── 顶部 BendingKey（剪力钉）─────────────────────────
+            if (capabilities.EditTopKeys)
+            {
+                foreach (var x in config.TopKeyXs)
+                {
+                    if (!IsFinite(x) || x < 0f || x > config.Length)
+                        errors.Add(L("Manual_Val_TopKeyXOutOfRange", x, config.Length));
+                }
+
+                if (config.TopKeyXs.Count > 0 && (config.TopKeyY < 0f || config.TopKeyY > config.Thickness))
+                    errors.Add(L("Manual_Val_TopKeyYOutOfRange", config.Thickness));
+            }
+
+            // ── 斜撑 ──────────────────────────────────────────────
+            if (capabilities.EditBracing)
+            {
+                foreach (var x in config.BracingXs)
+                {
+                    if (!IsFinite(x) || x < 0f || x > config.Length)
+                        errors.Add(L("Manual_Val_BracingXOutOfRange", x, config.Length));
+                }
+            }
+
+            // ── 定位孔 ────────────────────────────────────────────
+            if (capabilities.EditPositioningHoles)
+            {
+                for (int i = 0; i < config.PositioningHoles.Count; i++)
+                {
+                    var hole = config.PositioningHoles[i];
+                    if (hole == null || !IsFinite(hole.X) || !IsFinite(hole.Y))
+                    {
+                        errors.Add(L("Manual_Val_HoleCoordInvalid", i + 1));
+                        continue;
+                    }
+
+                    if (hole.X < 0f || hole.X > config.Length)
+                        errors.Add(L("Manual_Val_HoleXOutOfRange", i + 1, hole.X, config.Length));
+
+                    if (hole.Y < 0f || hole.Y > config.Thickness)
+                        errors.Add(L("Manual_Val_HoleYOutOfRange", i + 1, hole.Y, config.Thickness));
+                }
+            }
+
+            // ── MEP 设备 ──────────────────────────────────────────
+            if (capabilities.EditMepDevices)
+            {
+                for (int i = 0; i < config.MepDevices.Count; i++)
+                {
+                    var device = config.MepDevices[i];
+                    if (device == null || !IsFinite(device.X) || !IsFinite(device.Y))
+                    {
+                        errors.Add(L("Manual_Val_MepDeviceCoordInvalid", i + 1));
+                        continue;
+                    }
+
+                    if (device.X < 0f || device.X > config.Length)
+                        errors.Add(L("Manual_Val_MepDeviceXOutOfRange", i + 1, device.X, config.Length));
+
+                    if (device.Y < 0f || device.Y > config.Height)
+                        errors.Add(L("Manual_Val_MepDeviceYOutOfRange", i + 1, device.Y, config.Height));
+                }
+            }
+
+            // ── MEP 电缆 ──────────────────────────────────────────
+            if (capabilities.EditMepCables)
+            {
+                for (int i = 0; i < config.MepCables.Count; i++)
+                {
+                    var cable = config.MepCables[i];
+                    var label = L("Manual_Val_MepCableLabel", i + 1);
+
+                    if (cable?.Points == null || cable.Points.Count < 2)
+                    {
+                        errors.Add(L("Manual_Val_MepCableNeedPoints", label));
+                        continue;
+                    }
+
+                    var faces = new HashSet<bool>();
+
+                    for (int j = 0; j < cable.Points.Count; j++)
+                    {
+                        var point = cable.Points[j];
+                        if (point == null || !IsFinite(point.X) || !IsFinite(point.Y))
+                        {
+                            errors.Add(L("Manual_Val_MepCablePointCoordInvalid", label, j + 1));
+                            continue;
+                        }
+
+                        faces.Add(point.FrontFace);
+
+                        if (point.X < 0f || point.X > config.Length)
+                            errors.Add(L("Manual_Val_MepCablePointXOutOfRange", label, j + 1, point.X, config.Length));
+
+                        if (point.Y < 0f || point.Y > config.Height)
+                            errors.Add(L("Manual_Val_MepCablePointYOutOfRange", label, j + 1, point.Y, config.Height));
+
+                        var type = (point.Type ?? string.Empty).Trim().ToLowerInvariant();
+                        if (type is ManualWallDefaults.MepPointTypeWaffleBox or ManualWallDefaults.MepPointTypeDevice)
+                        {
+                            if (j > 0 && j < cable.Points.Count - 1)
+                                errors.Add(L("Manual_Val_MepCablePointEndOnly", label, j + 1, point.Type));
+                        }
+                    }
+
+                    // 转换器只读取首节点的加工面，加工面不一致时提示用户统一
+                    if (faces.Count > 1)
+                        errors.Add(L("Manual_Val_MepCableFaceMismatch", label));
+                }
+            }
+
+            // ── 钢筋 ──────────────────────────────────────────────
+            if (capabilities.EditRebars)
+            {
+                for (int i = 0; i < config.RebarGroups.Count; i++)
+                {
+                    var group = config.RebarGroups[i];
+                    var label = L("Manual_Val_RebarGroupLabel", i + 1);
+                    if (group == null)
+                    {
+                        errors.Add(L("Manual_Val_RebarGroupEmpty", label));
+                        continue;
+                    }
+
+                    if (group.ArrayCount < 1)
+                        errors.Add(L("Manual_Val_RebarArrayCount", label));
+
+                    if (group.Direction == RebarDirection.Horizontal)
+                    {
+                        if (!IsFinite(group.X1) || !IsFinite(group.X2) || !IsFinite(group.FixedZ))
+                        {
+                            errors.Add(L("Manual_Val_RebarCoordInvalid", label));
+                            continue;
+                        }
+
+                        if (MathF.Abs(group.X2 - group.X1) <= ManualWallDefaults.CoordinateTolerance)
+                            errors.Add(L("Manual_Val_RebarHorizontalSameX", label));
+                    }
+                    else
+                    {
+                        if (!IsFinite(group.Z1) || !IsFinite(group.Z2) || !IsFinite(group.FixedX))
+                        {
+                            errors.Add(L("Manual_Val_RebarCoordInvalid", label));
+                            continue;
+                        }
+
+                        if (MathF.Abs(group.Z2 - group.Z1) <= ManualWallDefaults.CoordinateTolerance)
+                            errors.Add(L("Manual_Val_RebarVerticalSameZ", label));
+                    }
+                }
+            }
+
+            return errors;
+        }
+
+        /// <summary>判断 float 是否有限值（非 NaN / Infinity）</summary>
+        public static bool IsFinite(float value) => !float.IsNaN(value) && !float.IsInfinity(value);
+    }
+}

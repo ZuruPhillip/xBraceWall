@@ -1,8 +1,11 @@
 using CncWallStation.EntityFrameworkCore;
+using CncWallStation.Localization;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
 using CncWallStation.Models.Enums;
 using CncWallStation.Services.ManualWall;
+using CncWallStation.Services.ManualWall.Versions;
+using CncWallStation.VersionMappers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -12,9 +15,10 @@ namespace CncWallStation.Services.Application
     /// 「手动创建」页面应用服务实现。
     ///
     /// 职责划分：
-    ///   • JSON 生成/反解交给 <see cref="BimWallJsonBuilder"/> / <see cref="BimWallJsonParser"/>；
+    ///   • JSON 反解/生成交给版本编辑器（<see cref="IBimWallEditor"/>）：
+    ///     V000 走 <see cref="BimWallJsonBuilder"/> 全量重建，V001/V002 走补丁写回；
     ///   • 墙体读写复用 <see cref="IWallAppService"/> 与 <see cref="IProjectAppService"/>；
-    ///   • 列表查询因需要「关键字 OR 模糊匹配 + SourceType 过滤」，直接走
+    ///   • 列表查询因需要「关键字 OR 模糊匹配 + 来源过滤 + 排除软删除」，直接走
     ///     <see cref="IDbContextFactory{AppDbContext}"/> 做投影查询，避免取大字段。
     /// </summary>
     public class ManualWallAppService : IManualWallAppService
@@ -23,6 +27,7 @@ namespace CncWallStation.Services.Application
         private readonly IWallAppService _wallAppService;
         private readonly IProjectAppService _projectAppService;
         private readonly IPipelineService _pipelineService;
+        private readonly BimWallEditorRegistry _editorRegistry;
         private readonly ILogger<ManualWallAppService> _logger;
 
         public ManualWallAppService(
@@ -30,34 +35,51 @@ namespace CncWallStation.Services.Application
             IWallAppService wallAppService,
             IProjectAppService projectAppService,
             IPipelineService pipelineService,
+            BimWallEditorRegistry editorRegistry,
             ILogger<ManualWallAppService> logger)
         {
             _dbFactory = dbFactory;
             _wallAppService = wallAppService;
             _projectAppService = projectAppService;
             _pipelineService = pipelineService;
+            _editorRegistry = editorRegistry;
             _logger = logger;
         }
 
         // ==================== 项目下拉 ====================
 
+        /// <summary>读取并格式化本地化文案（键名见 Strings.resx）</summary>
+        private static string L(string key, params object?[] args)
+            => string.Format(LocalizationService.Instance[key], args);
+
         public async Task<List<ProjectDto>> GetProjectsAsync()
         {
             var projects = await _projectAppService.GetAllProjectsAsync();
+
+            // 项目可能因历史导入/手工创建产生同名重复记录，下拉菜单按名称合并展示，
+            // 保留 Id 最小的记录（同名的其余记录仍可在数据库中通过名称检索到）
             return projects
+                .Where(p => !string.IsNullOrWhiteSpace(p.ProjectName))
+                .GroupBy(p => p.ProjectName.Trim(), StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.OrderBy(p => p.Id).First())
                 .OrderByDescending(p => p.ImportTime)
                 .ToList();
         }
 
         // ==================== 查询 ====================
 
-        public async Task<PagedResultDto<WallDto>> QueryManualWallsAsync(
-            string? keyword, string? projectName, int page, int pageSize)
+        public async Task<PagedResultDto<WallDto>> QueryWallsAsync(
+            string? keyword, string? projectName, WallSourceType? sourceType, int page, int pageSize)
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
 
-            var query = db.Walls.AsNoTracking()
-                .Where(w => w.SourceType == (int)WallSourceType.手动创建);
+            var query = db.Walls.AsNoTracking().Where(w => !w.IsDeleted);
+
+            if (sourceType.HasValue)
+            {
+                var sourceValue = (int)sourceType.Value;
+                query = query.Where(w => w.SourceType == sourceValue);
+            }
 
             if (!string.IsNullOrWhiteSpace(projectName))
                 query = query.Where(w => w.ProjectName == projectName);
@@ -117,55 +139,115 @@ namespace CncWallStation.Services.Application
         public Task<WallDetailDto?> GetDetailAsync(long wallId) =>
             _wallAppService.GetDetailAsync(wallId);
 
-        public async Task<ManualWallConfig?> LoadConfigAsync(long wallId)
+        // ==================== 载入草稿 ====================
+
+        public async Task<ManualWallLoadResult> TryLoadDraftAsync(long wallId)
         {
             var detail = await _wallAppService.GetDetailAsync(wallId);
             if (detail == null)
-                return null;
+                return new ManualWallLoadResult { Message = L("Manual_Err_WallNotFound", wallId) };
 
-            var config = BimWallJsonParser.Parse(detail.BimJsonData);
+            string version;
+            try
+            {
+                version = BimDataVersionResolver.ResolveVersion(detail.BimJsonData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "解析 BimJson 版本失败: WallId={WallId}, EntityId={Id}", detail.WallId, wallId);
+                return new ManualWallLoadResult { Message = L("Manual_Err_ParseVersion", ex.Message) };
+            }
+
+            var editor = _editorRegistry.Resolve(version);
+            if (editor == null)
+            {
+                return new ManualWallLoadResult
+                {
+                    UnsupportedVersion = true,
+                    SchemaVersion = version,
+                    Message = L("Manual_Err_VersionUnsupportedEdit", version)
+                };
+            }
+
+            ManualWallConfig config;
+            try
+            {
+                config = editor.Read(detail.BimJsonData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "BimJson 反解失败: WallId={WallId}, Version={Version}", detail.WallId, version);
+                return new ManualWallLoadResult
+                {
+                    SchemaVersion = version,
+                    Message = L("Manual_Err_ReadBimJson", ex.Message)
+                };
+            }
+
+            // 数据库字段优先（BimJson 中可能缺少名称/楼层）
             config.EntityId = detail.Id;
             config.WallId = detail.WallId;
             config.WallName = detail.WallName;
             config.ProjectName = detail.ProjectName;
             config.Floor = detail.Floor;
-            return config;
+
+            _logger.LogInformation(
+                "载入墙体草稿: WallId={WallId}, Version={Version}, Columns={Columns}, Holes={Holes}",
+                detail.WallId, version, config.Columns.Count, config.PositioningHoles.Count);
+
+            return new ManualWallLoadResult
+            {
+                Success = true,
+                SchemaVersion = version,
+                Message = L("Manual_Status_Loaded", detail.WallId, version),
+                Draft = new ManualWallDraft
+                {
+                    Config = config,
+                    SchemaVersion = version,
+                    SourceJson = detail.BimJsonData,
+                    Capabilities = editor.Capabilities
+                }
+            };
         }
 
         // ==================== 保存 ====================
 
-        public async Task<ManualWallSaveResult> SaveAsync(ManualWallConfig config)
-        {
-            ArgumentNullException.ThrowIfNull(config);
+        public Task<ManualWallSaveResult> SaveAsync(ManualWallConfig config) =>
+            SaveDraftAsync(new ManualWallDraft
+            {
+                Config = config,
+                SchemaVersion = ManualWallDefaults.SchemaVersion
+            });
 
-            var errors = BimWallJsonBuilder.Validate(config);
+        public async Task<ManualWallSaveResult> SaveDraftAsync(ManualWallDraft draft)
+        {
+            if (draft?.Config == null)
+                return new ManualWallSaveResult { Success = false, Message = L("Manual_Err_ConfigEmpty") };
+
+            var config = draft.Config;
+            var editor = _editorRegistry.Resolve(draft.SchemaVersion);
+            if (editor == null)
+            {
+                return new ManualWallSaveResult
+                {
+                    Success = false,
+                    Message = L("Manual_Err_VersionUnsupportedSave", draft.SchemaVersion)
+                };
+            }
+
+            var errors = editor.Validate(config);
             if (errors.Count > 0)
             {
                 return new ManualWallSaveResult
                 {
                     Success = false,
-                    Message = "数据校验未通过",
+                    Message = L("Manual_Err_DataValidation"),
                     Errors = errors
                 };
             }
 
             var wallId = config.WallId.Trim();
             var operatorName = Environment.UserName;
-
-            string bimJson;
-            try
-            {
-                bimJson = BimWallJsonBuilder.Build(config);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "生成 BimWallJson 失败: WallId={WallId}", wallId);
-                return new ManualWallSaveResult
-                {
-                    Success = false,
-                    Message = $"生成 BimJson 失败：{ex.Message}"
-                };
-            }
 
             // ── 项目：下拉选择；无项目时自动创建「手动创建」兜底 ──
             var projectName = string.IsNullOrWhiteSpace(config.ProjectName)
@@ -183,20 +265,48 @@ namespace CncWallStation.Services.Application
                 return new ManualWallSaveResult
                 {
                     Success = false,
-                    Message = $"获取项目失败：{ex.Message}"
+                    Message = L("Manual_Err_EnsureProject", ex.Message)
                 };
             }
 
-            // ── 已存在检查（WallId 全局唯一性在本页面按项目校验）──
-            var existing = await _wallAppService.GetDetailByWallIdAsync(wallId);
-
-            if (existing != null && existing.ProjectId != projectId)
+            // ── 定位已有记录：优先按实体主键，其次按 WallId ──
+            WallDetailDto? existing;
+            if (config.EntityId > 0)
             {
-                return new ManualWallSaveResult
+                existing = await _wallAppService.GetDetailAsync(config.EntityId);
+                if (existing == null)
                 {
-                    Success = false,
-                    Message = $"墙体ID \"{wallId}\" 已被项目 \"{existing.ProjectName}\" 占用，请更换墙体ID或项目"
-                };
+                    return new ManualWallSaveResult
+                    {
+                        Success = false,
+                        Message = L("Manual_Err_WallNotFoundRefresh", config.EntityId)
+                    };
+                }
+
+                // WallId 是 BimJson.id 与数据库记录的唯一标识，重命名需要专门的迁移流程
+                if (!string.Equals(existing.WallId, wallId, StringComparison.Ordinal))
+                {
+                    return new ManualWallSaveResult
+                    {
+                        Success = false,
+                        Message = L("Manual_Err_WallIdImmutable")
+                    };
+                }
+            }
+            else
+            {
+                existing = await _wallAppService.GetDetailByWallIdAsync(wallId);
+
+                // 项目存在同名重复记录，按名称比较避免误判冲突
+                if (existing != null
+                    && !string.Equals(existing.ProjectName?.Trim(), projectName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return new ManualWallSaveResult
+                    {
+                        Success = false,
+                        Message = L("Manual_Err_WallIdOccupied", wallId, existing.ProjectName)
+                    };
+                }
             }
 
             if (existing != null && existing.AuditStatus == (int)AuditStatus.已审核)
@@ -204,7 +314,27 @@ namespace CncWallStation.Services.Application
                 return new ManualWallSaveResult
                 {
                     Success = false,
-                    Message = $"墙体ID \"{wallId}\" 已审核，不允许覆盖。请先执行反审核操作"
+                    Message = L("Manual_Err_WallIdAudited", wallId)
+                };
+            }
+
+            // 新建墙体固定写入 V000；已有墙体沿用原版本
+            var schemaVersion = existing == null ? ManualWallDefaults.SchemaVersion : draft.SchemaVersion;
+
+            string bimJson;
+            try
+            {
+                bimJson = existing == null
+                    ? BimWallJsonBuilder.Build(config)
+                    : editor.Write(draft.SourceJson ?? existing.BimJsonData, config);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "生成 BimWallJson 失败: WallId={WallId}, Version={Version}", wallId, schemaVersion);
+                return new ManualWallSaveResult
+                {
+                    Success = false,
+                    Message = L("Manual_Err_BuildBimJson", ex.Message)
                 };
             }
 
@@ -216,20 +346,22 @@ namespace CncWallStation.Services.Application
                     if (existing.IsDeleted)
                         await RestoreAsync(existing.Id, operatorName);
 
+                    // 保留原来源（自动导入/手动创建），仅同步 BimData 与楼层
                     await _wallAppService.SyncBimDataAsync(
-                        existing.Id, bimJson, ManualWallDefaults.SchemaVersion, config.WallName, operatorName);
-
-                    await MarkAsManualAsync(existing.Id, operatorName);
+                        existing.Id, bimJson, schemaVersion, config.WallName, operatorName);
                     await UpdateFloorAsync(existing.Id, config.Floor, operatorName);
 
-                    _logger.LogInformation("手动墙体已更新: WallId={WallId}, EntityId={Id}", wallId, existing.Id);
+                    _logger.LogInformation(
+                        "墙体已更新: WallId={WallId}, EntityId={Id}, Version={Version}, Source={Source}",
+                        wallId, existing.Id, schemaVersion, existing.SourceType);
 
                     return new ManualWallSaveResult
                     {
                         Success = true,
                         EntityId = existing.Id,
                         IsUpdated = true,
-                        Message = $"墙体 \"{wallId}\" 已更新"
+                        BimJsonData = bimJson,
+                        Message = L("Manual_Status_Updated", wallId, schemaVersion)
                     };
                 }
 
@@ -240,28 +372,31 @@ namespace CncWallStation.Services.Application
                     config.Floor <= 0 ? 1 : config.Floor,
                     bimJson,
                     config.WallName,
-                    ManualWallDefaults.SchemaVersion,
+                    schemaVersion,
                     (int)WallSourceType.手动创建);
 
                 await _wallAppService.InsertManyAsync(new List<WallEntity> { entity });
 
-                _logger.LogInformation("手动墙体已创建: WallId={WallId}, Project={Project}", wallId, projectName);
+                _logger.LogInformation(
+                    "手动墙体已创建: WallId={WallId}, Project={Project}, Version={Version}",
+                    wallId, projectName, schemaVersion);
 
                 return new ManualWallSaveResult
                 {
                     Success = true,
                     EntityId = entity.Id,
                     IsUpdated = false,
-                    Message = $"墙体 \"{wallId}\" 已保存"
+                    BimJsonData = bimJson,
+                    Message = L("Manual_Status_Saved", wallId)
                 };
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "保存手动墙体失败: WallId={WallId}", wallId);
+                _logger.LogError(ex, "保存墙体失败: WallId={WallId}, Version={Version}", wallId, schemaVersion);
                 return new ManualWallSaveResult
                 {
                     Success = false,
-                    Message = $"保存失败：{ex.Message}"
+                    Message = L("Manual_Err_SaveFailedDetail", ex.Message)
                 };
             }
         }
@@ -288,6 +423,24 @@ namespace CncWallStation.Services.Application
         public Task<PipelineResult> ConvertAsync(long wallId) =>
             _pipelineService.ExecutePipelineAsync(wallId);
 
+        // ==================== 预览 ====================
+
+        public string BuildPreview(ManualWallDraft draft)
+        {
+            if (draft?.Config == null)
+                throw new ArgumentNullException(nameof(draft));
+
+            var editor = _editorRegistry.Resolve(draft.SchemaVersion)
+                         ?? throw new InvalidOperationException(
+                             L("Manual_Err_VersionUnsupportedPreview", draft.SchemaVersion));
+
+            // 新建（无原始 JSON）按 V000 生成完整结构
+            if (string.IsNullOrWhiteSpace(draft.SourceJson))
+                return BimWallJsonBuilder.Build(draft.Config);
+
+            return editor.Write(draft.SourceJson, draft.Config);
+        }
+
         public string BuildPreview(ManualWallConfig config) => BimWallJsonBuilder.Build(config);
 
         // ==================== 内部辅助 ====================
@@ -298,8 +451,12 @@ namespace CncWallStation.Services.Application
         private async Task<int> EnsureProjectAsync(string projectName)
         {
             var projects = await _projectAppService.GetAllProjectsAsync();
-            var matched = projects.FirstOrDefault(p =>
-                string.Equals(p.ProjectName, projectName, StringComparison.OrdinalIgnoreCase));
+
+            // 同名项目可能有多条记录（历史导入/手工创建），统一取 Id 最小的一条
+            var matched = projects
+                .Where(p => string.Equals(p.ProjectName?.Trim(), projectName, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(p => p.Id)
+                .FirstOrDefault();
 
             if (matched != null)
                 return matched.Id;
@@ -326,21 +483,6 @@ namespace CncWallStation.Services.Application
                 return;
 
             entity.Restore(operatorName);
-            await db.SaveChangesAsync();
-        }
-
-        /// <summary>标记数据来源为「手动创建」</summary>
-        private async Task MarkAsManualAsync(long wallId, string operatorName)
-        {
-            await using var db = await _dbFactory.CreateDbContextAsync();
-            var entity = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
-            if (entity == null)
-                return;
-
-            if (entity.SourceType == (int)WallSourceType.手动创建)
-                return;
-
-            entity.SetSourceType((int)WallSourceType.手动创建, operatorName);
             await db.SaveChangesAsync();
         }
 

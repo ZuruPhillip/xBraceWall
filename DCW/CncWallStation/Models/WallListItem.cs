@@ -150,6 +150,21 @@ namespace CncWallStation.Models
 		/// <summary>Schema 版本号（来自 BimJson schema 字段）</summary>
 		public string SchemaVersion { get; set; } = "V0.0.0";
 
+		/// <summary>Schema 版本显示文本（统一为 vX.Y.Z 形式）</summary>
+		public string SchemaVersionText
+		{
+			get
+			{
+				if (string.IsNullOrWhiteSpace(SchemaVersion))
+					return string.Empty;
+
+				var trimmed = SchemaVersion.Trim();
+				return trimmed.StartsWith("v", StringComparison.OrdinalIgnoreCase)
+					? "v" + trimmed[1..]
+					: "v" + trimmed;
+			}
+		}
+
 		/// <summary>开始生产时间</summary>
 		public DateTime? StartProductionTime { get; set; }
 

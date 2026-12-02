@@ -35,12 +35,19 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="{l:Loc Manual_Label_Project}" VerticalAlignment="Center"
                                Margin="0,0,6,0" Foreground="{StaticResource TextPrimary}" />
-                    <ComboBox ItemsSource="{Binding Projects}" Width="180" Height="30"
+                    <ComboBox ItemsSource="{Binding ProjectFilters}" Width="180" Height="30"
                               DisplayMemberPath="ProjectName"
-                              SelectedItem="{Binding SelectedProject}"
+                              SelectedItem="{Binding FilterProject}"
                               Style="{StaticResource BaseComboBoxStyle}" Margin="0,0,12,0" />
 
-                    <TextBlock Text="关键字:" VerticalAlignment="Center" Margin="0,0,6,0"
+                    <TextBlock Text="{l:Loc Manual_Label_Source}" VerticalAlignment="Center"
+                               Margin="0,0,6,0" Foreground="{StaticResource TextPrimary}" />
+                    <ComboBox ItemsSource="{Binding SourceOptions}" Width="110" Height="30"
+                              DisplayMemberPath="Display"
+                              SelectedItem="{Binding SelectedSourceOption}"
+                              Style="{StaticResource BaseComboBoxStyle}" Margin="0,0,12,0" />
+
+                    <TextBlock Text="{l:Loc Manual_Label_Keyword}" VerticalAlignment="Center" Margin="0,0,6,0"
                                Foreground="{StaticResource TextPrimary}" />
                     <TextBox Text="{Binding SearchKeyword, UpdateSourceTrigger=PropertyChanged}"
                              Width="220" Height="30" VerticalAlignment="Center"
@@ -51,12 +58,12 @@
                     </TextBox>
                     <Button Content="{l:Loc Common_Search}" Command="{Binding SearchCommand}"
                             Width="66" Height="30" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                    <Button Content="重置" Command="{Binding ResetSearchCommand}"
+                    <Button Content="{l:Loc Manual_Btn_Reset}" Command="{Binding ResetSearchCommand}"
                             Width="66" Height="30" Style="{StaticResource BaseButtonStyle}" />
                 </StackPanel>
 
                 <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center"
-                           Text="加载中..." Foreground="{StaticResource AccentBlue}" FontSize="12">
+                           Text="{l:Loc Manual_Msg_Loading}" Foreground="{StaticResource AccentBlue}" FontSize="12">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -89,16 +96,22 @@
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                    <TextBlock Text="未保存更改" Foreground="#E67E22" FontSize="12" Margin="0,0,10,0"
+                    <TextBlock Text="{l:Loc Manual_Version_Label}" FontSize="12" VerticalAlignment="Center"
+                               Margin="0,0,6,0" Foreground="{StaticResource TextSecondary}" />
+                    <Border Background="#F0F5FF" CornerRadius="10" Padding="8,2" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding SchemaVersionText}" FontSize="12" FontWeight="SemiBold"
+                                   Foreground="{StaticResource AccentBlue}" />
+                    </Border>
+                    <TextBlock Text="{l:Loc Manual_Tag_Unsaved}" Foreground="#E67E22" FontSize="12" Margin="0,0,10,0"
                                Visibility="{Binding IsDirty, Converter={StaticResource BoolToVisibilityConverter}}" />
                     <Border Background="#E6F4FF" CornerRadius="10" Padding="10,2">
                         <TextBlock FontSize="12" Foreground="{StaticResource AccentBlue}">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="新建" />
+                                    <Setter Property="Text" Value="{l:Loc Manual_Tag_New}" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsEditing}" Value="True">
-                                            <Setter Property="Text" Value="编辑中" />
+                                            <Setter Property="Text" Value="{l:Loc Manual_Tag_Editing}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -112,7 +125,7 @@
         <!-- ══════════ 主体：左列表 + 右表单 ══════════ -->
         <Grid Grid.Row="2" Margin="8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="360" MinWidth="260" />
+                <ColumnDefinition Width="460" MinWidth="260" />
                 <ColumnDefinition Width="6" />
                 <ColumnDefinition Width="*" MinWidth="480" />
             </Grid.ColumnDefinitions>
@@ -129,7 +142,7 @@
 
                     <Border Grid.Row="0" Padding="12,8" BorderBrush="{StaticResource BorderLight}"
                             BorderThickness="0,0,0,1">
-                        <TextBlock Text="手动墙体列表" FontWeight="SemiBold" FontSize="13"
+                        <TextBlock Text="{l:Loc Manual_List_Title}" FontWeight="SemiBold" FontSize="13"
                                    Foreground="{StaticResource TextPrimary}" />
                     </Border>
 
@@ -140,11 +153,13 @@
                               ScrollViewer.HorizontalScrollBarVisibility="Auto"
                               Style="{StaticResource LightDataGridStyle}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="墙体ID" Binding="{Binding WallId}" Width="150" />
-                            <DataGridTextColumn Header="项目" Binding="{Binding ProjectName}" Width="100" />
-                            <DataGridTextColumn Header="楼层" Binding="{Binding Floor}" Width="55" />
-                            <DataGridTextColumn Header="阶段" Binding="{Binding PipelineStageText}" Width="90" />
-                            <DataGridTextColumn Header="更新" Binding="{Binding UpdatedAt, StringFormat={}{0:MM-dd HH:mm}}" Width="120" />
+                            <DataGridTextColumn Header="{l:Loc Common_WallId}" Binding="{Binding WallId}" Width="150" />
+                            <DataGridTextColumn Header="{l:Loc Common_Project}" Binding="{Binding ProjectName}" Width="100" />
+                            <DataGridTextColumn Header="{l:Loc Common_Version}" Binding="{Binding SchemaVersionText}" Width="65" />
+                            <DataGridTextColumn Header="{l:Loc Column_SourceType}" Binding="{Binding SourceTypeText}" Width="80" />
+                            <DataGridTextColumn Header="{l:Loc Common_Floor}" Binding="{Binding Floor}" Width="55" />
+                            <DataGridTextColumn Header="{l:Loc Common_Stage}" Binding="{Binding PipelineStageText}" Width="90" />
+                            <DataGridTextColumn Header="{l:Loc Manual_Col_Updated}" Binding="{Binding UpdatedAt, StringFormat={}{0:MM-dd HH:mm}}" Width="120" />
                         </DataGrid.Columns>
                     </DataGrid>
 
@@ -154,13 +169,13 @@
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock FontSize="12" Foreground="{StaticResource TextSecondary}"
                                            VerticalAlignment="Center">
-                                    <Run Text="共" />
+                                    <Run Text="{l:Loc Manual_Page_TotalPrefix}" />
                                     <Run Text="{Binding TotalItems, Mode=OneWay}" />
-                                    <Run Text="条" />
+                                    <Run Text="{l:Loc Manual_Page_TotalSuffix}" />
                                 </TextBlock>
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button Content="上一页" Command="{Binding PreviousPageCommand}" Width="60" Height="26"
+                                <Button Content="{l:Loc Manual_Btn_PrevPage}" Command="{Binding PreviousPageCommand}" Width="60" Height="26"
                                         Style="{StaticResource BaseButtonStyle}" Margin="0,0,6,0" />
                                 <TextBlock VerticalAlignment="Center" FontSize="12" Margin="0,0,6,0"
                                            Foreground="{StaticResource TextSecondary}">
@@ -168,7 +183,7 @@
                                     <Run Text="/" />
                                     <Run Text="{Binding TotalPages, Mode=OneWay}" />
                                 </TextBlock>
-                                <Button Content="下一页" Command="{Binding NextPageCommand}" Width="60" Height="26"
+                                <Button Content="{l:Loc Manual_Btn_NextPage}" Command="{Binding NextPageCommand}" Width="60" Height="26"
                                         Style="{StaticResource BaseButtonStyle}" />
                             </StackPanel>
                         </Grid>
@@ -182,7 +197,21 @@
             <!-- 右侧：特征 Tab -->
             <Border Grid.Column="2" Background="{StaticResource BgWhite}" CornerRadius="4"
                     BorderBrush="{StaticResource BorderLight}" BorderThickness="1">
-                <TabControl Style="{StaticResource TabControlCapsule}" Background="Transparent" Margin="6">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 版本能力提示条：当前版本不支持编辑的特征在此说明（V000 时隐藏） -->
+                    <Border Grid.Row="0" Background="#FFF7E6" CornerRadius="4" Padding="10,6" Margin="10,8,10,0"
+                            BorderBrush="#FFD591" BorderThickness="1"
+                            Visibility="{Binding HasCapabilityHint, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <TextBlock Text="{Binding CapabilityHint}" TextWrapping="Wrap" FontSize="12"
+                                   Foreground="#AD6800" />
+                    </Border>
+
+                    <TabControl Grid.Row="1" Style="{StaticResource TabControlCapsule}" Background="Transparent" Margin="6">
                     <!-- 标签页较多且右侧面板较窄，用 WrapPanel 作为页签容器，空间不足时自动换行（两行）显示，避免标题被截断 -->
                     <TabControl.Template>
                         <ControlTemplate TargetType="{x:Type TabControl}">
@@ -208,7 +237,7 @@
                     <TabItem Header="{l:Loc Manual_Tab_Basic}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="16,12">
-                                <TextBlock Text="墙体信息" FontWeight="SemiBold" FontSize="13"
+                                <TextBlock Text="{l:Loc Manual_Section_WallInfo}" FontWeight="SemiBold" FontSize="13"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10" />
 
                                 <Grid>
@@ -225,29 +254,30 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
-                                    <TextBlock Grid.Column="0" Grid.Row="0" Text="墙体ID:" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="0" Grid.Row="0" Text="{l:Loc Manual_Label_WallId}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
                                     <TextBox Grid.Column="1" Grid.Row="0" Text="{Binding WallId}"
+                                             IsReadOnly="{Binding IsEditing}"
                                              Height="30" Margin="0,0,20,10" Style="{StaticResource BaseTextBoxStyle}" />
 
-                                    <TextBlock Grid.Column="2" Grid.Row="0" Text="墙体名称:" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="2" Grid.Row="0" Text="{l:Loc Manual_Label_WallName}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
                                     <TextBox Grid.Column="3" Grid.Row="0" Text="{Binding WallName}" Width="200"
                                              Height="30" Margin="0,0,0,10" Style="{StaticResource BaseTextBoxStyle}" />
 
-                                    <TextBlock Grid.Column="0" Grid.Row="1" Text="项目:" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="0" Grid.Row="1" Text="{l:Loc Manual_Label_Project}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
                                     <ComboBox Grid.Column="1" Grid.Row="1" ItemsSource="{Binding Projects}"
                                               DisplayMemberPath="ProjectName"
                                               SelectedItem="{Binding SelectedProject}"
                                               Height="30" Margin="0,0,20,10" Style="{StaticResource BaseComboBoxStyle}" />
 
-                                    <TextBlock Grid.Column="2" Grid.Row="1" Text="楼层:" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="2" Grid.Row="1" Text="{l:Loc Manual_Label_Floor}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
                                     <TextBox Grid.Column="3" Grid.Row="1" Text="{Binding Floor}" Width="200"
                                              Height="30" Margin="0,0,0,10" Style="{StaticResource BaseTextBoxStyle}" />
 
-                                    <TextBlock Grid.Column="0" Grid.Row="2" Text="墙长:" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="0" Grid.Row="2" Text="{l:Loc Manual_Label_Length}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
                                     <StackPanel Grid.Column="1" Grid.Row="2" Orientation="Horizontal" Margin="0,0,20,10">
                                         <TextBox Text="{Binding Length}" Width="170" Height="30"
@@ -256,7 +286,7 @@
                                                    Foreground="{StaticResource TextSecondary}" />
                                     </StackPanel>
 
-                                    <TextBlock Grid.Column="2" Grid.Row="2" Text="墙高（宽）:" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="2" Grid.Row="2" Text="{l:Loc Manual_Label_Height}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
                                     <StackPanel Grid.Column="3" Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
                                         <TextBox Text="{Binding Height}" Width="170" Height="30"
@@ -265,26 +295,26 @@
                                                    Foreground="{StaticResource TextSecondary}" />
                                     </StackPanel>
 
-                                    <TextBlock Grid.Column="0" Grid.Row="3" Text="墙厚:" VerticalAlignment="Center"
+                                    <TextBlock Grid.Column="0" Grid.Row="3" Text="{l:Loc Manual_Label_Thickness}" VerticalAlignment="Center"
                                                Margin="0,0,8,0" Foreground="{StaticResource TextPrimary}" />
                                     <StackPanel Grid.Column="1" Grid.Row="3" Orientation="Horizontal">
                                         <TextBox Text="{Binding Thickness}" Width="170" Height="30"
                                                  Style="{StaticResource BaseTextBoxStyle}" />
-                                        <TextBlock Text="mm（≥100）" VerticalAlignment="Center" Margin="6,0,0,0"
+                                        <TextBlock Text="{l:Loc Manual_Unit_ThicknessHint}" VerticalAlignment="Center" Margin="6,0,0,0"
                                                    Foreground="{StaticResource TextSecondary}" />
                                     </StackPanel>
                                 </Grid>
 
                                 <Border Background="#FAFAFA" CornerRadius="4" Padding="10" Margin="0,16,0,0">
                                     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource HintForeground}"
-                                               Text="提示：产品号 PN、顶板宽度/厚度、加工深度等参数均按默认规则自动生成，无需手工填写；坐标单位均为 mm。" />
+                                               Text="{l:Loc Manual_Hint_Basic}" />
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
 
                     <!-- ② 钢柱 -->
-                    <TabItem Header="{l:Loc Manual_Tab_Columns}">
+                    <TabItem Header="{l:Loc Manual_Tab_Columns}" IsEnabled="{Binding IsColumnsEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -292,11 +322,11 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                                <Button Content="添加钢柱" Command="{Binding AddColumnCommand}" Width="90" Height="28"
+                                <Button Content="{l:Loc Manual_Btn_AddColumn}" Command="{Binding AddColumnCommand}" Width="90" Height="28"
                                         Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                         Command="{Binding RemoveSelectedColumnsCommand}" />
-                                <TextBlock Text="Y 坐标取默认值（板厚 - 50mm），不参与加工" VerticalAlignment="Center"
+                                <TextBlock Text="{l:Loc Manual_Hint_ColumnY}" VerticalAlignment="Center"
                                            Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource HintForeground}" />
                             </StackPanel>
 
@@ -306,12 +336,12 @@
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="起点 X" Binding="{Binding StartX}" Width="*" />
-                                    <DataGridTextColumn Header="起点 Z（高）" Binding="{Binding StartZ}" Width="*" />
-                                    <DataGridTextColumn Header="终点 X" Binding="{Binding EndX}" Width="*" />
-                                    <DataGridTextColumn Header="终点 Z（高）" Binding="{Binding EndZ}" Width="*" />
-                                    <DataGridTextColumn Header="左右侧" Binding="{Binding SideText}" Width="70" IsReadOnly="True" />
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartX}" Binding="{Binding StartX}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartZHeight}" Binding="{Binding StartZ}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndX}" Binding="{Binding EndX}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndZHeight}" Binding="{Binding EndZ}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Side}" Binding="{Binding SideText}" Width="70" IsReadOnly="True" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -327,7 +357,7 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,14">
-                                <TextBlock Text="墙体类型:" VerticalAlignment="Center" Margin="0,0,8,0"
+                                <TextBlock Text="{l:Loc Manual_Label_WallType}" VerticalAlignment="Center" Margin="0,0,8,0"
                                            Foreground="{StaticResource TextPrimary}" />
                                 <ComboBox ItemsSource="{Binding WallTypeOptions}" Width="200" Height="30"
                                           DisplayMemberPath="Display"
@@ -335,7 +365,7 @@
                                           Style="{StaticResource BaseComboBoxStyle}" />
                             </StackPanel>
 
-                            <TextBlock Grid.Row="1" Text="X-Brace 槽预览（由钢柱中心 X 与墙高/墙底自动推导，与斜撑相互独立）"
+                            <TextBlock Grid.Row="1" Text="{l:Loc Manual_Section_XBracePreview}"
                                        FontWeight="SemiBold" FontSize="13" Margin="0,0,0,8"
                                        Foreground="{StaticResource TextPrimary}" />
 
@@ -349,7 +379,7 @@
                     </TabItem>
 
                     <!-- ④ 斜撑 -->
-                    <TabItem Header="{l:Loc Manual_Tab_Bracing}">
+                    <TabItem Header="{l:Loc Manual_Tab_Bracing}" IsEnabled="{Binding IsBracingEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -358,13 +388,13 @@
 
                             <StackPanel Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="添加斜撑位置" Command="{Binding AddBracingCommand}" Width="110" Height="28"
+                                    <Button Content="{l:Loc Manual_Btn_AddBracing}" Command="{Binding AddBracingCommand}" Width="110" Height="28"
                                             Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                    <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                    <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                             Command="{Binding RemoveSelectedBracingsCommand}" />
                                 </StackPanel>
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource HintForeground}"
-                                           Text="斜撑特征只需录入 X 位置，其余坐标与产品号取默认值，写入 topPlate.bracingCutouts；每个位置将生成 3 个斜撑 Pocket 与 4 个螺栓孔。" />
+                                           Text="{l:Loc Manual_Hint_Bracing}" />
                             </StackPanel>
 
                             <DataGrid Grid.Row="1" x:Name="BracingGrid" ItemsSource="{Binding BracingXs}"
@@ -373,15 +403,15 @@
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="斜撑 X 位置" Binding="{Binding X}" Width="*" />
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_BracingX}" Binding="{Binding X}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
                     </TabItem>
 
                     <!-- ⑤ 底部剪力钉 -->
-                    <TabItem Header="{l:Loc Manual_Tab_BottomKey}">
+                    <TabItem Header="{l:Loc Manual_Tab_BottomKey}" IsEnabled="{Binding IsBottomKeyEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -390,18 +420,18 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                                <TextBlock Text="共用 Y（只填一次）:" VerticalAlignment="Center" FontWeight="SemiBold"
+                                <TextBlock Text="{l:Loc Manual_Label_SharedY}" VerticalAlignment="Center" FontWeight="SemiBold"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,8,0" />
                                 <TextBox Text="{Binding BottomKeyY}" Width="120" Height="30"
                                          Style="{StaticResource BaseTextBoxStyle}" />
-                                <TextBlock Text="mm（墙厚方向）" VerticalAlignment="Center" Margin="6,0,0,0"
+                                <TextBlock Text="{l:Loc Manual_Unit_ThicknessDirection}" VerticalAlignment="Center" Margin="6,0,0,0"
                                            FontSize="12" Foreground="{StaticResource HintForeground}" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
-                                <Button Content="添加 X" Command="{Binding AddBottomKeyCommand}" Width="80" Height="28"
+                                <Button Content="{l:Loc Manual_Btn_AddX}" Command="{Binding AddBottomKeyCommand}" Width="80" Height="28"
                                         Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                         Command="{Binding RemoveSelectedBottomKeysCommand}" />
                             </StackPanel>
 
@@ -411,15 +441,15 @@
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="X 坐标" Binding="{Binding X}" Width="*" />
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
                     </TabItem>
 
                     <!-- ⑥ 顶部剪力钉 -->
-                    <TabItem Header="{l:Loc Manual_Tab_TopKey}">
+                    <TabItem Header="{l:Loc Manual_Tab_TopKey}" IsEnabled="{Binding IsTopKeyEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -428,20 +458,20 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
-                                <TextBlock Text="共用 Y（只填一次）:" VerticalAlignment="Center" FontWeight="SemiBold"
+                                <TextBlock Text="{l:Loc Manual_Label_SharedY}" VerticalAlignment="Center" FontWeight="SemiBold"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,8,0" />
                                 <TextBox Text="{Binding TopKeyY}" Width="120" Height="30"
                                          Style="{StaticResource BaseTextBoxStyle}" />
-                                <TextBlock Text="mm（墙厚方向）" VerticalAlignment="Center" Margin="6,0,0,0"
+                                <TextBlock Text="{l:Loc Manual_Unit_ThicknessDirection}" VerticalAlignment="Center" Margin="6,0,0,0"
                                            FontSize="12" Foreground="{StaticResource HintForeground}" />
                             </StackPanel>
 
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
-                                <Button Content="添加 X" Command="{Binding AddTopKeyCommand}" Width="80" Height="28"
+                                <Button Content="{l:Loc Manual_Btn_AddX}" Command="{Binding AddTopKeyCommand}" Width="80" Height="28"
                                         Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                         Command="{Binding RemoveSelectedTopKeysCommand}" />
-                                <TextBlock Text="写入 topPlate.studs.points，顶板宽度/厚度按板厚自动生成"
+                                <TextBlock Text="{l:Loc Manual_Hint_TopKey}"
                                            VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12"
                                            Foreground="{StaticResource HintForeground}" />
                             </StackPanel>
@@ -452,15 +482,15 @@
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="X 坐标" Binding="{Binding X}" Width="*" />
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
                     </TabItem>
 
                     <!-- ⑦ 钢筋 -->
-                    <TabItem Header="{l:Loc Manual_Tab_Rebar}">
+                    <TabItem Header="{l:Loc Manual_Tab_Rebar}" IsEnabled="{Binding IsRebarEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -469,13 +499,13 @@
 
                             <StackPanel Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="添加钢筋组" Command="{Binding AddRebarGroupCommand}" Width="100" Height="28"
+                                    <Button Content="{l:Loc Manual_Btn_AddRebarGroup}" Command="{Binding AddRebarGroupCommand}" Width="100" Height="28"
                                             Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                    <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                    <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                             Command="{Binding RemoveSelectedRebarGroupsCommand}" />
                                 </StackPanel>
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource HintForeground}"
-                                           Text="横向钢筋需同一高度（填写起点/终点 X + 高度 Z）；纵向钢筋需同一位置（填写起点/终点 Z + 位置 X）。加工面决定钢筋 Y 坐标，阵列按 X 或 Z 方向等间距复制。" />
+                                           Text="{l:Loc Manual_Hint_Rebar}" />
                             </StackPanel>
 
                             <DataGrid Grid.Row="1" x:Name="RebarGrid" ItemsSource="{Binding RebarGroups}"
@@ -486,8 +516,8 @@
                                       ScrollViewer.CanContentScroll="True"
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTemplateColumn Header="方向" Width="110">
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Direction}" Width="110">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <ComboBox ItemsSource="{Binding DataContext.RebarDirectionOptions, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -498,7 +528,7 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTemplateColumn Header="加工面" Width="110">
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Face}" Width="110">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <ComboBox ItemsSource="{Binding DataContext.RebarFaceOptions, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -509,14 +539,14 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTextColumn Header="起点 X" Binding="{Binding X1}" Width="120" />
-                                    <DataGridTextColumn Header="终点 X" Binding="{Binding X2}" Width="120" />
-                                    <DataGridTextColumn Header="高度 Z" Binding="{Binding FixedZ}" Width="120" />
-                                    <DataGridTextColumn Header="起点 Z" Binding="{Binding Z1}" Width="120" />
-                                    <DataGridTextColumn Header="终点 Z" Binding="{Binding Z2}" Width="120" />
-                                    <DataGridTextColumn Header="位置 X" Binding="{Binding FixedX}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartX}" Binding="{Binding X1}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndX}" Binding="{Binding X2}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_HeightZ}" Binding="{Binding FixedZ}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartZ}" Binding="{Binding Z1}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndZ}" Binding="{Binding Z2}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_FixedX}" Binding="{Binding FixedX}" Width="120" />
 
-                                    <DataGridTemplateColumn Header="阵列方向" Width="120">
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_ArrayDirection}" Width="120">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <ComboBox ItemsSource="{Binding DataContext.RebarArrayDirectionOptions, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -527,15 +557,15 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTextColumn Header="间距" Binding="{Binding ArraySpacing}" Width="110" />
-                                    <DataGridTextColumn Header="数量" Binding="{Binding ArrayCount}" Width="90" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Spacing}" Binding="{Binding ArraySpacing}" Width="110" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Count}" Binding="{Binding ArrayCount}" Width="90" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
                     </TabItem>
 
                     <!-- ⑧ 定位孔 -->
-                    <TabItem Header="{l:Loc Manual_Tab_PositioningHoles}">
+                    <TabItem Header="{l:Loc Manual_Tab_PositioningHoles}" IsEnabled="{Binding IsPositioningHoleEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -544,13 +574,13 @@
 
                             <StackPanel Grid.Row="0" Margin="0,0,0,10">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="添加定位孔" Command="{Binding AddPositioningHoleCommand}" Width="100" Height="28"
+                                    <Button Content="{l:Loc Manual_Btn_AddPositioningHole}" Command="{Binding AddPositioningHoleCommand}" Width="100" Height="28"
                                             Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                    <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                    <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                             Command="{Binding RemoveSelectedPositioningHolesCommand}" />
                                 </StackPanel>
                                 <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource HintForeground}"
-                                           Text="定位孔只需录入 X / Y 坐标（Z 固定为 0），写入 BimWallJson 的 positioningHoles；PN 10016、孔径 25mm 为固定默认值，无数据时不输出该字段。" />
+                                           Text="{l:Loc Manual_Hint_PositioningHole}" />
                             </StackPanel>
 
                             <DataGrid Grid.Row="1" x:Name="PositioningHoleGrid" ItemsSource="{Binding PositioningHoles}"
@@ -559,9 +589,9 @@
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="X 坐标" Binding="{Binding X}" Width="*" />
-                                    <DataGridTextColumn Header="Y 坐标" Binding="{Binding Y}" Width="*" />
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Y}" Binding="{Binding Y}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -571,23 +601,23 @@
                     <TabItem Header="{l:Loc Manual_Tab_EdgeMoldGroove}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto">
                             <StackPanel Margin="16,12">
-                                <TextBlock Text="边模槽" FontWeight="SemiBold" FontSize="13"
+                                <TextBlock Text="{l:Loc Manual_Section_EdgeMold}" FontWeight="SemiBold" FontSize="13"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10" />
 
-                                <CheckBox Content="是否为外墙（IsOutsideWall）"
+                                <CheckBox Content="{l:Loc Manual_Label_IsOutsideWall}"
                                           IsChecked="{Binding IsOutsideWall, UpdateSourceTrigger=PropertyChanged}"
                                           VerticalAlignment="Center" FontSize="13" />
 
                                 <Border Background="#FAFAFA" CornerRadius="4" Padding="10" Margin="0,16,0,0">
                                     <TextBlock TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource HintForeground}"
-                                               Text="该开关写入 BimWallJson 顶层字段 isOutsideWall，默认关闭（false），用于区分外墙/内墙的边模槽加工规则。" />
+                                               Text="{l:Loc Manual_Hint_EdgeMold}" />
                                 </Border>
                             </StackPanel>
                         </ScrollViewer>
                     </TabItem>
 
                     <!-- ⑩ MEP 设备 -->
-                    <TabItem Header="{l:Loc Manual_Tab_MepDevice}">
+                    <TabItem Header="{l:Loc Manual_Tab_MepDevice}" IsEnabled="{Binding IsMepDeviceEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -595,13 +625,13 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
 
-                            <TextBlock Grid.Row="0" Text="MEP 设备（PN 默认 MEP_DEVICE_8）" FontWeight="SemiBold"
+                            <TextBlock Grid.Row="0" Text="{l:Loc Manual_Section_MepDevice}" FontWeight="SemiBold"
                                        FontSize="13" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,8" />
 
                             <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
-                                <Button Content="添加设备" Command="{Binding AddMepDeviceCommand}" Width="90" Height="28"
+                                <Button Content="{l:Loc Manual_Btn_AddMepDevice}" Command="{Binding AddMepDeviceCommand}" Width="90" Height="28"
                                         Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                         Command="{Binding RemoveSelectedMepDevicesCommand}" />
                             </StackPanel>
 
@@ -611,8 +641,8 @@
                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
-                                    <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTemplateColumn Header="正面" Width="60">
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                    <DataGridTemplateColumn Header="{l:Loc Manual_Col_FrontFace}" Width="60">
                                         <DataGridTemplateColumn.CellTemplate>
                                             <DataTemplate>
                                                 <CheckBox IsChecked="{Binding FrontFace, UpdateSourceTrigger=PropertyChanged}"
@@ -620,27 +650,27 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="X 坐标" Binding="{Binding X}" Width="*" />
-                                    <DataGridTextColumn Header="Y 坐标" Binding="{Binding Y}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Y}" Binding="{Binding Y}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
                     </TabItem>
 
                     <!-- ⑪ MEP 管线 -->
-                    <TabItem Header="{l:Loc Manual_Tab_Mep}">
+                    <TabItem Header="{l:Loc Manual_Tab_Mep}" IsEnabled="{Binding IsMepCableEditable}">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <StackPanel Margin="16,12">
-                                <TextBlock Text="MEP 电缆（PN 默认 MEP_CABLE_5，每条至少 2 个节点）"
+                                <TextBlock Text="{l:Loc Manual_Section_MepCable}"
                                            FontWeight="SemiBold" FontSize="13"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,0,8" />
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="添加电缆" Command="{Binding AddMepCableCommand}" Width="90" Height="28"
+                                    <Button Content="{l:Loc Manual_Btn_AddMepCable}" Command="{Binding AddMepCableCommand}" Width="90" Height="28"
                                             Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                    <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                    <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                             Command="{Binding RemoveSelectedMepCablesCommand}" />
-                                    <TextBlock Text="选中电缆后在下方编辑路径节点" VerticalAlignment="Center"
+                                    <TextBlock Text="{l:Loc Manual_Hint_MepCableSelect}" VerticalAlignment="Center"
                                                Margin="12,0,0,0" FontSize="12" Foreground="{StaticResource HintForeground}" />
                                 </StackPanel>
 
@@ -652,18 +682,18 @@
                                           Height="180" Margin="0,0,0,12"
                                           Style="{StaticResource LightDataGridStyle}">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                        <DataGridTextColumn Header="节点数" Binding="{Binding Points.Count, Mode=OneWay}"
+                                        <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                        <DataGridTextColumn Header="{l:Loc Manual_Col_PointCount}" Binding="{Binding Points.Count, Mode=OneWay}"
                                                             Width="*" IsReadOnly="True" />
                                     </DataGrid.Columns>
                                 </DataGrid>
 
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                    <Button Content="添加节点" Command="{Binding AddMepCablePointCommand}" Width="90" Height="28"
+                                    <Button Content="{l:Loc Manual_Btn_AddMepCablePoint}" Command="{Binding AddMepCablePointCommand}" Width="90" Height="28"
                                             Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,6,0" />
-                                    <Button Content="删除勾选" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
+                                    <Button Content="{l:Loc Manual_Btn_RemoveSelected}" Width="80" Height="28" Style="{StaticResource BaseButtonStyle}"
                                             Command="{Binding RemoveSelectedMepCablePointsCommand}" />
-                                    <TextBlock Text="同一电缆的节点加工面需一致；华夫盒/设备只能作为首节点或末节点"
+                                    <TextBlock Text="{l:Loc Manual_Hint_MepCablePoint}"
                                                VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12"
                                                Foreground="{StaticResource HintForeground}" />
                                 </StackPanel>
@@ -677,8 +707,8 @@
                                           Height="320"
                                           Style="{StaticResource LightDataGridStyle}">
                                     <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="选择" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                        <DataGridTemplateColumn Header="正面" Width="60">
+                                        <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
+                                        <DataGridTemplateColumn Header="{l:Loc Manual_Col_FrontFace}" Width="60">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <CheckBox IsChecked="{Binding FrontFace, UpdateSourceTrigger=PropertyChanged}"
@@ -686,9 +716,9 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="X 坐标" Binding="{Binding X}" Width="*" />
-                                        <DataGridTextColumn Header="Y 坐标" Binding="{Binding Y}" Width="*" />
-                                        <DataGridTemplateColumn Header="节点类型" Width="130">
+                                        <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
+                                        <DataGridTextColumn Header="{l:Loc Manual_Col_Y}" Binding="{Binding Y}" Width="*" />
+                                        <DataGridTemplateColumn Header="{l:Loc Manual_Col_PointType}" Width="130">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
                                                     <ComboBox ItemsSource="{Binding DataContext.MepPointTypeOptions, RelativeSource={RelativeSource AncestorType=DataGrid}}"
@@ -713,9 +743,9 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
-                                <Button Content="刷新预览" Command="{Binding RefreshPreviewCommand}" Width="90" Height="28"
+                                <Button Content="{l:Loc Manual_Btn_RefreshPreviewTab}" Command="{Binding RefreshPreviewCommand}" Width="90" Height="28"
                                         Style="{StaticResource BaseButtonStyle}" Margin="0,0,10,0" />
-                                <TextBlock Text="预览为根据当前录入生成的完整 BimWallJson（V000）"
+                                <TextBlock Text="{l:Loc Manual_Hint_JsonVersion}"
                                            VerticalAlignment="Center" FontSize="12"
                                            Foreground="{StaticResource HintForeground}" />
                             </StackPanel>
@@ -727,7 +757,8 @@
                                      Background="#FAFAFA" BorderBrush="{StaticResource BorderLight}" />
                         </Grid>
                     </TabItem>
-                </TabControl>
+                    </TabControl>
+                </Grid>
             </Border>
         </Grid>
 
