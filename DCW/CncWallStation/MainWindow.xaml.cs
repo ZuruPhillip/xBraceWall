@@ -22,8 +22,16 @@ public partial class MainWindow : Window
     {
         _session = session;
         InitializeComponent();
+        AccountMenu.PlacementTarget = AccountTrigger;
         AccountMenu.CustomPopupPlacementCallback = PlaceAccountMenu;
+        AccountMenu.SetBinding(Popup.IsOpenProperty, new Binding(nameof(ToggleButton.IsChecked))
+        {
+            Source = AccountTrigger,
+            Mode = BindingMode.TwoWay
+        });
         DataContext = mainViewModel;
+        WindowLayout.Children.Remove(AccountMenuPanel);
+        mainPage.HeaderActions = AccountMenuPanel;
         MainPageHost.Content = mainPage;
 
         foreach (var page in mainViewModel.Pages)
@@ -37,6 +45,7 @@ public partial class MainWindow : Window
         {
             var name = string.IsNullOrWhiteSpace(user.DisplayName) ? user.Username : user.DisplayName.Trim();
             AccountInitial.Text = StringInfo.GetNextTextElement(name).ToUpperInvariant();
+            MenuAccountInitial.Text = AccountInitial.Text;
             CurrentAccount.Text = name;
             CurrentAccount.ToolTip = $"{name} ({user.Username})";
             CurrentRole.SetBinding(System.Windows.Controls.TextBlock.TextProperty, Localized($"Auth_Role_{user.Role}"));

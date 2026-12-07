@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:views="clr-namespace:CncWallStation.Views"
              xmlns:vm="clr-namespace:CncWallStation.ViewModels"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
@@ -39,9 +40,36 @@
         </Style>
     </UserControl.Resources>
 
-    <TabControl ItemsSource="{Binding Tabs}"
+    <TabControl x:Name="WorkspaceTabs" ItemsSource="{Binding Tabs}"
                 SelectedItem="{Binding SelectedTab, Mode=TwoWay}"
                 Background="{DynamicResource PrimaryRegionBrush}">
+        <TabControl.Template>
+            <ControlTemplate TargetType="TabControl">
+                <Grid KeyboardNavigation.TabNavigation="Local" SnapsToDevicePixels="True">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid x:Name="TabHeaderRow" MinHeight="42" Margin="0,0,0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TabPanel x:Name="HeaderPanel" IsItemsHost="True"
+                                  KeyboardNavigation.TabIndex="1" VerticalAlignment="Center"/>
+                        <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center"
+                                          Content="{Binding HeaderActions, RelativeSource={RelativeSource AncestorType={x:Type views:MainPage}}}"/>
+                    </Grid>
+                    <Border Grid.Row="1" Background="{TemplateBinding Background}"
+                            BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4">
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"
+                                          KeyboardNavigation.TabIndex="2"
+                                          Margin="{TemplateBinding Padding}"/>
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </TabControl.Template>
+
         <!-- TabItem 样式：自定义标签头（含关闭按钮） -->
         <TabControl.ItemContainerStyle>
             <Style TargetType="TabItem">

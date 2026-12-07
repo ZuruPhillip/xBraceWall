@@ -74,7 +74,7 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <Grid>
+    <Grid x:Name="WindowLayout">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
@@ -106,77 +106,65 @@
             </ScrollViewer>
         </Grid>
 
-        <Grid Grid.Column="1" Grid.Row="0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="50"/>
-                <RowDefinition Height="*"/>
-            </Grid.RowDefinitions>
-
-            <Border Background="White" BorderBrush="#E7E7E9" BorderThickness="0,0,0,1">
-                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,12,0"
-                            VerticalAlignment="Center">
-                    <Border Width="1" Height="32" Margin="0,0,12,0" Background="#E4E4E6"/>
-                    <ToggleButton x:Name="AccountTrigger" Width="40" Height="40"
-                                  Style="{StaticResource AccountTriggerStyle}"
-                                  AutomationProperties.Name="{l:Loc Auth_AccountMenu}"
-                                  ToolTip="{l:Loc Auth_AccountMenu}">
-                        <Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource AccountRed}">
-                            <TextBlock x:Name="AccountInitial" Foreground="White" FontSize="12" FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </ToggleButton>
-                    <Popup x:Name="AccountMenu" AllowsTransparency="True" StaysOpen="False" Placement="Custom"
-                           PlacementTarget="{Binding ElementName=AccountTrigger}"
-                           IsOpen="{Binding IsChecked, ElementName=AccountTrigger, Mode=TwoWay}"
-                           Opened="AccountMenu_Opened">
-                        <Grid x:Name="AccountMenuCard" Width="292" Margin="12,6,12,12"
-                              KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="AccountMenu_PreviewKeyDown">
-                            <Border CornerRadius="14" Background="White" IsHitTestVisible="False">
-                                <Border.Effect>
-                                    <DropShadowEffect Color="#202027" BlurRadius="20" ShadowDepth="3" Opacity="0.19"/>
-                                </Border.Effect>
-                            </Border>
-                            <Border CornerRadius="14" Background="White" BorderBrush="#E5E5E7" BorderThickness="1">
-                                <StackPanel>
-                                    <Grid Margin="15,14">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
-                                        <Border Width="32" Height="32" CornerRadius="16" Background="{StaticResource AccountRed}"
-                                                VerticalAlignment="Center" Margin="0,0,14,0">
-                                            <TextBlock Text="{Binding Text, ElementName=AccountInitial}"
-                                                       Foreground="White" FontWeight="SemiBold" FontSize="15"
-                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                        </Border>
-                                        <StackPanel Grid.Column="1">
-                                            <TextBlock x:Name="CurrentAccount" Foreground="#222326" FontSize="16"
-                                                       TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
-                                            <TextBlock x:Name="CurrentRole" Foreground="#676B71" FontSize="13" Margin="0,3,0,0"/>
-                                        </StackPanel>
-                                    </Grid>
-                                    <Border Height="1" Background="#EAEAEC"/>
-                                    <Button x:Name="AccountSignOut" Height="44" Margin="6" Style="{StaticResource AccountSignOutStyle}"
-                                            AutomationProperties.Name="{l:Loc Auth_SignOut}" Click="SignOut_Click">
-                                        <StackPanel Orientation="Horizontal" Margin="18,0,0,0">
-                                            <Path Data="M10,4 H5 A2,2 0 0 0 3,6 V18 A2,2 0 0 0 5,20 H10 M9,12 H21 M17,8 L21,12 17,16"
-                                                  Stroke="{StaticResource AccountRed}" StrokeThickness="1.7"
-                                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                                  Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{l:Loc Auth_SignOut}" Foreground="{StaticResource AccountRed}"
-                                                       FontSize="15" Margin="13,0,0,0" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
+        <ContentControl x:Name="MainPageHost" Grid.Column="1" Grid.Row="0" Margin="10"/>
+        <!-- 账号菜单由主页放入选项卡标题行。 -->
+        <StackPanel x:Name="AccountMenuPanel" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,2,0"
+                    VerticalAlignment="Center">
+            <Border Width="1" Height="32" Margin="0,0,12,0" Background="#E4E4E6"/>
+            <ToggleButton x:Name="AccountTrigger" Width="40" Height="40"
+                          Style="{StaticResource AccountTriggerStyle}"
+                          AutomationProperties.Name="{l:Loc Auth_AccountMenu}"
+                          ToolTip="{l:Loc Auth_AccountMenu}">
+                <Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource AccountRed}">
+                    <TextBlock x:Name="AccountInitial" Foreground="White" FontSize="12" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </ToggleButton>
+            <Popup x:Name="AccountMenu" AllowsTransparency="True" StaysOpen="False" Placement="Custom"
+                   Opened="AccountMenu_Opened">
+                <Grid x:Name="AccountMenuCard" Width="292" Margin="12,6,12,12"
+                      KeyboardNavigation.TabNavigation="Cycle" PreviewKeyDown="AccountMenu_PreviewKeyDown">
+                    <Border CornerRadius="14" Background="White" IsHitTestVisible="False">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#202027" BlurRadius="20" ShadowDepth="3" Opacity="0.19"/>
+                        </Border.Effect>
+                    </Border>
+                    <Border CornerRadius="14" Background="White" BorderBrush="#E5E5E7" BorderThickness="1">
+                        <StackPanel>
+                            <Grid Margin="15,14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Width="32" Height="32" CornerRadius="16" Background="{StaticResource AccountRed}"
+                                        VerticalAlignment="Center" Margin="0,0,14,0">
+                                    <TextBlock x:Name="MenuAccountInitial"
+                                               Foreground="White" FontWeight="SemiBold" FontSize="15"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock x:Name="CurrentAccount" Foreground="#222326" FontSize="16"
+                                               TextTrimming="CharacterEllipsis" FontWeight="SemiBold"/>
+                                    <TextBlock x:Name="CurrentRole" Foreground="#676B71" FontSize="13" Margin="0,3,0,0"/>
                                 </StackPanel>
-                            </Border>
-                        </Grid>
-                    </Popup>
-                </StackPanel>
-            </Border>
-
-            <!-- 选项卡页面容器（MainPage），通过 code-behind 注入 -->
-            <ContentControl x:Name="MainPageHost" Grid.Row="1" Margin="10"/>
-        </Grid>
+                            </Grid>
+                            <Border Height="1" Background="#EAEAEC"/>
+                            <Button x:Name="AccountSignOut" Height="44" Margin="6" Style="{StaticResource AccountSignOutStyle}"
+                                    AutomationProperties.Name="{l:Loc Auth_SignOut}" Click="SignOut_Click">
+                                <StackPanel Orientation="Horizontal" Margin="18,0,0,0">
+                                    <Path Data="M10,4 H5 A2,2 0 0 0 3,6 V18 A2,2 0 0 0 5,20 H10 M9,12 H21 M17,8 L21,12 17,16"
+                                          Stroke="{StaticResource AccountRed}" StrokeThickness="1.7"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          Width="18" Height="18" Stretch="Uniform" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{l:Loc Auth_SignOut}" Foreground="{StaticResource AccountRed}"
+                                               FontSize="15" Margin="13,0,0,0" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Popup>
+        </StackPanel>
 
         <!-- 底部状态栏 -->
         <Border Grid.Column="0" Grid.ColumnSpan="2" Grid.Row="1"
