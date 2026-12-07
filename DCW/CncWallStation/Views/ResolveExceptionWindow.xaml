@@ -43,7 +43,7 @@
                         <TextBlock Grid.Column="0" Text="解决人员" Foreground="#8C8C8C"
                                    FontSize="12" VerticalAlignment="Center"/>
                         <TextBox Grid.Column="1"
-                                 Text="{Binding Resolver, UpdateSourceTrigger=PropertyChanged}"
+                                 Text="{Binding Resolver, Mode=OneWay}" IsReadOnly="True"
                                  Style="{StaticResource BaseTextBoxStyle}"
                                  VerticalContentAlignment="Center" Height="28" Margin="0,0,8,0"/>
                         <TextBlock Grid.Column="2" Text="维修耗时" Foreground="#8C8C8C"

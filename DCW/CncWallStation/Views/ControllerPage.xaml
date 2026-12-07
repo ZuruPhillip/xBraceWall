@@ -1,4 +1,4 @@
-﻿<Page x:Class="CncWallStation.Views.ControllerPage"
+<Page x:Class="CncWallStation.Views.ControllerPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
@@ -281,7 +281,7 @@
                     </StackPanel>
                     <StackPanel>
                         <TextBlock Text="{l:Loc Controller_Operator}" Style="{StaticResource DetailLabelText}" Margin="0,0,0,2"/>
-                        <TextBox Text="{Binding OperatorName, UpdateSourceTrigger=PropertyChanged}"
+                        <TextBox Text="{Binding OperatorName, Mode=OneWay}" IsReadOnly="True"
                                  Foreground="#262626" FontSize="13"
                                  Style="{StaticResource BaseTextBoxStyle}"
                                  Width="130"/>

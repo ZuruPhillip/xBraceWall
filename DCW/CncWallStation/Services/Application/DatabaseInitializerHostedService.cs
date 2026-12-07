@@ -1,4 +1,5 @@
-﻿using CncWallStation.EntityFrameworkCore;
+using System.IO;
+using CncWallStation.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -198,6 +199,14 @@ namespace CncWallStation.Services.Application
             await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
 
             await db.Database.EnsureCreatedAsync(cancellationToken);
+
+            using var accountSchema = typeof(DatabaseInitializerHostedService).Assembly
+                .GetManifestResourceStream("WorkstationUsers.sql")
+                ?? throw new InvalidOperationException("Workstation account schema is missing.");
+            using var accountSchemaReader = new StreamReader(accountSchema);
+            var accountSql = await accountSchemaReader.ReadToEndAsync(cancellationToken);
+            foreach (var statement in accountSql.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                await db.Database.ExecuteSqlRawAsync(statement, cancellationToken);
 
             // ===== Wall 升级：为已存在的表补 SourceType 列（0=自动导入，1=手动创建）=====
             await TryEnsureCompatibilityColumnsAsync(cancellationToken);

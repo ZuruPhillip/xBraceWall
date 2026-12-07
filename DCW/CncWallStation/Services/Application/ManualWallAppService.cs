@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Localization;
 using CncWallStation.Models.Dtos;
@@ -28,6 +29,7 @@ namespace CncWallStation.Services.Application
         private readonly IProjectAppService _projectAppService;
         private readonly IPipelineService _pipelineService;
         private readonly BimWallEditorRegistry _editorRegistry;
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<ManualWallAppService> _logger;
 
         public ManualWallAppService(
@@ -36,8 +38,9 @@ namespace CncWallStation.Services.Application
             IProjectAppService projectAppService,
             IPipelineService pipelineService,
             BimWallEditorRegistry editorRegistry,
-            ILogger<ManualWallAppService> logger)
+            WorkstationAuthorization authorization, ILogger<ManualWallAppService> logger)
         {
+            _authorization = authorization;
             _dbFactory = dbFactory;
             _wallAppService = wallAppService;
             _projectAppService = projectAppService;
@@ -221,6 +224,7 @@ namespace CncWallStation.Services.Application
 
         public async Task<ManualWallSaveResult> SaveDraftAsync(ManualWallDraft draft)
         {
+            var operatorName = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             if (draft?.Config == null)
                 return new ManualWallSaveResult { Success = false, Message = L("Manual_Err_ConfigEmpty") };
 
@@ -247,7 +251,6 @@ namespace CncWallStation.Services.Application
             }
 
             var wallId = config.WallId.Trim();
-            var operatorName = Environment.UserName;
 
             // ── 项目：下拉选择；无项目时自动创建「手动创建」兜底 ──
             var projectName = string.IsNullOrWhiteSpace(config.ProjectName)
@@ -405,9 +408,10 @@ namespace CncWallStation.Services.Application
 
         public async Task<bool> DeleteAsync(long wallId)
         {
+            var actor = await _authorization.RequireAsync(Permission.EditWall);
             try
             {
-                await _wallAppService.SoftDeleteAsync(wallId, Environment.UserName);
+                await _wallAppService.SoftDeleteAsync(wallId, actor.Username);
                 _logger.LogInformation("手动墙体已软删除: EntityId={Id}", wallId);
                 return true;
             }
@@ -465,7 +469,7 @@ namespace CncWallStation.Services.Application
                 projectName,
                 string.Empty,
                 Environment.MachineName,
-                Environment.UserName,
+                string.Empty,
                 1);
 
             _logger.LogInformation("已创建手动创建项目: ProjectName={ProjectName}, ProjectId={ProjectId}",

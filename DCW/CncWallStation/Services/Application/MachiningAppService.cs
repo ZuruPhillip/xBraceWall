@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Localization;
 using CncWallStation.Models;
@@ -15,12 +16,14 @@ namespace CncWallStation.Services.Application
     public class MachiningAppService : IMachiningAppService
     {
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<MachiningAppService> _logger;
 
         public MachiningAppService(
             IDbContextFactory<AppDbContext> dbFactory,
-            ILogger<MachiningAppService> logger)
+            WorkstationAuthorization authorization, ILogger<MachiningAppService> logger)
         {
+            _authorization = authorization;
             _dbFactory = dbFactory;
             _logger = logger;
         }
@@ -91,6 +94,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task StartMachiningAsync(long wallId, string operatorName)
         {
+            operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
@@ -107,13 +111,14 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task PauseMachiningAsync(long wallId)
         {
+            var operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            wall.UpdateStatus((int)ProcessStatus.暂停, "system");
+            wall.UpdateStatus((int)ProcessStatus.暂停, operatorName);
             await db.SaveChangesAsync();
 
             _logger.LogInformation("暂停加工: WallId={WallId}", wall.WallId);
@@ -122,13 +127,14 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task ResumeMachiningAsync(long wallId)
         {
+            var operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            wall.UpdateStatus((int)ProcessStatus.加工中, "system");
+            wall.UpdateStatus((int)ProcessStatus.加工中, operatorName);
             await db.SaveChangesAsync();
 
             _logger.LogInformation("恢复加工: WallId={WallId}", wall.WallId);
@@ -137,13 +143,14 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task EmergencyStopAsync(long wallId)
         {
+            var operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            wall.UpdateStatus((int)ProcessStatus.暂停, "system");
+            wall.UpdateStatus((int)ProcessStatus.暂停, operatorName);
             await db.SaveChangesAsync();
 
             _logger.LogWarning("急停: WallId={WallId}", wall.WallId);
@@ -152,14 +159,15 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task ResetMachiningAsync(long wallId)
         {
+            var operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            wall.SetProductionTime(startTime: null, endTime: null, "system");
-            wall.UpdateStatus((int)ProcessStatus.待加工, "system");
+            wall.SetProductionTime(startTime: null, endTime: null, operatorName);
+            wall.UpdateStatus((int)ProcessStatus.待加工, operatorName);
             await db.SaveChangesAsync();
 
             _logger.LogInformation("复位加工: WallId={WallId}", wall.WallId);
@@ -168,6 +176,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task MarkExceptionAsync(long wallId, string operatorName)
         {
+            operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
@@ -183,6 +192,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task CompleteMachiningAsync(long wallId, string operatorName)
         {
+            operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
@@ -214,6 +224,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task RecoverFromExceptionAsync(long wallId, string operatorName)
         {
+            operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);

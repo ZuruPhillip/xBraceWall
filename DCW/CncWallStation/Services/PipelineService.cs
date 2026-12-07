@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models;
 using CncWallStation.Models.Entities;
@@ -45,13 +46,15 @@ namespace CncWallStation.Services
     {
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
         private readonly BimWallMapperFactory _mapperFactory;
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<PipelineService> _logger;
 
         public PipelineService(
             IDbContextFactory<AppDbContext> dbFactory,
             BimWallMapperFactory mapperFactory,
-            ILogger<PipelineService> logger)
+            WorkstationAuthorization authorization, ILogger<PipelineService> logger)
         {
+            _authorization = authorization;
             _dbFactory = dbFactory;
             _mapperFactory = mapperFactory;
             _logger = logger;
@@ -61,15 +64,17 @@ namespace CncWallStation.Services
 
         public async Task<PipelineResult> ExecutePipelineAsync(long wallId)
         {
+            var updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             // 每次管线执行使用独立 DbContext（足够长寿命覆盖整个管线，但不跨方法共享）
             await using var db = await _dbFactory.CreateDbContextAsync();
-            return await ExecutePipelineInternalAsync(db, wallId);
+            return await ExecutePipelineInternalAsync(db, wallId, updatedBy);
         }
 
         // ==================== 批量执行 ====================
 
         public async Task<int> BatchExecuteAsync(int projectId)
         {
+            var updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             // 先用一个独立 DbContext 查询待处理列表（短生命周期）
             List<long> wallIds;
             await using (var db = await _dbFactory.CreateDbContextAsync())
@@ -92,7 +97,7 @@ namespace CncWallStation.Services
                 {
                     // 每个墙体使用独立 DbContext，互不影响
                     await using var db = await _dbFactory.CreateDbContextAsync();
-                    var result = await ExecutePipelineInternalAsync(db, id);
+                    var result = await ExecutePipelineInternalAsync(db, id, updatedBy);
                     if (result.FinalStage == PipelineStage.Ready)
                         successCount++;
                 }
@@ -108,7 +113,7 @@ namespace CncWallStation.Services
 
         // ==================== 核心管线逻辑（共享 DbContext） ====================
 
-        private async Task<PipelineResult> ExecutePipelineInternalAsync(AppDbContext db, long wallId)
+        private async Task<PipelineResult> ExecutePipelineInternalAsync(AppDbContext db, long wallId, string updatedBy)
         {
             var groupId = Guid.NewGuid().ToString("N");
             var result = new PipelineResult { GroupId = groupId };
@@ -127,7 +132,6 @@ namespace CncWallStation.Services
             }
 
             _logger.LogInformation("开始执行管线: WallId={WallId}, GroupId={GroupId}", wallId, groupId);
-            var updatedBy = wall.UpdatedBy ?? Environment.UserName;
 
             // ========== 步骤 1：校验 BimJSON ==========
             wall.UpdatePipelineStage(PipelineStage.ValidatingBim);

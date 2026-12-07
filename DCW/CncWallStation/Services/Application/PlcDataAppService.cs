@@ -1,3 +1,5 @@
+using CncWallStation.Services.OpcUa;
+using CncWallStation.Security;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
@@ -17,12 +19,16 @@ namespace CncWallStation.Services.Application
     public class PlcDataAppService : IPlcDataAppService
     {
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly WorkstationAuthorization _authorization;
+        private readonly IOpcUaService _opcUaService;
         private readonly ILogger<PlcDataAppService> _logger;
 
         public PlcDataAppService(
             IDbContextFactory<AppDbContext> dbFactory,
-            ILogger<PlcDataAppService> logger)
+            WorkstationAuthorization authorization, IOpcUaService opcUaService, ILogger<PlcDataAppService> logger)
         {
+            _authorization = authorization;
+            _opcUaService = opcUaService;
             _dbFactory = dbFactory;
             _logger = logger;
         }
@@ -161,9 +167,56 @@ namespace CncWallStation.Services.Application
                 .ToListAsync();
         }
 
+        public async Task<int> SendAsync(long wallId, IReadOnlyList<PlcInstructionDto> instructions)
+        {
+            var actor = await _authorization.RequireAsync(Permission.PlcSend);
+            if (instructions.Count == 0) throw new InvalidOperationException("没有可下发的 PLC 指令。");
+
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            if (!await db.Walls.AnyAsync(wall => wall.Id == wallId && !wall.IsDeleted))
+                throw new InvalidOperationException("待下发的墙体不存在或已删除。");
+
+            const string prefix = "ns=2;s=unit/MCCUnit_35.InDATA_CNC_P.Line_Def";
+            var nodeValues = new Dictionary<string, object>();
+            for (var index = 0; index < instructions.Count; index++)
+            {
+                var instruction = instructions[index];
+                var row = $"{prefix}[{index}]";
+                nodeValues.Add($"{row}.T", instruction.T);
+                nodeValues.Add($"{row}.F", instruction.F);
+                nodeValues.Add($"{row}.D", instruction.D);
+                nodeValues.Add($"{row}.X0", instruction.X0);
+                nodeValues.Add($"{row}.Y0", instruction.Y0);
+                nodeValues.Add($"{row}.Z0", instruction.Z0);
+                nodeValues.Add($"{row}.X1", instruction.X1);
+                nodeValues.Add($"{row}.Y1", instruction.Y1);
+                nodeValues.Add($"{row}.Z1", instruction.Z1);
+            }
+
+            await _opcUaService.WriteNodesAsync(nodeValues, _authorization.SessionCancellation);
+
+            var groupId = Guid.NewGuid().ToString();
+            _logger.LogInformation(
+                "PLC 写入已确认: WallId={WallId}, NodeCount={NodeCount}, GroupId={GroupId}, UserId={UserId}, Username={Username}",
+                wallId, nodeValues.Count, groupId, actor.Id, actor.Username);
+
+            db.OpcWriteRecords.AddRange(nodeValues.Select(node =>
+                new OpcWriteRecordEntity(wallId, groupId, node.Key, node.Value.ToString() ?? string.Empty)));
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException("PLC 已确认写入，但下发记录保存失败。请核对设备后再操作。", ex);
+            }
+            return nodeValues.Count;
+        }
+
         /// <inheritdoc/>
         public async Task SaveDraftAsync(long wallId, List<PlcInstructionEntity> instructions, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.PlcDraft)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var now = DateTime.Now;

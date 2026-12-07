@@ -147,7 +147,7 @@
                                            VerticalAlignment="Center" Width="20" />
                                 <TextBox Text="{Binding WallActualLength, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}"
                                          Width="80" Height="24" VerticalContentAlignment="Center" Margin="6,0,0,0"
-                                         IsEnabled="{Binding IsAudited, Converter={StaticResource BoolInverseConverter}}" />
+                                         IsEnabled="{Binding CanEditPlc}" />
                                 <TextBlock Text="mm" Foreground="Gray" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="11" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
@@ -155,7 +155,7 @@
                                            VerticalAlignment="Center" Width="20" />
                                 <TextBox Text="{Binding WallActualWidth, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}"
                                          Width="80" Height="24" VerticalContentAlignment="Center" Margin="6,0,0,0"
-                                         IsEnabled="{Binding IsAudited, Converter={StaticResource BoolInverseConverter}}" />
+                                         IsEnabled="{Binding CanEditPlc}" />
                                 <TextBlock Text="mm" Foreground="Gray" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="11" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal">
@@ -163,7 +163,7 @@
                                            VerticalAlignment="Center" Width="20" />
                                 <TextBox Text="{Binding WallActualHeight, StringFormat={}{0:F1}, UpdateSourceTrigger=PropertyChanged}"
                                          Width="80" Height="24" VerticalContentAlignment="Center" Margin="6,0,0,0"
-                                         IsEnabled="{Binding IsAudited, Converter={StaticResource BoolInverseConverter}}" />
+                                         IsEnabled="{Binding CanEditPlc}" />
                                 <TextBlock Text="mm" Foreground="Gray" VerticalAlignment="Center" Margin="4,0,0,0" FontSize="11" />
                             </StackPanel>
                         </StackPanel>
@@ -258,7 +258,7 @@
                     <DataGrid ItemsSource="{Binding CurrentInstructions}"
                               SelectedItem="{Binding SelectedInstruction}"
                               AutoGenerateColumns="False"
-                              IsReadOnly="{Binding IsAudited}"
+                              IsReadOnly="{Binding CanEditPlc, Converter={StaticResource BoolInverseConverter}}"
                               CanUserAddRows="False"
                               RowHeaderWidth="0"
                               GridLinesVisibility="Horizontal"

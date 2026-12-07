@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.Localization;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
@@ -230,15 +231,15 @@ namespace CncWallStation.ViewModels
             ILogger<DataCheckViewModel> logger,
             IDataCheckService dataCheckService,
             IWallAppService wallAppService,
-            ExportService exportService)
+            ExportService exportService, WorkstationSession session)
         {
             _logger = logger;
             _dataCheckService = dataCheckService;
             _wallAppService = wallAppService;
             _exportService = exportService;
 
-            // 获取当前 Windows 用户作为操作员
-            CurrentOperator = Environment.UserName;
+            // 显示当前工位账号。
+            CurrentOperator = session.Current?.Username ?? string.Empty;
 
             // 初始化批量预检版本选项（基于当前语言）
             InitBatchFilterVersionOptions();

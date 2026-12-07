@@ -1,13 +1,11 @@
+using CncWallStation.Security;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Localization;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
 using CncWallStation.Models.Enums;
 using CncWallStation.Services.Application;
-using CncWallStation.Services.OpcUa;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System.Collections.ObjectModel;
 using System.Text.Json;
@@ -18,26 +16,23 @@ namespace CncWallStation.ViewModels
     {
         private readonly IPlcDataAppService _plcDataAppService;
         private readonly IWallAppService _wallAppService;
-        private readonly IOpcUaService _opcUaService;
-        private readonly IDbContextFactory<AppDbContext> _dbContextFactory;
+        private readonly WorkstationSession _session;
         private readonly ILogger<PlcDataViewModel> _logger;
 
-        private const string OPC_NODE_ID_PREFIX = "ns=2;s=unit/MCCUnit_35.InDATA_CNC_P.Line_Def";
-
-        /// <summary>指令行头字母：T, F, D, X0, Y0, Z0, X1, Y1, Z1</summary>
-        private static readonly string[] LineHeaders = { "T", "F", "D", "X0", "Y0", "Z0", "X1", "Y1", "Z1" };
+        private bool CanAuditWall() => _session.Allows(Permission.AuditWall);
+        private bool CanSendPlc() => _session.Allows(Permission.PlcSend);
+        private bool CanSavePlcDraft() => CanEditPlc;
+        public bool CanEditPlc => !IsAudited && _session.Allows(Permission.PlcDraft);
 
         public PlcDataViewModel(
             IPlcDataAppService plcDataAppService,
             IWallAppService wallAppService,
-            IOpcUaService opcUaService,
-            IDbContextFactory<AppDbContext> dbContextFactory,
+            WorkstationSession session,
             ILogger<PlcDataViewModel> logger)
         {
             _plcDataAppService = plcDataAppService;
             _wallAppService = wallAppService;
-            _opcUaService = opcUaService;
-            _dbContextFactory = dbContextFactory;
+            _session = session;
             _logger = logger;
         }
 
@@ -57,6 +52,9 @@ namespace CncWallStation.ViewModels
 
         /// <summary>是否已审核（驱动 DataGrid 只读 + 按钮状态）</summary>
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CanEditPlc))]
+        [NotifyCanExecuteChangedFor(nameof(RegenerateCommand))]
+        [NotifyCanExecuteChangedFor(nameof(SaveDraftCommand))]
         private bool _isAudited;
 
         // ==================== 墙体毛坯尺寸 ====================
@@ -261,14 +259,14 @@ namespace CncWallStation.ViewModels
         }
 
         /// <summary>审核</summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanAuditWall))]
         private async Task AuditAsync()
         {
             if (WallInfo == null) return;
 
             try
             {
-                var updatedBy = Environment.UserName;
+                var updatedBy = _session.Current?.Username ?? string.Empty;
                 await _wallAppService.SetAuditStatusAsync(WallInfo.Id, (int)AuditStatus.已审核, updatedBy);
 
                 WallInfo.AuditStatus = (int)AuditStatus.已审核;
@@ -284,14 +282,14 @@ namespace CncWallStation.ViewModels
         }
 
         /// <summary>反审核</summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanAuditWall))]
         private async Task UnauditAsync()
         {
             if (WallInfo == null) return;
 
             try
             {
-                var updatedBy = Environment.UserName;
+                var updatedBy = _session.Current?.Username ?? string.Empty;
                 await _wallAppService.SetAuditStatusAsync(WallInfo.Id, (int)AuditStatus.未审核, updatedBy);
 
                 WallInfo.AuditStatus = (int)AuditStatus.未审核;
@@ -307,7 +305,7 @@ namespace CncWallStation.ViewModels
         }
 
         /// <summary>下发指令：将所有指令按 OPC UA NodeId 格式批量写入 PLC</summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanSendPlc))]
         private async Task SendAsync()
         {
             _logger.LogInformation("下发PLC指令: WallId={WallId}", WallInfo?.WallId);
@@ -321,18 +319,6 @@ namespace CncWallStation.ViewModels
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Warning);
                 return;
-            }
-
-            if (!_opcUaService.IsConnected)
-            {
-                _logger.LogWarning("下发指令失败：OPC UA 未连接");
-                var result = System.Windows.MessageBox.Show(
-                    "OPC UA 尚未连接到 PLC 设备，是否继续尝试发送？\n（发送将在连接恢复后可能不会自动重试）",
-                    "OPC 未连接",
-                    System.Windows.MessageBoxButton.YesNo,
-                    System.Windows.MessageBoxImage.Warning);
-                if (result != System.Windows.MessageBoxResult.Yes)
-                    return;
             }
 
             try
@@ -359,58 +345,10 @@ namespace CncWallStation.ViewModels
                     return;
                 }
 
-                // 2. 为每条指令生成 9 个 NodeId -> value 键值对
-                var nodeValues = new Dictionary<string, object>();
-
-                for (int i = 0; i < allInstructions.Count; i++)
-                {
-                    var inst = allInstructions[i];
-                    var values = new Dictionary<string, object>
-                    {
-                        ["T"] = inst.T,
-                        ["F"] = inst.F,
-                        ["D"] = inst.D,
-                        ["X0"] = inst.X0,
-                        ["Y0"] = inst.Y0,
-                        ["Z0"] = inst.Z0,
-                        ["X1"] = inst.X1,
-                        ["Y1"] = inst.Y1,
-                        ["Z1"] = inst.Z1
-                    };
-
-                    foreach (var kv in values)
-                    {
-                        var nodeId = $"{OPC_NODE_ID_PREFIX}[{i}].{kv.Key}";
-                        nodeValues[nodeId] = kv.Value;
-                    }
-                }
-
-                _logger.LogInformation(
-                    "准备批量写入 OPC 节点: 指令数={InstructionCount}, 总节点数={NodeCount}",
-                    allInstructions.Count, nodeValues.Count);
-
-                // 3. 一次性批量写入到 PLC
-                await _opcUaService.WriteNodesAsync(nodeValues);
-
-                // 4. 持久化写入记录到 Opc 表（同一批次共享 GroupId）
-                var groupId = Guid.NewGuid().ToString();
-                await using var db = await _dbContextFactory.CreateDbContextAsync();
-                foreach (var kv in nodeValues)
-                {
-                    db.OpcWriteRecords.Add(new OpcWriteRecordEntity(
-                        WallInfo.Id,
-                        groupId,
-                        kv.Key,
-                        kv.Value?.ToString() ?? string.Empty));
-                }
-                await db.SaveChangesAsync();
-
-                _logger.LogInformation(
-                    "PLC 指令下发成功: WallId={WallId}, 总节点数={NodeCount}, GroupId={GroupId}",
-                    WallInfo.WallId, nodeValues.Count, groupId);
+                var nodeCount = await _plcDataAppService.SendAsync(WallInfo.Id, allInstructions);
 
                 System.Windows.MessageBox.Show(
-                    $"指令下发成功！\n\n共发送 {allInstructions.Count} 条指令，{nodeValues.Count} 个节点。",
+                    $"指令下发成功！\n\n共发送 {allInstructions.Count} 条指令，{nodeCount} 个节点。",
                     "下发成功",
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Information);
@@ -427,7 +365,7 @@ namespace CncWallStation.ViewModels
         }
 
         /// <summary>重新生成 PLC 数据</summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanSavePlcDraft))]
         private async Task RegenerateAsync()
         {
             if (WallInfo == null) return;
@@ -463,14 +401,14 @@ namespace CncWallStation.ViewModels
         }
 
         /// <summary>保存草稿（正反两面一起保存）</summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanSavePlcDraft))]
         private async Task SaveDraftAsync()
         {
             if (WallInfo == null) return;
 
             try
             {
-                var updatedBy = Environment.UserName;
+                var updatedBy = _session.Current?.Username ?? string.Empty;
                 var entities = new List<PlcInstructionEntity>();
 
                 // 正面指令（Side=0）在前

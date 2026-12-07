@@ -1,10 +1,10 @@
-﻿using CncWallStation.ViewModels;
+using CncWallStation.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
 
 namespace CncWallStation.Views
 {
-    public partial class ControllerPage : Page
+    public partial class ControllerPage : Page, IDisposable
     {
         private readonly ControllerPageViewModel _viewModel;
         private bool _initialized;
@@ -36,6 +36,12 @@ namespace CncWallStation.Views
             {
                 await _viewModel.ReloadRealtimeNodesAsync();
             }
+        }
+        public void Dispose()
+        {
+            Loaded -= OnPageLoaded;
+            IsVisibleChanged -= OnPageVisibleChanged;
+            _viewModel.Dispose();
         }
     }
 }

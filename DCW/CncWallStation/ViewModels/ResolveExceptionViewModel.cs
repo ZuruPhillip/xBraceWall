@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.Services.Application;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -33,10 +34,11 @@ namespace CncWallStation.ViewModels
 
         public ResolveExceptionViewModel(
             ILogger<ResolveExceptionViewModel> logger,
-            IExceptionReportAppService exceptionReportService)
+            IExceptionReportAppService exceptionReportService, WorkstationSession session)
         {
             _logger = logger;
             _exceptionReportService = exceptionReportService;
+            Resolver = session.Current?.Username ?? string.Empty;
         }
 
         /// <summary>初始化，接收选中的异常项</summary>

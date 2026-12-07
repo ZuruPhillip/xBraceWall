@@ -1,4 +1,7 @@
-﻿using AutoMapper;
+using CncWallStation.Security;
+using CncWallStation.Views;
+using Microsoft.AspNetCore.Identity;
+using AutoMapper;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Extensions;
 using CncWallStation.Localization;
@@ -114,8 +117,14 @@ namespace CncWallStation
                     // 导致各 ViewModel 拿到不同实例，StatusChanged 事件无法同步到状态栏。
                     services.AddSingleton<IOpcUaService, OpcUaService>();
 
-                    // MainPageViewModel 单例，确保 MainViewModel 和 MainPage 共享实例
-                    services.AddSingleton<MainPageViewModel>();
+                    // 主窗口和所有页签共享同一登录会话。
+                    services.AddScoped<MainPageViewModel>();
+                    services.AddScoped<MainViewModel>();
+                    services.AddScoped<WorkstationSession>();
+                    services.AddScoped<WorkstationAuthorization>();
+                    services.AddSingleton(TimeProvider.System);
+                    services.AddSingleton<IPasswordHasher<AppUser>, PasswordHasher<AppUser>>();
+                    services.AddSingleton<WorkstationAccounts>();
 
                     // 异常报告 PDF 导出服务
                     services.AddTransient<ExceptionReportExportService>();
@@ -139,10 +148,44 @@ namespace CncWallStation
                 // 启动 Host（会执行 DatabaseInitializerHostedService.StartAsync）
                 await HostApp.StartAsync();
 
-                var mainWindow = HostApp.Services.GetRequiredService<MainWindow>();
-                mainWindow.Show();
-
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
                 base.OnStartup(e);
+
+                var accounts = HostApp.Services.GetRequiredService<WorkstationAccounts>();
+                await accounts.VerifySchemaAsync();
+                if (e.Args.SequenceEqual(new[] { "--bootstrap-admin" }))
+                {
+                    var bootstrap = HostApp.Services.GetRequiredService<LoginWindow>();
+                    bootstrap.EnableBootstrap();
+                    Shutdown(bootstrap.ShowDialog() == true ? 0 : 1);
+                    return;
+                }
+
+                while (true)
+                {
+                    var login = HostApp.Services.GetRequiredService<LoginWindow>();
+                    MainWindow = login;
+                    if (login.ShowDialog() != true || login.Identity is not { } identity)
+                        break;
+
+                    await using var scope = HostApp.Services.CreateAsyncScope();
+                    var session = scope.ServiceProvider.GetRequiredService<WorkstationSession>();
+                    session.Start(identity);
+                    var mainWindow = scope.ServiceProvider.GetRequiredService<MainWindow>();
+                    MainWindow = mainWindow;
+                    try
+                    {
+                        mainWindow.ShowDialog();
+                    }
+                    finally
+                    {
+                        session.End();
+                    }
+
+                    if (!mainWindow.ReturnToLogin) break;
+                }
+
+                Shutdown();
             }
             catch (Exception ex)
             {

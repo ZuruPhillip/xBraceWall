@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.Models.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,7 @@ namespace CncWallStation.EntityFrameworkCore
         {
         }
 
+        public DbSet<AppUser> WorkstationUsers => Set<AppUser>();
         public DbSet<ProjectEntity> Projects => Set<ProjectEntity>();
         public DbSet<WallEntity> Walls => Set<WallEntity>();
         public DbSet<ValidationErrorEntity> ValidationErrors => Set<ValidationErrorEntity>();
@@ -26,6 +28,8 @@ namespace CncWallStation.EntityFrameworkCore
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<AppUser>().Property(user => user.NormalizedUsername)
+                .UseCollation("utf8mb4_bin");
 
             // ==================== PlcInstruction 表配置 ====================
             modelBuilder.Entity<PlcInstructionEntity>(entity =>

@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using AutoMapper;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models.Dtos;
@@ -15,13 +16,15 @@ namespace CncWallStation.Services.Application
     {
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
         private readonly IMapper _mapper;
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<WallAppService> _logger;
 
         public WallAppService(
             IDbContextFactory<AppDbContext> dbFactory,
             IMapper mapper,
-            ILogger<WallAppService> logger)
+            WorkstationAuthorization authorization, ILogger<WallAppService> logger)
         {
+            _authorization = authorization;
             _dbFactory = dbFactory;
             _mapper = mapper;
             _logger = logger;
@@ -262,6 +265,7 @@ namespace CncWallStation.Services.Application
 
         public async Task InsertManyAsync(List<WallEntity> walls)
         {
+            await _authorization.RequireAsync(Permission.EditWall);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             await db.Walls.AddRangeAsync(walls);
@@ -274,6 +278,7 @@ namespace CncWallStation.Services.Application
 
         public async Task UpdatePipelineStageAsync(long wallId, PipelineStage stage)
         {
+            await _authorization.RequireAsync(Permission.EditWall);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
@@ -287,6 +292,7 @@ namespace CncWallStation.Services.Application
 
         public async Task UpdatePrioritiesAsync(List<long> wallIds, int priority, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var walls = await db.Walls
@@ -304,6 +310,7 @@ namespace CncWallStation.Services.Application
 
         public async Task UpdateStatusesAsync(List<long> wallIds, int status, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var walls = await db.Walls
@@ -321,6 +328,7 @@ namespace CncWallStation.Services.Application
 
         public async Task UpdateJsonDataAsync(long wallId, string? bimJsonData, string? momJsonData, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
@@ -334,6 +342,7 @@ namespace CncWallStation.Services.Application
 
         public async Task UpdateWallNameAsync(long wallId, string wallName, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
@@ -347,6 +356,7 @@ namespace CncWallStation.Services.Application
 
         public async Task SyncBimDataAsync(long wallId, string bimJsonData, string schemaVersion, string wallName, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
@@ -360,6 +370,7 @@ namespace CncWallStation.Services.Application
 
         public async Task SetAuditStatusAsync(long wallId, int auditStatus, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.AuditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
@@ -373,6 +384,7 @@ namespace CncWallStation.Services.Application
 
         public async Task SetAuditStatusBatchAsync(List<long> wallIds, int auditStatus, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.AuditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var walls = await db.Walls
@@ -392,6 +404,7 @@ namespace CncWallStation.Services.Application
 
         public async Task SoftDeleteAsync(long wallId, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == wallId)
@@ -405,6 +418,7 @@ namespace CncWallStation.Services.Application
 
         public async Task SoftDeleteManyAsync(List<long> wallIds, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var walls = await db.Walls
@@ -422,6 +436,7 @@ namespace CncWallStation.Services.Application
 
         public async Task RestoreAsync(long wallId, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls.IgnoreQueryFilters().FirstOrDefaultAsync(w => w.Id == wallId)
@@ -435,6 +450,7 @@ namespace CncWallStation.Services.Application
 
         public async Task RestoreManyAsync(List<long> wallIds, string updatedBy)
         {
+            updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var walls = await db.Walls
@@ -455,6 +471,7 @@ namespace CncWallStation.Services.Application
 
         public async Task DeleteAsync(long wallId)
         {
+            await _authorization.RequireAsync(Permission.DeleteWallPermanently);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var affected = await db.Walls
@@ -467,6 +484,7 @@ namespace CncWallStation.Services.Application
 
         public async Task DeleteManyAsync(List<long> wallIds)
         {
+            await _authorization.RequireAsync(Permission.DeleteWallPermanently);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var affected = await db.Walls

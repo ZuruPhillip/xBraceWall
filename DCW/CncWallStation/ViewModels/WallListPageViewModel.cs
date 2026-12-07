@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
@@ -141,13 +142,27 @@ namespace CncWallStation.ViewModels
         public List<int> PageSizeOptions { get; } = new() { 10, 20, 50, 100 };
 
         // ==================== 构造函数 ====================
+        private readonly WorkstationSession _session;
+        public bool CanEditWalls => _session.Allows(Permission.EditWall);
+        public bool CanPreviewWalls => _session.Allows(Permission.Preview);
+        private readonly WorkstationAuthorization _authorization;
+        private bool CanEditWall() => CanEditWalls;
+        private bool CanEditWallItem(WallListItem? item) => CanEditWalls && item != null;
+        private bool CanPreviewWallItem(WallListItem? item) => CanPreviewWalls && item != null;
+        private bool CanModifyPriority(ProcessPriority _) => CanEditWalls;
+        private bool CanModifyStatus(ProcessStatus _) => CanEditWalls;
+        private bool CanAuditWall() => _session.Allows(Permission.AuditWall);
+        private bool CanExport() => _session.Allows(Permission.ExportReports);
         public WallListPageViewModel(
             ILogger<WallListPageViewModel> logger,
             IWallAppService wallAppService,
             IProjectAppService projectAppService,
             IPipelineService pipelineService,
-            MainPageViewModel mainPageViewModel)
+            MainPageViewModel mainPageViewModel, WorkstationSession session,
+            WorkstationAuthorization authorization)
         {
+            _session = session;
+            _authorization = authorization;
             _logger = logger;
             _wallAppService = wallAppService;
             _projectAppService = projectAppService;
@@ -190,7 +205,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：批量导入 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWall))]
         private async Task ImportAsync()
         {
             var dialog = new OpenFolderDialog
@@ -274,7 +289,7 @@ namespace CncWallStation.ViewModels
                 int failCount = 0;
                 int skipLgsWallCount = 0;
                 var hostName = Environment.MachineName;
-                var importedBy = Environment.UserName;
+                var importedBy = _session.Current?.Username ?? string.Empty;
 
                 // 预先批量查询已审核和已存在的 WallId
                 var allWallIds = fileEntries.Select(f => f.WallId).ToList();
@@ -401,7 +416,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：单墙导入 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWall))]
         private async Task ImportSingleWallAsync()
         {
             var dialog = new OpenFileDialog
@@ -426,7 +441,7 @@ namespace CncWallStation.ViewModels
                 var jsonContent = await File.ReadAllTextAsync(filePath);
                 var schemaVer = BimDataVersionResolver.ResolveVersion(jsonContent);
                 var wallName = ExtractWallName(jsonContent);
-                var importedBy = Environment.UserName;
+                var importedBy = _session.Current?.Username ?? string.Empty;
                 var hostName = Environment.MachineName;
 
                 // 判断是否为 LGS Wall（含有 tracks 或 nogs 字段）
@@ -494,7 +509,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：执行管线（完整流程：校验Bim→转换→校验Mom） ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWall))]
         private async Task ExecutePipelineAsync()
         {
             if (!SelectedItems.Any())
@@ -578,7 +593,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：批量 Bim→Mom 转换 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWall))]
         private async Task BatchConvertBimToMomAsync()
         {
             if (!SelectedItems.Any())
@@ -655,7 +670,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：审核 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanAuditWall))]
         private async Task AuditSelectedAsync()
         {
             if (!SelectedItems.Any())
@@ -671,7 +686,7 @@ namespace CncWallStation.ViewModels
             if (result != MessageBoxResult.Yes)
                 return;
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             var wallIds = SelectedItems.Select(i => i.Id).ToList();
 
             await _wallAppService.SetAuditStatusBatchAsync(wallIds, (int)AuditStatus.已审核, updatedBy);
@@ -688,7 +703,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：反审核 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanAuditWall))]
         private async Task UnauditSelectedAsync()
         {
             if (!SelectedItems.Any())
@@ -704,7 +719,7 @@ namespace CncWallStation.ViewModels
             if (result != MessageBoxResult.Yes)
                 return;
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             var wallIds = SelectedItems.Select(i => i.Id).ToList();
 
             await _wallAppService.SetAuditStatusBatchAsync(wallIds, (int)AuditStatus.未审核, updatedBy);
@@ -721,7 +736,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：提高优先级（Priority+1） ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWall))]
         private async Task IncreasePriorityAsync()
         {
             if (!SelectedItems.Any())
@@ -730,7 +745,7 @@ namespace CncWallStation.ViewModels
                 return;
             }
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             foreach (var item in SelectedItems)
             {
                 var newPriority = item.Priority + 1;
@@ -745,7 +760,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：降低优先级（Priority-1） ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWall))]
         private async Task DecreasePriorityAsync()
         {
             if (!SelectedItems.Any())
@@ -754,7 +769,7 @@ namespace CncWallStation.ViewModels
                 return;
             }
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             foreach (var item in SelectedItems)
             {
                 var newPriority = Math.Max(0, item.Priority - 1);
@@ -769,7 +784,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：批量设置优先级 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanModifyPriority))]
         private async Task ModifyPriorityAsync(ProcessPriority priority)
         {
             if (!SelectedItems.Any())
@@ -778,7 +793,7 @@ namespace CncWallStation.ViewModels
                 return;
             }
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             var wallIds = SelectedItems.Select(i => i.Id).ToList();
 
             await _wallAppService.UpdatePrioritiesAsync(wallIds, (int)priority, updatedBy);
@@ -795,7 +810,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：修改生产状态 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanModifyStatus))]
         private async Task ModifyStatusAsync(ProcessStatus status)
         {
             if (!SelectedItems.Any())
@@ -804,7 +819,7 @@ namespace CncWallStation.ViewModels
                 return;
             }
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             var wallIds = SelectedItems.Select(i => i.Id).ToList();
 
             await _wallAppService.UpdateStatusesAsync(wallIds, (int)status, updatedBy);
@@ -821,7 +836,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：修改墙体名称 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWallItem))]
         private async Task RenameWallAsync(WallListItem? item)
         {
             if (item == null) return;
@@ -834,7 +849,7 @@ namespace CncWallStation.ViewModels
             if (newName == null) // 用户取消
                 return;
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             await _wallAppService.UpdateWallNameAsync(item.Id, newName, updatedBy);
 
             _logger.LogInformation("修改墙体名称: WallId={WallId}, NewName={WallName}", item.WallId, newName);
@@ -844,7 +859,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：软删除 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWall))]
         private async Task DeleteSelectedAsync()
         {
             if (!SelectedItems.Any())
@@ -862,7 +877,7 @@ namespace CncWallStation.ViewModels
             if (result != MessageBoxResult.Yes)
                 return;
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             var toRemove = SelectedItems.ToList();
             var wallIds = toRemove.Select(i => i.Id).ToList();
 
@@ -880,7 +895,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：恢复已删除 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWall))]
         private async Task RestoreSelectedAsync()
         {
             if (!SelectedItems.Any())
@@ -889,7 +904,7 @@ namespace CncWallStation.ViewModels
                 return;
             }
 
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
             var wallIds = SelectedItems.Select(i => i.Id).ToList();
 
             await _wallAppService.RestoreManyAsync(wallIds, updatedBy);
@@ -906,9 +921,10 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：导出 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanExport))]
         private async Task ExportAsync()
         {
+            await _authorization.RequireAsync(Permission.ExportReports);
             var dialog = new SaveFileDialog
             {
                 Title = "导出墙体清单",
@@ -942,7 +958,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：查看BIM模型渲染 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanPreviewWallItem))]
         private void ViewDetail(WallListItem? item)
         {
             if (item == null) return;
@@ -959,7 +975,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：查看MOM模型渲染 ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanPreviewWallItem))]
         private void ViewMomRender(WallListItem? item)
         {
             if (item == null) return;
@@ -976,7 +992,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== 命令：编辑 JSON 数据（跳转到 JSON 编辑器） ====================
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanEditWallItem))]
         private void EditJsonData(WallListItem? item)
         {
             if (item == null) return;

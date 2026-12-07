@@ -13,8 +13,10 @@ namespace CncWallStation.Views
     /// - 管理 WebView2 生命周期并把聚合结果注入 ECharts
     /// - 图表不可用时降级，不影响表格与导出
     /// </summary>
-    public partial class ReportPage : Page
+    public partial class ReportPage : Page, IDisposable
     {
+        private bool _disposed;
+
         private readonly ReportPageViewModel _viewModel;
 
         public ReportPage(ReportPageViewModel viewModel)
@@ -117,6 +119,13 @@ namespace CncWallStation.Views
         {
             var value = LocalizationService.Instance[key];
             return value.StartsWith('#') ? key : value;
+        }
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            LocalizationService.Instance.CultureChanged -= OnCultureChanged;
+            ChartWebView.Dispose();
         }
     }
 }

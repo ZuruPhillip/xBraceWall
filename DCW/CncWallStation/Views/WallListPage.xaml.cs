@@ -1,4 +1,4 @@
-﻿using CncWallStation.Localization;
+using CncWallStation.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Enums;
 using CncWallStation.ViewModels;
@@ -132,6 +132,7 @@ namespace CncWallStation.Views
         /// <summary>右键菜单 → 修改墙体名称</summary>
         private void ContextMenu_RenameWall(object sender, RoutedEventArgs e)
         {
+            if (!_viewModel.CanEditWalls) return;
             if (sender is not MenuItem { Parent: ContextMenu cm } || cm.PlacementTarget is not DataGrid dg)
                 return;
 
@@ -144,6 +145,7 @@ namespace CncWallStation.Views
         /// <summary>右键菜单 → 查看详情</summary>
         private void ContextMenu_ViewDetail(object sender, RoutedEventArgs e)
         {
+            if (!_viewModel.CanPreviewWalls) return;
             if (sender is not MenuItem { Parent: ContextMenu cm } || cm.PlacementTarget is not DataGrid dg)
                 return;
 
@@ -156,6 +158,7 @@ namespace CncWallStation.Views
         /// <summary>右键菜单 → 查看MOM模型渲染</summary>
         private void ContextMenu_ViewMomRender(object sender, RoutedEventArgs e)
         {
+            if (!_viewModel.CanPreviewWalls) return;
             if (sender is not MenuItem { Parent: ContextMenu cm } || cm.PlacementTarget is not DataGrid dg)
                 return;
 
@@ -168,6 +171,7 @@ namespace CncWallStation.Views
         /// <summary>右键菜单 → 编辑 JSON</summary>
         private void ContextMenu_EditJson(object sender, RoutedEventArgs e)
         {
+            if (!_viewModel.CanEditWalls) return;
             if (sender is not MenuItem { Parent: ContextMenu cm } || cm.PlacementTarget is not DataGrid dg)
                 return;
 

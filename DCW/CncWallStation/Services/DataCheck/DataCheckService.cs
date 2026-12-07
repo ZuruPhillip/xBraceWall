@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
@@ -18,14 +19,16 @@ namespace CncWallStation.Services.DataCheck
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
         private readonly DataCheckValidatorFactory _validatorFactory;
         private readonly BimWallMapperFactory _mapperFactory;
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<DataCheckService> _logger;
 
         public DataCheckService(
             IDbContextFactory<AppDbContext> dbFactory,
             DataCheckValidatorFactory validatorFactory,
             BimWallMapperFactory mapperFactory,
-            ILogger<DataCheckService> logger)
+            WorkstationAuthorization authorization, ILogger<DataCheckService> logger)
         {
+            _authorization = authorization;
             _dbFactory = dbFactory;
             _validatorFactory = validatorFactory;
             _mapperFactory = mapperFactory;
@@ -36,6 +39,7 @@ namespace CncWallStation.Services.DataCheck
 
         public async Task<DataCheckResultDto> CheckSingleWallAsync(long wallId, string @operator)
         {
+            @operator = (await _authorization.RequireAsync(Permission.Precheck)).Username;
             var sw = Stopwatch.StartNew();
             var groupId = Guid.NewGuid().ToString("N");
 
@@ -262,6 +266,7 @@ namespace CncWallStation.Services.DataCheck
             string @operator,
             IProgress<(int Done, int Total, int Errors)>? progress = null)
         {
+            @operator = (await _authorization.RequireAsync(Permission.Precheck)).Username;
             var summary = new BatchCheckSummaryDto
             {
                 Filter = filter,

@@ -1,10 +1,9 @@
+using CncWallStation.Services.Application;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CncWallStation.Localization;
 using CncWallStation.Services.OpcUa;
 using Microsoft.Extensions.Logging;
-using System.IO;
-using System.Text.Json;
 using System.Windows;
 
 namespace CncWallStation.ViewModels;
@@ -17,6 +16,7 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
 {
     private readonly IOpcUaService _opcUaService = null!;
     private readonly ILogger<SettingPageViewModel> _logger = null!;
+    private readonly OpcSettingsAppService _settings = null!;
     private bool _disposed;
 
     [ObservableProperty]
@@ -47,9 +47,11 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
 
     public SettingPageViewModel(
         IOpcUaService opcUaService,
+        OpcSettingsAppService settings,
         ILogger<SettingPageViewModel> logger) : this()
     {
         _opcUaService = opcUaService;
+        _settings = settings;
         _logger = logger;
     }
 
@@ -77,41 +79,11 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
     /// 保存连接配置到 appsettings.json
     /// </summary>
     [RelayCommand]
-    private void SaveOpcConfig()
+    private async Task SaveOpcConfigAsync()
     {
         try
         {
-            var config = _opcUaService.GetCurrentConfig();
-            config.IpAddress = OpcIpAddress;
-            config.Port = OpcPort;
-            config.AutoConnect = OpcAutoConnect;
-
-            // 保存到 appsettings.json
-            var settingsPath = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-            if (File.Exists(settingsPath))
-            {
-                var json = File.ReadAllText(settingsPath);
-                var settings = JsonSerializer.Deserialize<Dictionary<string, object>>(json)
-                    ?? new Dictionary<string, object>();
-
-                settings["OpcUa"] = new Dictionary<string, object>
-                {
-                    ["IpAddress"] = config.IpAddress,
-                    ["Port"] = config.Port,
-                    ["ReconnectIntervalMs"] = config.ReconnectIntervalMs,
-                    ["MaxReconnectIntervalMs"] = config.MaxReconnectIntervalMs,
-                    ["SessionTimeoutMs"] = config.SessionTimeoutMs,
-                    ["KeepAliveIntervalMs"] = config.KeepAliveIntervalMs,
-                    ["SecurityPolicy"] = config.SecurityPolicy,
-                    ["AutoConnect"] = config.AutoConnect
-                };
-
-                var options = new JsonSerializerOptions { WriteIndented = true };
-                File.WriteAllText(settingsPath, JsonSerializer.Serialize(settings, options));
-            }
-
-            _opcUaService.ReloadConfig();
-            _logger.LogInformation("OPC 连接配置已保存: {Endpoint}", config.GetEndpointUrl());
+            await _settings.SaveAsync(OpcIpAddress, OpcPort, OpcAutoConnect);
 
             MessageBox.Show("OPC 连接配置已保存", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -130,7 +102,7 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
     {
         try
         {
-            await _opcUaService.ConnectAsync();
+            await _settings.ConnectAsync();
         }
         catch (Exception ex)
         {
@@ -147,7 +119,7 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
     {
         try
         {
-            await _opcUaService.DisconnectAsync();
+            await _settings.DisconnectAsync();
         }
         catch (Exception ex)
         {

@@ -1,4 +1,4 @@
-﻿<Page x:Class="CncWallStation.Views.WallListPage"
+<Page x:Class="CncWallStation.Views.WallListPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -296,12 +296,12 @@
 					<MenuItem Header="{l:Loc ContextMenu_Copy}" Click="ContextMenu_CopyCell"
 							  InputGestureText="Ctrl+C"/>
 					<Separator/>
-					<MenuItem Header="{l:Loc ContextMenu_RenameWall}" Click="ContextMenu_RenameWall"
+					<MenuItem Header="{l:Loc ContextMenu_RenameWall}" IsEnabled="{Binding PlacementTarget.DataContext.CanEditWalls, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Click="ContextMenu_RenameWall"
 							  Tag="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
 					<Separator/>
-					<MenuItem Header="{l:Loc ContextMenu_ViewBimRender}" Click="ContextMenu_ViewDetail"/>
-					<MenuItem Header="{l:Loc ContextMenu_ViewMomRender}" Click="ContextMenu_ViewMomRender"/>
-					<MenuItem Header="{l:Loc ContextMenu_EditJson}" Click="ContextMenu_EditJson"/>
+					<MenuItem Header="{l:Loc ContextMenu_ViewBimRender}" IsEnabled="{Binding PlacementTarget.DataContext.CanPreviewWalls, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Click="ContextMenu_ViewDetail"/>
+					<MenuItem Header="{l:Loc ContextMenu_ViewMomRender}" IsEnabled="{Binding PlacementTarget.DataContext.CanPreviewWalls, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Click="ContextMenu_ViewMomRender"/>
+					<MenuItem Header="{l:Loc ContextMenu_EditJson}" IsEnabled="{Binding PlacementTarget.DataContext.CanEditWalls, RelativeSource={RelativeSource AncestorType=ContextMenu}}" Click="ContextMenu_EditJson"/>
 				</ContextMenu>
 			</DataGrid.ContextMenu>
 

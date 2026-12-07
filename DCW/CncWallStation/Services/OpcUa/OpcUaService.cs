@@ -261,56 +261,53 @@ public class OpcUaService : IOpcUaService, IDisposable, IAsyncDisposable
     /// <inheritdoc />
     public async Task WriteNodesAsync(IReadOnlyDictionary<string, object> nodeValues, CancellationToken ct = default)
     {
-        if (!IsConnected)
+        if (!IsConnected) throw new InvalidOperationException("OPC UA 尚未连接。");
+
+        var keys = nodeValues.Keys.ToList();
+        var requests = new WriteValueCollection(keys.Select(key => new WriteValue
         {
-            _logger.LogWarning("OPC 离线，无法写入节点: Count={Count}", nodeValues.Count);
-            return;
-        }
+            NodeId = new NodeId(key),
+            AttributeId = Attributes.Value,
+            Value = new DataValue(new Variant(nodeValues[key]))
+        }));
+
+        if (!await _sessionLock.WaitAsync(LockTimeout, ct).ConfigureAwait(false))
+            throw new TimeoutException("等待 OPC UA 会话超时，未发送写入请求。");
 
         try
         {
-            var keys = nodeValues.Keys.ToList();
-            var writeValues = nodeValues.Select(kv => new WriteValue
-            {
-                NodeId = new NodeId(kv.Key),
-                AttributeId = Attributes.Value,
-                Value = new DataValue(new Variant(kv.Value))
-            }).ToList();
+            if (_session == null || !_session.Connected)
+                throw new InvalidOperationException("OPC UA 会话已断开。");
 
-            if (!await _sessionLock.WaitAsync(LockTimeout, ct).ConfigureAwait(false))
-            {
-                _logger.LogWarning("写入节点获取会话锁超时（可能正在重连）: Count={Count}", writeValues.Count);
-                return;
-            }
+            ct.ThrowIfCancellationRequested();
+            StatusCodeCollection results;
             try
             {
-                if (_session == null || !_session.Connected) return;
-
-                _logger.LogInformation("批量写入节点: Count={Count}", writeValues.Count);
-                var writeValueCollection = new WriteValueCollection(writeValues);
-                var response = await _session.WriteAsync(
-                    null, writeValueCollection, ct).ConfigureAwait(false);
-
-                for (int i = 0; i < response.Results.Count; i++)
-                {
-                    if (!StatusCode.IsGood(response.Results[i]))
-                    {
-                        _logger.LogError("节点写入失败: NodeId={NodeId}, Status={Status}",
-                            i < keys.Count ? keys[i] : "unknown", response.Results[i]);
-                    }
-                }
-
-                _logger.LogInformation("批量写入完成: Count={Count}", writeValues.Count);
+                var response = await _session.WriteAsync(null, requests, ct).ConfigureAwait(false);
+                results = response.Results;
             }
-            finally
+            catch (Exception ex)
             {
-                _sessionLock.Release();
+                throw new InvalidOperationException("OPC UA 写入结果未知。请核对设备后再操作。", ex);
             }
+
+            if (results.Count != keys.Count)
+                throw new InvalidOperationException("OPC UA 返回的写入结果不完整。请核对设备后再操作。");
+
+            var failedCount = 0;
+            for (var index = 0; index < results.Count; index++)
+            {
+                if (StatusCode.IsGood(results[index])) continue;
+                failedCount++;
+                _logger.LogError("节点写入失败: NodeId={NodeId}, Status={Status}", keys[index], results[index]);
+            }
+
+            if (failedCount > 0)
+                throw new InvalidOperationException($"OPC UA 拒绝了 {failedCount} 个节点的写入。请核对设备后再操作。");
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
+        finally
         {
-            _logger.LogError(ex, "批量写入节点失败: Count={Count}", nodeValues.Count);
+            _sessionLock.Release();
         }
     }
 

@@ -14,8 +14,10 @@ namespace CncWallStation.Views
     /// <summary>
     /// PLC 指令单元页面
     /// </summary>
-    public partial class PlcDataPage : Page
+    public partial class PlcDataPage : Page, IDisposable
     {
+        private bool _disposed;
+
         private readonly PlcDataViewModel _viewModel;
         private bool _webViewInitialized;
 
@@ -122,6 +124,13 @@ namespace CncWallStation.Views
                 _viewModel.SearchCommand.Execute(null);
                 e.Handled = true;
             }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            PlcWebView.Dispose();
         }
     }
 

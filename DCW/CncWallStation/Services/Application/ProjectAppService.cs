@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using AutoMapper;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models.Dtos;
@@ -14,13 +15,15 @@ namespace CncWallStation.Services.Application
     {
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
         private readonly IMapper _mapper;
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<ProjectAppService> _logger;
 
         public ProjectAppService(
             IDbContextFactory<AppDbContext> dbFactory,
             IMapper mapper,
-            ILogger<ProjectAppService> logger)
+            WorkstationAuthorization authorization, ILogger<ProjectAppService> logger)
         {
+            _authorization = authorization;
             _dbFactory = dbFactory;
             _mapper = mapper;
             _logger = logger;
@@ -49,6 +52,7 @@ namespace CncWallStation.Services.Application
             string importedBy,
             int totalWalls)
         {
+            importedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var project = new ProjectEntity(

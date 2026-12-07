@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
@@ -32,11 +33,14 @@ namespace CncWallStation.ViewModels
         private bool _chartsReady;
         private bool _suppressChartPush;
 
+        private readonly WorkstationSession _session;
+        private bool CanExport() => _session.Allows(Permission.ExportReports);
         public ReportPageViewModel(
             IReportAppService reportService,
             ReportExportService exportService,
-            ILogger<ReportPageViewModel> logger)
+            ILogger<ReportPageViewModel> logger, WorkstationSession session)
         {
+            _session = session;
             _reportService = reportService;
             _exportService = exportService;
             _logger = logger;
@@ -367,7 +371,7 @@ namespace CncWallStation.ViewModels
             ApplyPage();
         }
 
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanExport))]
         private async Task ExportExcelAsync()
         {
             if (_lastOverview == null || _lastOverview.ProjectCount == 0)

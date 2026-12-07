@@ -1,4 +1,5 @@
-﻿using CncWallStation.Localization;
+using CncWallStation.Security;
+using CncWallStation.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Enums;
@@ -88,13 +89,14 @@ namespace CncWallStation.ViewModels
             IOpcUaService opcUaService,
             IMachiningAppService machiningAppService,
             IOpcNodeAppService opcNodeAppService,
-            IServiceProvider serviceProvider)
+            IServiceProvider serviceProvider, WorkstationSession session)
         {
             _logger = logger;
             _opcUaService = opcUaService;
             _machiningAppService = machiningAppService;
             _opcNodeAppService = opcNodeAppService;
             _serviceProvider = serviceProvider;
+            OperatorName = session.Current?.Username ?? string.Empty;
 
             _machiningTimer = new DispatcherTimer
             {
@@ -740,22 +742,13 @@ namespace CncWallStation.ViewModels
             // 通过 MainPageViewModel 导航到异常报告页面
             Application.Current?.Dispatcher.BeginInvoke(() =>
             {
-                var mainWindow = Application.Current?.MainWindow as MainWindow;
-                var mainPageHost = mainWindow?.FindName("MainPageHost") as System.Windows.Controls.ContentControl;
-                var mainPage = mainPageHost?.Content as System.Windows.FrameworkElement;
-
-                if (mainPage?.DataContext is MainPageViewModel mainPageVm)
+                if (_disposed) return;
+                var mainPage = _serviceProvider.GetRequiredService<MainPageViewModel>();
+                mainPage.AddOrActivateTab("ExceptionReportPage", page =>
                 {
-                    mainPageVm.AddOrActivateTab("ExceptionReportPage", page =>
-                    {
-                        if (page is Views.ExceptionReportPage exPage
-                            && exPage.DataContext is ExceptionReportPageViewModel exVm)
-                        {
-                            exVm.RegistrantName = OperatorName;
-                            _ = exVm.InitializeAsync(wallId, CurrentWall?.WallId ?? "");
-                        }
-                    });
-                }
+                    if (page is Views.ExceptionReportPage { DataContext: ExceptionReportPageViewModel viewModel })
+                        _ = viewModel.InitializeAsync(wallId, CurrentWall?.WallId ?? "");
+                });
             });
         }
 

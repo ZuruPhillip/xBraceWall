@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
@@ -122,9 +123,12 @@ public partial class JsonEditPageViewModel : ObservableObject
 
     // ==================== 构造函数 ====================
 
-    public JsonEditPageViewModel(IWallAppService wallAppService, JsonKeyTranslationConfig translationConfig)
+    private readonly WorkstationSession _session;
+
+    public JsonEditPageViewModel(IWallAppService wallAppService, JsonKeyTranslationConfig translationConfig, WorkstationSession session)
     {
         _wallAppService = wallAppService;
+        _session = session;
         _translationConfig = translationConfig;
 
         LoadCommand = new RelayCommand(async _ => await LoadAsync());
@@ -238,7 +242,7 @@ public partial class JsonEditPageViewModel : ObservableObject
 
         try
         {
-            var updatedBy = Environment.UserName;
+            var updatedBy = _session.Current?.Username ?? string.Empty;
 
             // 4. 更新 JSON 数据
             await _wallAppService.UpdateJsonDataAsync(

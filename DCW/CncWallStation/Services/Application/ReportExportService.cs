@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using System.Diagnostics;
 using ClosedXML.Excel;
 using CncWallStation.Localization;
@@ -15,18 +16,23 @@ namespace CncWallStation.Services.Application
     /// </summary>
     public class ReportExportService
     {
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<ReportExportService> _logger;
 
-        public ReportExportService(ILogger<ReportExportService> logger)
+        public ReportExportService(WorkstationAuthorization authorization, ILogger<ReportExportService> logger)
         {
             _logger = logger;
+            _authorization = authorization;
         }
 
         /// <summary>
         /// 导出报表到指定路径
         /// </summary>
-        public Task ExportAsync(ReportOverviewDto overview, string filePath, CancellationToken cancellationToken = default)
-            => Task.Run(() => Export(overview, filePath), cancellationToken);
+        public async Task ExportAsync(ReportOverviewDto overview, string filePath, CancellationToken cancellationToken = default)
+        {
+            await _authorization.RequireAsync(Permission.ExportReports);
+            await Task.Run(() => Export(overview, filePath), cancellationToken);
+        }
 
         private void Export(ReportOverviewDto overview, string filePath)
         {

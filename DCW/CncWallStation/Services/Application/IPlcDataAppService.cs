@@ -18,6 +18,8 @@ namespace CncWallStation.Services.Application
         /// </summary>
         Task<PlcGenerationResult> GeneratePlcInstructionsGroupedAsync(long wallId);
 
+        Task<int> SendAsync(long wallId, IReadOnlyList<PlcInstructionDto> instructions);
+
         /// <summary>从 PLC 指令表加载已保存的指令</summary>
         Task<List<PlcInstructionEntity>> LoadInstructionsAsync(long wallId);
 

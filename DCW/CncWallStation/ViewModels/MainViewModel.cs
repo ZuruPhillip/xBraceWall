@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CncWallStation.Security;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CncWallStation.Models.Enums;
 using CncWallStation.Services.OpcUa;
@@ -9,7 +10,7 @@ using System.Windows.Threading;
 
 namespace CncWallStation.ViewModels
 {
-    public partial class MainViewModel : ObservableObject
+    public partial class MainViewModel : ObservableObject, IDisposable
     {
         private readonly MainPageViewModel _mainPageViewModel;
         private readonly ILogger<MainViewModel> _logger;
@@ -28,11 +29,12 @@ namespace CncWallStation.ViewModels
         public MainViewModel(
             MainPageViewModel mainPageViewModel,
             ILogger<MainViewModel> logger,
-            IOpcUaService opcUaService)
+            IOpcUaService opcUaService, WorkstationSession session)
         {
             _mainPageViewModel = mainPageViewModel;
             _logger = logger;
             _opcUaService = opcUaService;
+            Pages = PageRegistry.Pages.Where(page => session.Allows(page.Permission)).ToList();
 
             NavigateCommand = new RelayCommand<string>(NavigateToPage);
 
@@ -43,6 +45,8 @@ namespace CncWallStation.ViewModels
             };
             _timer.Tick += (_, _) => UpdateTime();
         }
+
+        internal IReadOnlyList<WorkstationPage> Pages { get; }
 
         public ICommand NavigateCommand { get; }
 
@@ -58,7 +62,7 @@ namespace CncWallStation.ViewModels
             UpdateOpcStatus(_opcUaService.Status);
 
             // 默认打开墙体清单选项卡
-            NavigateToPage("WallListPage");
+            if (Pages.FirstOrDefault() is { } firstPage) NavigateToPage(firstPage.Key);
 
             _logger.LogInformation("MainViewModel 初始化完成");
         }
@@ -82,6 +86,12 @@ namespace CncWallStation.ViewModels
         private void UpdateTime()
         {
             CurrentTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        public void Dispose()
+        {
+            _timer.Stop();
+            _opcUaService.StatusChanged -= OnOpcStatusChanged;
         }
 
         private void NavigateToPage(string pageName)

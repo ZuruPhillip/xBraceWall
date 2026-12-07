@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
@@ -12,12 +13,14 @@ namespace CncWallStation.Services.Application
     public class ExceptionReportAppService : IExceptionReportAppService
     {
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<ExceptionReportAppService> _logger;
 
         public ExceptionReportAppService(
             IDbContextFactory<AppDbContext> dbFactory,
-            ILogger<ExceptionReportAppService> logger)
+            WorkstationAuthorization authorization, ILogger<ExceptionReportAppService> logger)
         {
+            _authorization = authorization;
             _dbFactory = dbFactory;
             _logger = logger;
         }
@@ -25,6 +28,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task<MachiningExceptionEntity> SaveReportAsync(MachiningExceptionEntity entity)
         {
+            entity.Registrant = (await _authorization.RequireAsync(Permission.RegisterException)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             db.MachiningExceptions.Add(entity);
@@ -58,6 +62,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task UpdateReportAsync(long reportId, int exceptionType, string? customType, string description, string? photoPaths, DateTime occurredAt, int frequencyCount)
         {
+            await _authorization.RequireAsync(Permission.ResolveException);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var existing = await db.MachiningExceptions
@@ -82,6 +87,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task ResolveReportAsync(long reportId, string repairMethod, string resolver, decimal? repairDuration, DateTime? completionTime, string? improvementSuggestion, string? remarks)
         {
+            resolver = (await _authorization.RequireAsync(Permission.ResolveException)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var report = await db.MachiningExceptions
@@ -142,6 +148,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task<List<ExceptionReportDto>> GetAllReportsForExportAsync(long? wallId, int? exceptionType, DateTime? startDate, DateTime? endDate, bool? isResolved)
         {
+            await _authorization.RequireAsync(Permission.ExportReports);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var query = BuildFilteredQuery(db, wallId, exceptionType, startDate, endDate, isResolved);

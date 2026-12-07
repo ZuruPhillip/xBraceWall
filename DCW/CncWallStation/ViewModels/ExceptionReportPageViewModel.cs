@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Enums;
 using CncWallStation.Services.Application;
@@ -77,12 +78,16 @@ namespace CncWallStation.ViewModels
             new() { Name = "已解决", Value = 1 }
         };
 
+        private readonly WorkstationSession _session;
+        private bool CanResolve(ExceptionItemViewModel? item) => item != null && _session.Allows(Permission.ResolveException);
+        private bool CanExport() => _session.Allows(Permission.ExportReports);
         public ExceptionReportPageViewModel(
             ILogger<ExceptionReportPageViewModel> logger,
             IExceptionReportAppService exceptionReportService,
             ExceptionReportExportService exportService,
-            IServiceProvider serviceProvider)
+            IServiceProvider serviceProvider, WorkstationSession session)
         {
+            _session = session;
             _logger = logger;
             _exceptionReportService = exceptionReportService;
             _exportService = exportService;
@@ -196,7 +201,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ═══════════════ 解决异常（弹窗） ═══════════════
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanResolve))]
         private async Task ResolveReportAsync(ExceptionItemViewModel? item)
         {
             if (item == null) return;
@@ -228,7 +233,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ═══════════════ 导出 PDF ═══════════════
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanExport))]
         private async Task ExportPdfAsync()
         {
             try
@@ -283,7 +288,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ═══════════════ 编辑异常报告 ═══════════════
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanResolve))]
         private void EditReport(ExceptionItemViewModel? item)
         {
             if (item == null) return;

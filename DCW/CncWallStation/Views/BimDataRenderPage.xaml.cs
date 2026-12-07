@@ -1,4 +1,4 @@
-﻿using CncWallStation.Localization;
+using CncWallStation.Localization;
 using CncWallStation.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using System.Windows;
@@ -12,8 +12,10 @@ namespace CncWallStation.Views
     /// - 管理 WebView2 生命周期
     /// - 分发 HTML postMessage 到 ViewModel
     /// </summary>
-    public partial class BimDataRenderPage : Page
+    public partial class BimDataRenderPage : Page, IDisposable
     {
+        private bool _disposed;
+
         private readonly BimDataRenderViewModel _viewModel;
 
         /// <summary>
@@ -84,6 +86,7 @@ namespace CncWallStation.Views
             }
             catch (Exception ex)
             {
+                if (_disposed) return;
                 _viewModel.OnPageFailed($"WebView2 初始化失败: {ex.Message}");
                 MessageBox.Show(
                     $"WebView2 运行时初始化失败！\n\n" +
@@ -174,6 +177,13 @@ namespace CncWallStation.Views
         private void TextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
 
+        }
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            LocalizationService.Instance.CultureChanged -= OnCultureChanged;
+            BimWebView.Dispose();
         }
     }
 }

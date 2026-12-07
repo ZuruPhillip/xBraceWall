@@ -1,3 +1,5 @@
+using CncWallStation.Security;
+using CncWallStation.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,26 +11,13 @@ using System.Windows.Navigation;
 
 namespace CncWallStation.ViewModels
 {
-    public partial class MainPageViewModel : ObservableObject
+    public partial class MainPageViewModel : ObservableObject, IDisposable
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly ILogger<MainPageViewModel> _logger;
 
-        private readonly Dictionary<string, (string HeaderKey, Type PageType)> _pageMap = new()
-        {
-            { "WallListPage", ("TabHeader_WallList", typeof(Views.WallListPage)) },
-            { "ManualWallCreatePage", ("TabHeader_ManualWallCreate", typeof(Views.ManualWallCreatePage)) },
-            { "BimDataRenderPage", ("TabHeader_BimRender", typeof(Views.BimDataRenderPage)) },
-            { "MomDataRenderPage", ("TabHeader_MomRender", typeof(Views.MomDataRenderPage)) },
-            { "ControllerPage", ("TabHeader_Controller", typeof(Views.ControllerPage)) },
-            { "ExceptionReportPage", ("TabHeader_ExceptionReport", typeof(Views.ExceptionReportPage)) },
-            { "JsonEditPage", ("TabHeader_JsonEditor", typeof(Views.JsonEditPage)) },
-            { "DataCheckPage", ("TabHeader_DataCheck", typeof(Views.DataCheckPage)) },
-            { "PlcDataPage", ("TabHeader_PlcData", typeof(Views.PlcDataPage)) },
-            { "SettingPage", ("TabHeader_Settings", typeof(Views.SettingPage)) },
-            { "OpcNodeConfigPage", ("TabHeader_OpcNodeConfig", typeof(Views.OpcNodeConfigPage)) },
-            { "ReportPage", ("TabHeader_Report", typeof(Views.ReportPage)) }
-        };
+        private readonly WorkstationSession _session;
+        private bool _disposed;
 
         public ObservableCollection<TabItemViewModel> Tabs { get; } = new();
 
@@ -37,32 +26,55 @@ namespace CncWallStation.ViewModels
 
         public MainPageViewModel(
             IServiceProvider serviceProvider,
-            ILogger<MainPageViewModel> logger)
+            ILogger<MainPageViewModel> logger, WorkstationSession session)
         {
             _serviceProvider = serviceProvider;
             _logger = logger;
 
-            // 语言切换时关闭所有页签
-            Localization.LocalizationService.Instance.CultureChanged += (_, _) =>
+            _session = session;
+            LocalizationService.Instance.CultureChanged += OnCultureChanged;
+        }
+
+        private void OnCultureChanged(object? sender, string culture) =>
+            System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
             {
-                System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
-                {
-                    var tabsToClose = Tabs.ToList();
-                    foreach (var tab in tabsToClose)
-                    {
-                        Tabs.Remove(tab);
-                        tab.Dispose();
-                    }
-                    SelectedTab = null;
-                });
-            };
+                if (!_disposed) ClearTabs();
+            });
+
+        private void ClearTabs()
+        {
+            foreach (var tab in Tabs) ReleaseTab(tab);
+            Tabs.Clear();
+            SelectedTab = null;
+        }
+
+        private static void ReleaseTab(TabItemViewModel tab)
+        {
+            if (tab.Content is Frame { Content: IDisposable page })
+                page.Dispose();
+            tab.Dispose();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed) return;
+            _disposed = true;
+            LocalizationService.Instance.CultureChanged -= OnCultureChanged;
+            ClearTabs();
         }
 
         public void AddOrActivateTab(string pageKey, Action<Page>? onPageCreated = null)
         {
-            if (!_pageMap.TryGetValue(pageKey, out var pageInfo))
+            var pageInfo = PageRegistry.Pages.FirstOrDefault(item => item.Key == pageKey);
+            if (pageInfo == null)
             {
                 _logger.LogError("未找到页面: {PageKey}", pageKey);
+                return;
+            }
+
+            if (_disposed || !_session.Allows(pageInfo.Permission))
+            {
+                _logger.LogWarning("页面访问被拒绝: {PageKey}, UserId={UserId}", pageKey, _session.Current?.Id);
                 return;
             }
 
@@ -96,7 +108,7 @@ namespace CncWallStation.ViewModels
                 Content = page,
                 NavigationUIVisibility = NavigationUIVisibility.Hidden
             };
-            var tab = new TabItemViewModel(pageInfo.HeaderKey, pageKey, frame)
+            var tab = new TabItemViewModel(pageInfo.TabKey, pageKey, frame)
             {
                 IsSelected = true
             };
@@ -112,7 +124,7 @@ namespace CncWallStation.ViewModels
             if (tab == null) return;
 
             Tabs.Remove(tab);
-            tab.Dispose();
+            ReleaseTab(tab);
             _logger.LogInformation("关闭选项卡: {PageKey}", tab.PageKey);
 
             // 切换到最后一个选项卡

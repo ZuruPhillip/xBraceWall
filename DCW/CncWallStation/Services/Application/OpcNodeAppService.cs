@@ -1,3 +1,4 @@
+using CncWallStation.Security;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
@@ -24,12 +25,14 @@ namespace CncWallStation.Services.Application
         private const int MaxGroupNameLength = 64;
 
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<OpcNodeAppService> _logger;
 
         public OpcNodeAppService(
             IDbContextFactory<AppDbContext> dbFactory,
-            ILogger<OpcNodeAppService> logger)
+            WorkstationAuthorization authorization, ILogger<OpcNodeAppService> logger)
         {
+            _authorization = authorization;
             _dbFactory = dbFactory;
             _logger = logger;
         }
@@ -68,6 +71,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task<OpcNodeGroupDto> CreateGroupAsync(string name, string? description)
         {
+            await _authorization.RequireAsync(Permission.Configure);
             var groupName = NormalizeGroupName(name);
 
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -95,6 +99,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task RenameGroupAsync(int groupId, string name, string? description)
         {
+            await _authorization.RequireAsync(Permission.Configure);
             var groupName = NormalizeGroupName(name);
 
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -115,6 +120,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task<int> DeleteGroupAsync(int groupId)
         {
+            await _authorization.RequireAsync(Permission.Configure);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var entity = await db.OpcNodeGroups.FirstOrDefaultAsync(g => g.Id == groupId);
@@ -190,6 +196,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task<OpcNodeDto> CreateNodeAsync(OpcNodeDto dto)
         {
+            await _authorization.RequireAsync(Permission.Configure);
             var nodeId = NormalizeNodeId(dto.NodeId);
 
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -232,6 +239,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task UpdateNodeAsync(OpcNodeDto dto)
         {
+            await _authorization.RequireAsync(Permission.Configure);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var entity = await db.OpcNodes.FirstOrDefaultAsync(n => n.Id == dto.Id)
@@ -261,6 +269,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task<int> DeleteNodesAsync(IEnumerable<long> ids)
         {
+            await _authorization.RequireAsync(Permission.Configure);
             var idList = ids.Distinct().ToList();
             if (idList.Count == 0)
                 return 0;
@@ -292,6 +301,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task<OpcNodeImportResult> ImportAsync(IReadOnlyList<OpcNodeImportRow> rows)
         {
+            await _authorization.RequireAsync(Permission.Configure);
             if (rows.Count == 0)
                 return new OpcNodeImportResult();
 
@@ -391,6 +401,7 @@ namespace CncWallStation.Services.Application
         /// <inheritdoc/>
         public async Task<int> MigrateLegacyJsonIfEmptyAsync(string legacyJsonPath)
         {
+            await _authorization.RequireAsync(Permission.Configure);
             if (string.IsNullOrWhiteSpace(legacyJsonPath) || !File.Exists(legacyJsonPath))
                 return 0;
 

@@ -2245,4 +2245,51 @@ Please enter new wall name:</value>
   <data name="Manual_Val_RebarVerticalSameZ" xml:space="preserve">
     <value>{0} (vertical): start and end Z cannot be equal</value>
   </data>
+  <data name="Menu_Users" xml:space="preserve"><value>User management</value></data>
+  <data name="TabHeader_Users" xml:space="preserve"><value>User management</value></data>
+  <data name="Auth_SignIn" xml:space="preserve"><value>Workstation sign-in</value></data>
+  <data name="Auth_AccountMenu" xml:space="preserve"><value>Account menu</value></data>
+  <data name="Auth_SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Auth_Username" xml:space="preserve"><value>Username</value></data>
+  <data name="Auth_DisplayName" xml:space="preserve"><value>Display name</value></data>
+  <data name="Auth_Password" xml:space="preserve"><value>Password</value></data>
+  <data name="Auth_ConfirmPassword" xml:space="preserve"><value>Confirm password</value></data>
+  <data name="Auth_TemporaryPassword" xml:space="preserve"><value>Temporary password</value></data>
+  <data name="Auth_NewPassword" xml:space="preserve"><value>New password</value></data>
+  <data name="Auth_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Auth_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Auth_Saved" xml:space="preserve"><value>Saved.</value></data>
+  <data name="Auth_ChangePassword" xml:space="preserve"><value>Set a new password</value></data>
+  <data name="Auth_Bootstrap" xml:space="preserve"><value>Create the first administrator</value></data>
+  <data name="Auth_BootstrapExists" xml:space="preserve"><value>An administrator already exists. Use workstation sign-in.</value></data>
+  <data name="Auth_InvalidCredentials" xml:space="preserve"><value>Unable to sign in. Check your credentials or contact an administrator.</value></data>
+  <data name="Auth_ServiceUnavailable" xml:space="preserve"><value>The operation could not be completed. Try again or contact an administrator.</value></data>
+  <data name="Auth_PasswordLength" xml:space="preserve"><value>Use a password between 6 and 256 characters.</value></data>
+  <data name="Auth_PasswordMismatch" xml:space="preserve"><value>The passwords do not match.</value></data>
+  <data name="Auth_PasswordReuse" xml:space="preserve"><value>Choose a password different from the temporary password.</value></data>
+  <data name="Auth_AccountInput" xml:space="preserve"><value>Enter a valid username, display name and role.</value></data>
+  <data name="Auth_AccountChanged" xml:space="preserve"><value>The account has changed. Try again.</value></data>
+  <data name="Auth_DuplicateUsername" xml:space="preserve"><value>This username already exists.</value></data>
+  <data name="Auth_LastAdmin" xml:space="preserve"><value>Keep at least one enabled administrator.</value></data>
+  <data name="Auth_Role" xml:space="preserve"><value>Role</value></data>
+  <data name="Auth_Role_Administrator" xml:space="preserve"><value>Administrator</value></data>
+  <data name="Auth_Role_Engineer" xml:space="preserve"><value>Process engineer</value></data>
+  <data name="Auth_Role_Operator" xml:space="preserve"><value>Operator</value></data>
+  <data name="Auth_Role_ReadOnly" xml:space="preserve"><value>Read-only</value></data>
+  <data name="Auth_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Auth_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Auth_NewUser" xml:space="preserve"><value>New account</value></data>
+  <data name="Auth_CreateUser" xml:space="preserve"><value>Create account</value></data>
+  <data name="Auth_ResetPassword" xml:space="preserve"><value>Reset password</value></data>
+  <data name="Auth_LoginHeading" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Auth_LoginProduct" xml:space="preserve"><value>CNC Workstation</value></data>
+  <data name="Auth_LoginSubtitle" xml:space="preserve"><value>Sign in with your workstation account to continue</value></data>
+  <data name="Auth_BootstrapSubtitle" xml:space="preserve"><value>Set the workstation administrator username and temporary password</value></data>
+  <data name="Auth_ChangePasswordSubtitle" xml:space="preserve"><value>Set a new password to continue signing in</value></data>
+  <data name="Auth_UsernameHint" xml:space="preserve"><value>Enter username</value></data>
+  <data name="Auth_PasswordHint" xml:space="preserve"><value>Enter password</value></data>
+  <data name="Auth_ShowPassword" xml:space="preserve"><value>Show password</value></data>
+  <data name="Auth_HidePassword" xml:space="preserve"><value>Hide password</value></data>
+  <data name="Auth_RememberUsername" xml:space="preserve"><value>Remember username</value></data>
+  <data name="Auth_Language" xml:space="preserve"><value>Display language</value></data>
 </root>
