@@ -6,4 +6,5 @@
   <Project Path="Shared/XBrace.Station/XBrace.Station.csproj" />
   <Project Path="Shared/XBrace.Station.Wpf/XBrace.Station.Wpf.csproj" />
   <Project Path="Shared/XBrace.Station.Tests/XBrace.Station.Tests.csproj" />
+  <Project Path="SpliceStation/SpliceStation.csproj" />
 </Solution>

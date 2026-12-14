@@ -1,0 +1,80 @@
+2026-12-14 16:27:52 [Information] 开始初始化数据库...
+2026-12-14 16:27:53 [Information] Executed DbCommand ("96"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""SELECT CASE WHEN COUNT(*) = 0 THEN FALSE ELSE TRUE END
+FROM information_schema.tables
+WHERE table_type = 'BASE TABLE' AND table_schema = 'SpliceStation'"
+2026-12-14 16:27:53 [Information] Executed DbCommand ("53"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""CREATE TABLE IF NOT EXISTS WorkstationUser (
+    Id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    Username VARCHAR(64) NOT NULL,
+    NormalizedUsername VARCHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    DisplayName VARCHAR(128) NOT NULL,
+    PasswordHash VARCHAR(512) NOT NULL,
+    `Role` INT NOT NULL,
+    Enabled TINYINT(1) NOT NULL,
+    MustChangePassword TINYINT(1) NOT NULL,
+    FailedAttempts INT NOT NULL,
+    LockedUntilUtc DATETIME(6) NULL,
+    SessionVersion BIGINT NOT NULL,
+    Revision BIGINT NOT NULL,
+    UNIQUE KEY IX_WorkstationUser_NormalizedUsername (NormalizedUsername)
+) ENGINE=InnoDB"
+2026-12-14 16:27:53 [Information] Executed DbCommand ("15"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""CREATE TABLE IF NOT EXISTS WorkstationAccountGuard (
+    Id INT NOT NULL PRIMARY KEY
+) ENGINE=InnoDB"
+2026-12-14 16:27:54 [Information] Executed DbCommand ("16"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""INSERT IGNORE INTO WorkstationAccountGuard (Id) VALUES (1)"
+2026-12-14 16:27:54 [Information] Executed DbCommand ("27"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""
+                CREATE TABLE IF NOT EXISTS OpcNodeGroup (
+                    Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    Name VARCHAR(64) NOT NULL,
+                    Description VARCHAR(256) NULL,
+                    SortOrder INT NOT NULL DEFAULT 0,
+                    CreatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY UX_OpcNodeGroup_Name (Name)
+                );"
+2026-12-14 16:27:54 [Information] Executed DbCommand ("18"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""
+                CREATE TABLE IF NOT EXISTS OpcNode (
+                    Id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+                    GroupId INT NULL,
+                    NodeId VARCHAR(256) NOT NULL,
+                    Description VARCHAR(256) NULL,
+                    IsWritable TINYINT(1) NOT NULL DEFAULT 0,
+                    IsShowInRealtime TINYINT(1) NOT NULL DEFAULT 0,
+                    SortOrder INT NOT NULL DEFAULT 0,
+                    CreatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UpdatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY UX_OpcNode_NodeId (NodeId),
+                    KEY IX_OpcNode_GroupId (GroupId),
+                    CONSTRAINT FK_OpcNode_OpcNodeGroup_GroupId
+                        FOREIGN KEY (GroupId) REFERENCES OpcNodeGroup (Id) ON DELETE SET NULL
+                );"
+2026-12-14 16:27:54 [Information] 数据库初始化完成
+2026-12-14 16:27:54 [Information] Application started. Press Ctrl+C to shut down.
+2026-12-14 16:27:54 [Information] Hosting environment: "Production"
+2026-12-14 16:27:54 [Information] Content root path: "C:\Works\workspace\projects\xBraceWall\SpliceStation\bin\Debug\net8.0-windows\"
+2026-12-14 16:27:54 [Warning] The query uses a row limiting operator ('Skip'/'Take') without an 'OrderBy' operator. This may lead to unpredictable results. If the 'Distinct' operator is used after 'OrderBy', then make sure to use the 'OrderBy' operator after 'Distinct' as the ordering would otherwise get erased.
+2026-12-14 16:27:54 [Information] Executed DbCommand ("38"ms) [Parameters=["@__p_0='?' (DbType = Int32)"], CommandType='Text', CommandTimeout='30']"
+""SELECT `w`.`Id`
+FROM `WorkstationUser` AS `w`
+LIMIT @__p_0"
+2026-12-14 16:27:54 [Information] Executed DbCommand ("13"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""SELECT Id AS Value FROM WorkstationAccountGuard WHERE Id = 1"
+2026-12-14 16:28:12 [Information] Executed DbCommand ("15"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""SELECT Id AS Value FROM WorkstationAccountGuard WHERE Id = 1 FOR UPDATE"
+2026-12-14 16:28:12 [Information] Executed DbCommand ("22"ms) [Parameters=[""], CommandType='Text', CommandTimeout='30']"
+""SELECT EXISTS (
+    SELECT 1
+    FROM `WorkstationUser` AS `w`
+    WHERE `w`.`Role` = 1)"
+2026-12-14 16:28:12 [Information] Executed DbCommand ("12"ms) [Parameters=["@p0='?' (Size = 128), @p1='?' (DbType = Boolean), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (DbType = Boolean), @p5='?' (Size = 64), @p6='?' (Size = 512), @p7='?' (DbType = Int64), @p8='?' (DbType = Int32), @p9='?' (DbType = Int64), @p10='?' (Size = 64)"], CommandType='Text', CommandTimeout='30']"
+""INSERT INTO `WorkstationUser` (`DisplayName`, `Enabled`, `FailedAttempts`, `LockedUntilUtc`, `MustChangePassword`, `NormalizedUsername`, `PasswordHash`, `Revision`, `Role`, `SessionVersion`, `Username`)
+VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10);
+SELECT `Id`
+FROM `WorkstationUser`
+WHERE ROW_COUNT() = 1 AND `Id` = LAST_INSERT_ID();"
+2026-12-14 16:28:12 [Information] Initial workstation administrator created: UserId=1, Username="admin"
+2026-12-14 16:28:12 [Information] Application is shutting down...
