@@ -167,4 +167,8 @@
   <data name="Auth_HidePassword" xml:space="preserve"><value>隐藏密码</value></data>
   <data name="Auth_RememberUsername" xml:space="preserve"><value>记住账号</value></data>
   <data name="Auth_Language" xml:space="preserve"><value>界面语言</value></data>
+  <data name="OpcStatus_Connected" xml:space="preserve"><value>OPC: 已连接</value></data>
+  <data name="OpcStatus_Connecting" xml:space="preserve"><value>OPC: 连接中...</value></data>
+  <data name="OpcStatus_Error" xml:space="preserve"><value>OPC: 异常</value></data>
+  <data name="OpcStatus_Disconnected" xml:space="preserve"><value>OPC: 未连接</value></data>
 </root>

@@ -36,7 +36,7 @@ services.AddStationPage<InspectionPage>("Inspection", Permission.Preview);
 
 ## 添加资源键
 
-中文写入 `Resources/Strings.resx`，英文写入 `Resources/Strings.en.resx`。页面使用模板首页的 `xmlns:l` 声明，通过 `Text="{l:Loc Home_Welcome}"` 绑定。工站同名键优先，其次使用共用资源；缺少的键显示为 `#键名#`。`AppTitle` 控制窗口标题，`Auth_LoginProduct` 控制登录窗口的产品名。
+中文写入 `Resources/Strings.resx`，英文写入 `Resources/Strings.en.resx`。页面使用模板首页的 `xmlns:l` 声明，通过 `Text="{l:Loc Home_Welcome}"` 绑定。工站同名键优先，其次使用共用资源。缺少的键显示为 `#键名#`。`AppTitle` 控制窗口标题，`Auth_LoginProduct` 控制登录窗口的产品名。
 
 ## 扩展数据库
 

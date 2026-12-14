@@ -1,3 +1,4 @@
+using XBrace.Station.Localization;
 using XBrace.Station.Security;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,7 +22,7 @@ namespace XBrace.Station.Wpf.ViewModels
         private string _currentTime = string.Empty;
 
         [ObservableProperty]
-        private string _opcStatusText = "OPC: 未连接";
+        private string _opcStatusText = LocalizationService.Instance["OpcStatus_Disconnected"];
 
         [ObservableProperty]
         private string _opcStatusColor = "#9E9E9E";
@@ -58,6 +59,7 @@ namespace XBrace.Station.Wpf.ViewModels
 
             // 订阅 OPC 连接状态变更
             _opcUaService.StatusChanged += OnOpcStatusChanged;
+            LocalizationService.Instance.CultureChanged += OnCultureChanged;
             // 初始状态同步
             UpdateOpcStatus(_opcUaService.Status);
 
@@ -72,15 +74,19 @@ namespace XBrace.Station.Wpf.ViewModels
             Application.Current.Dispatcher.BeginInvoke(() => UpdateOpcStatus(status));
         }
 
+        private void OnCultureChanged(object? sender, string culture) => UpdateOpcStatus(_opcUaService.Status);
+
         private void UpdateOpcStatus(OpcConnectionStatus status)
         {
-            (OpcStatusText, OpcStatusColor) = status switch
+            var (key, color) = status switch
             {
-                OpcConnectionStatus.Connected => ("OPC: 已连接", "#4CAF50"),
-                OpcConnectionStatus.Connecting => ("OPC: 连接中...", "#FF9800"),
-                OpcConnectionStatus.Error => ("OPC: 异常", "#F44336"),
-                _ => ("OPC: 未连接", "#9E9E9E")
+                OpcConnectionStatus.Connected => ("OpcStatus_Connected", "#4CAF50"),
+                OpcConnectionStatus.Connecting => ("OpcStatus_Connecting", "#FF9800"),
+                OpcConnectionStatus.Error => ("OpcStatus_Error", "#F44336"),
+                _ => ("OpcStatus_Disconnected", "#9E9E9E")
             };
+            OpcStatusText = LocalizationService.Instance[key];
+            OpcStatusColor = color;
         }
 
         private void UpdateTime()
@@ -92,6 +98,7 @@ namespace XBrace.Station.Wpf.ViewModels
         {
             _timer.Stop();
             _opcUaService.StatusChanged -= OnOpcStatusChanged;
+            LocalizationService.Instance.CultureChanged -= OnCultureChanged;
         }
 
         private void NavigateToPage(string pageName)

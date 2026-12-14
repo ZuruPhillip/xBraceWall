@@ -395,4 +395,8 @@
   <data name="Auth_HidePassword" xml:space="preserve"><value>Hide password</value></data>
   <data name="Auth_RememberUsername" xml:space="preserve"><value>Remember username</value></data>
   <data name="Auth_Language" xml:space="preserve"><value>Display language</value></data>
+  <data name="OpcStatus_Connected" xml:space="preserve"><value>OPC: Connected</value></data>
+  <data name="OpcStatus_Connecting" xml:space="preserve"><value>OPC: Connecting...</value></data>
+  <data name="OpcStatus_Error" xml:space="preserve"><value>OPC: Error</value></data>
+  <data name="OpcStatus_Disconnected" xml:space="preserve"><value>OPC: Disconnected</value></data>
 </root>
