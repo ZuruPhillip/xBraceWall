@@ -1,3 +1,4 @@
+using XBrace.Station.Localization;
 using CncWallStation.Models.Enums;
 
 namespace CncWallStation.Models.Dtos
@@ -30,7 +31,7 @@ namespace CncWallStation.Models.Dtos
 
         /// <summary>管线阶段显示文本（支持中英文）</summary>
         public string PipelineStageText =>
-            CncWallStation.Localization.LocalizationService.Instance.CurrentLanguage.StartsWith("en")
+            LocalizationService.Instance.CurrentLanguage.StartsWith("en")
                 ? PipelineStage.ToDisplayTextEn()
                 : PipelineStage.ToDisplayText();
 

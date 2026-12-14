@@ -1,7 +1,7 @@
-using CncWallStation.Security;
+using XBrace.Station.Security;
+using XBrace.Station.Localization;
 using System.Diagnostics;
 using ClosedXML.Excel;
-using CncWallStation.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
 using Microsoft.Extensions.Logging;

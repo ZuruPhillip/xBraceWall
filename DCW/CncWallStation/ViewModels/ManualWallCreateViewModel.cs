@@ -1,5 +1,6 @@
+using XBrace.Station.Wpf.ViewModels;
+using XBrace.Station.Localization;
 using CncWallStation.Consts;
-using CncWallStation.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Enums;

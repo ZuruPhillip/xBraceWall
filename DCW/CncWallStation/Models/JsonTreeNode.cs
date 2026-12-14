@@ -1,3 +1,4 @@
+using XBrace.Station.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
@@ -148,10 +149,10 @@ public class JsonTreeNode : INotifyPropertyChanged
             return NodeType switch
             {
                 JsonNodeType.Object => string.Format(
-                    Localization.LocalizationService.Instance["JsonEdit_ObjectPropCount"],
+                    LocalizationService.Instance["JsonEdit_ObjectPropCount"],
                     Children.Count),
                 JsonNodeType.Array => string.Format(
-                    Localization.LocalizationService.Instance["JsonEdit_ArrayItemCount"],
+                    LocalizationService.Instance["JsonEdit_ArrayItemCount"],
                     Children.Count),
                 _ => ""
             };

@@ -1,5 +1,5 @@
-using CncWallStation.Services.OpcUa;
-using CncWallStation.Security;
+using XBrace.Station.Services.OpcUa;
+using XBrace.Station.Security;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;

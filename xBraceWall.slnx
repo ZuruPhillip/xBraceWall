@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="DCW/CncWallStation/CncWallStation.csproj" />
+  <Project Path="DCW/CncWallStation.Tests/CncWallStation.Tests.csproj" />
+  <Project Path="Shared/BimWallData/BimWallData.csproj" />
+  <Project Path="Shared/Infrastructure/Infrastructure.csproj" />
+  <Project Path="Shared/XBrace.Station/XBrace.Station.csproj" />
+  <Project Path="Shared/XBrace.Station.Wpf/XBrace.Station.Wpf.csproj" />
+  <Project Path="Shared/XBrace.Station.Tests/XBrace.Station.Tests.csproj" />
+</Solution>

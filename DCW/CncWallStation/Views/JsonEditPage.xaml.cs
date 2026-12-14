@@ -1,3 +1,4 @@
+using XBrace.Station.Localization;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
@@ -192,7 +193,7 @@ public class MatchCountToTextConverter : IValueConverter
     {
         if (value is int count)
         {
-            var format = Localization.LocalizationService.Instance["JsonEdit_MatchCount"];
+            var format = LocalizationService.Instance["JsonEdit_MatchCount"];
             return string.Format(format, count);
         }
         return "0";

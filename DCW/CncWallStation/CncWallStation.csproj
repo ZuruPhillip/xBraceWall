@@ -57,9 +57,6 @@
 		<Content Include="Resources\Htmls\ReportCharts.html">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
-		<Content Include="Resources\Images\ZURU_Tech_logo.svg">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
 	</ItemGroup>
 
 	<!-- 嵌入式图片资源（WPF Image.Source 需要 Resource 构建操作） -->
@@ -80,13 +77,11 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="..\BimWallData\BimWallData.csproj" />
-	  <ProjectReference Include="..\infrastructure\Infrastructure.csproj" />
+	  <ProjectReference Include="../../Shared/XBrace.Station.Wpf/XBrace.Station.Wpf.csproj" />
 	</ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="CncWallStation.Tests" />
-    <EmbeddedResource Include="../documents/sql/09_upgrade_workstation_users.sql" LogicalName="WorkstationUsers.sql" />
   </ItemGroup>
 
 </Project>

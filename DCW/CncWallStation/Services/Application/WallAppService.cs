@@ -1,4 +1,4 @@
-using CncWallStation.Security;
+using XBrace.Station.Security;
 using AutoMapper;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models.Dtos;

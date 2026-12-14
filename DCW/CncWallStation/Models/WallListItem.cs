@@ -1,3 +1,4 @@
+using XBrace.Station.Localization;
 using CncWallStation.Models.Enums;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -119,7 +120,7 @@ namespace CncWallStation.Models
 
 		/// <summary>管线阶段显示文本</summary>
 		public string PipelineStageText =>
-			CncWallStation.Localization.LocalizationService.Instance.CurrentLanguage.StartsWith("en")
+			LocalizationService.Instance.CurrentLanguage.StartsWith("en")
 				? PipelineStage.ToDisplayTextEn()
 				: PipelineStage.ToDisplayText();
 
@@ -134,7 +135,7 @@ namespace CncWallStation.Models
 
 		/// <summary>审核状态显示文本</summary>
 		public string AuditStatusText =>
-			CncWallStation.Localization.LocalizationService.Instance.CurrentLanguage.StartsWith("en")
+			LocalizationService.Instance.CurrentLanguage.StartsWith("en")
 				? AuditStatusExtensions.FromInt(AuditStatus).ToDisplayTextEn()
 				: AuditStatusExtensions.FromInt(AuditStatus).ToDisplayText();
 
@@ -143,7 +144,7 @@ namespace CncWallStation.Models
 
 		/// <summary>数据来源显示文本</summary>
 		public string SourceTypeText =>
-			CncWallStation.Localization.LocalizationService.Instance.CurrentLanguage.StartsWith("en")
+			LocalizationService.Instance.CurrentLanguage.StartsWith("en")
 				? WallSourceTypeExtensions.FromInt(SourceType).ToDisplayTextEn()
 				: WallSourceTypeExtensions.FromInt(SourceType).ToDisplayText();
 

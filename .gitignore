@@ -8,3 +8,7 @@
 /DCW/CncWallStation/bin/Debug/net8.0-windows/CncWallStation.exe.WebView2/EBWebView/Default/Sync Data/LevelDB/LOG.old
 /DCW/CncWallStation/bin/Debug/net8.0-windows/CncWallStation.exe.WebView2/EBWebView/Default/Site Characteristics Database/LOG
 /DCW/CncWallStation/bin/Debug/net8.0-windows/CncWallStation.exe.WebView2/EBWebView/Default/Site Characteristics Database/LOG.old
+
+bin/
+obj/
+.vs/

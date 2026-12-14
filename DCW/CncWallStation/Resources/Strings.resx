@@ -19,8 +19,6 @@
   <data name="Menu_ExceptionReport" xml:space="preserve"><value>异常报告</value></data>
   <data name="Menu_Quality" xml:space="preserve"><value>质量控制</value></data>
   <data name="Menu_Report" xml:space="preserve"><value>报表分析</value></data>
-  <data name="Menu_Settings" xml:space="preserve"><value>系统设置</value></data>
-  <data name="Menu_OpcNodeConfig" xml:space="preserve"><value>OPC节点配置</value></data>
 
   <!--  Tab 标题                                 -->
   <data name="TabHeader_WallList" xml:space="preserve"><value>墙体清单</value></data>
@@ -31,8 +29,6 @@
   <data name="TabHeader_JsonEditor" xml:space="preserve"><value>JSON编辑器</value></data>
   <data name="TabHeader_DataCheck" xml:space="preserve"><value>数据预检</value></data>
   <data name="TabHeader_PlcData" xml:space="preserve"><value>PLC指令单元</value></data>
-  <data name="TabHeader_Settings" xml:space="preserve"><value>系统设置</value></data>
-  <data name="TabHeader_OpcNodeConfig" xml:space="preserve"><value>OPC节点配置</value></data>
   <data name="TabHeader_Report" xml:space="preserve"><value>报表分析</value></data>
 
   <!-- ══════════════════════════════════════════ -->
@@ -48,11 +44,7 @@
   <data name="Common_ImportTime" xml:space="preserve"><value>导入时间</value></data>
   <data name="Common_Audit" xml:space="preserve"><value>审核</value></data>
   <data name="Common_Name" xml:space="preserve"><value>名称</value></data>
-  <data name="Common_Clear" xml:space="preserve"><value>清除</value></data>
   <data name="Common_Loading" xml:space="preserve"><value>处理中...</value></data>
-  <data name="Common_Save" xml:space="preserve"><value>保存</value></data>
-  <data name="Common_Cancel" xml:space="preserve"><value>取消</value></data>
-  <data name="Common_LoadingText" xml:space="preserve"><value>● 加载中...</value></data>
 
   <!-- ══════════════════════════════════════════ -->
   <!--  ReportPage · 报表分析                     -->
@@ -434,13 +426,6 @@
   <!-- ══════════════════════════════════════════ -->
   <!--  SettingPage                              -->
   <!-- ══════════════════════════════════════════ -->
-  <data name="PageTitle_Settings" xml:space="preserve"><value>系统设置</value></data>
-  <data name="Settings_Language" xml:space="preserve"><value>语言设置</value></data>
-  <data name="Settings_LanguageDesc" xml:space="preserve"><value>切换界面显示语言，立即生效</value></data>
-  <data name="Settings_LangChinese" xml:space="preserve"><value>中文</value></data>
-  <data name="Settings_LangChineseSubtitle" xml:space="preserve"><value>简体中文</value></data>
-  <data name="Settings_LangEnglish" xml:space="preserve"><value>English</value></data>
-  <data name="Settings_LangEnglishSubtitle" xml:space="preserve"><value>English (US)</value></data>
 
   <!-- ══════════════════════════════════════════ -->
   <!--  状态消息（代码中动态使用）                -->
@@ -466,8 +451,6 @@
   <data name="JsonStatus_LoadFailed" xml:space="preserve"><value>加载失败: {0}</value></data>
   <data name="JsonStatus_SearchFound" xml:space="preserve"><value>找到 {0} 个匹配节点</value></data>
   <data name="JsonStatus_SearchNotFound" xml:space="preserve"><value>未找到匹配节点</value></data>
-  <data name="Msg_Title_Info" xml:space="preserve"><value>提示</value></data>
-  <data name="Msg_Title_Error" xml:space="preserve"><value>错误</value></data>
   <data name="Msg_Title_Warning" xml:space="preserve"><value>查询失败</value></data>
   <data name="Msg_Title_DataIncomplete" xml:space="preserve"><value>数据不完整</value></data>
   <data name="Msg_NotFound" xml:space="preserve"><value>未找到墙体：{0}</value></data>
@@ -483,120 +466,23 @@
   <!-- ══════════════════════════════════════════ -->
   <!--  OPC UA 设置                               -->
   <!-- ══════════════════════════════════════════ -->
-  <data name="Settings_OpcConnection" xml:space="preserve"><value>OPC UA 连接设置</value></data>
-  <data name="Settings_OpcConnectionDesc" xml:space="preserve"><value>配置 PLC 设备的 OPC UA 服务器地址和端口</value></data>
-  <data name="Settings_OpcIpAddress" xml:space="preserve"><value>IP 地址:</value></data>
-  <data name="Settings_OpcPort" xml:space="preserve"><value>端口:</value></data>
-  <data name="Settings_OpcAutoConnect" xml:space="preserve"><value>启动时自动连接</value></data>
-  <data name="Settings_SaveOpcConfig" xml:space="preserve"><value>保存配置</value></data>
-  <data name="Settings_ConnectOpc" xml:space="preserve"><value>连接 OPC</value></data>
-  <data name="Settings_DisconnectOpc" xml:space="preserve"><value>断开连接</value></data>
   <!-- ══════════════════════════════════════════ -->
   <!--  OpcNodeConfigPage（OPC 节点配置）          -->
   <!-- ══════════════════════════════════════════ -->
-  <data name="PageTitle_OpcNodeConfig" xml:space="preserve"><value>OPC 节点配置</value></data>
-  <data name="OpcNode_PageDesc" xml:space="preserve"><value>分组管理 OPC UA 节点，支持查询、分页与 Excel 批量维护</value></data>
-  <data name="OpcNode_Refresh" xml:space="preserve"><value>刷新</value></data>
-  <data name="OpcNode_NewNode" xml:space="preserve"><value>+ 新建节点</value></data>
-  <data name="OpcNode_NewNodeTitle" xml:space="preserve"><value>新建 OPC 节点</value></data>
-  <data name="OpcNode_EditNodeTitle" xml:space="preserve"><value>编辑 OPC 节点</value></data>
 
   <!-- 分组 -->
-  <data name="OpcNode_GroupPanel" xml:space="preserve"><value>节点分组</value></data>
-  <data name="OpcNode_GroupAll" xml:space="preserve"><value>全部节点</value></data>
-  <data name="OpcNode_Ungrouped" xml:space="preserve"><value>未分组</value></data>
-  <data name="OpcNode_NewGroup" xml:space="preserve"><value>新建分组</value></data>
-  <data name="OpcNode_NewGroupTitle" xml:space="preserve"><value>新建分组</value></data>
-  <data name="OpcNode_RenameGroup" xml:space="preserve"><value>重命名分组</value></data>
-  <data name="OpcNode_RenameGroupTitle" xml:space="preserve"><value>重命名分组</value></data>
-  <data name="OpcNode_DeleteGroup" xml:space="preserve"><value>删除分组</value></data>
-  <data name="OpcNode_GroupName" xml:space="preserve"><value>分组名称</value></data>
-  <data name="OpcNode_GroupNameHint" xml:space="preserve"><value>最多 64 个字符</value></data>
-  <data name="OpcNode_GroupDesc" xml:space="preserve"><value>分组描述（可选）</value></data>
-  <data name="OpcNode_GroupNameRequired" xml:space="preserve"><value>请输入分组名称</value></data>
-  <data name="OpcNode_GroupNameTooLong" xml:space="preserve"><value>分组名称不能超过 {0} 个字符</value></data>
-  <data name="OpcNode_GroupNameExists" xml:space="preserve"><value>该分组名称已存在</value></data>
-  <data name="OpcNode_Group" xml:space="preserve"><value>所属分组</value></data>
-  <data name="OpcNode_GroupSaveFailed" xml:space="preserve"><value>分组操作失败：{0}</value></data>
 
   <!-- 节点字段 -->
-  <data name="OpcNode_NodeId" xml:space="preserve"><value>NodeId</value></data>
-  <data name="OpcNode_NodeIdPlaceholder" xml:space="preserve"><value>如 ns=3;s=&quot;VarName&quot;</value></data>
-  <data name="OpcNode_NodeIdEditHint" xml:space="preserve"><value>NodeId 是订阅标识，创建后不可修改</value></data>
-  <data name="OpcNode_NodeIdRequired" xml:space="preserve"><value>请输入 NodeId</value></data>
-  <data name="OpcNode_NodeIdTooLong" xml:space="preserve"><value>NodeId 长度不能超过 {0} 个字符</value></data>
-  <data name="OpcNode_NodeIdExists" xml:space="preserve"><value>该 NodeId 已存在</value></data>
-  <data name="OpcNode_Description" xml:space="preserve"><value>描述</value></data>
-  <data name="OpcNode_DescriptionPlaceholder" xml:space="preserve"><value>节点描述/别名</value></data>
-  <data name="OpcNode_Writable" xml:space="preserve"><value>可写</value></data>
-  <data name="OpcNode_ShowInRealtime" xml:space="preserve"><value>实时显示（控制页实时参数面板）</value></data>
 
   <!-- 查询与筛选 -->
-  <data name="OpcNode_KeywordPlaceholder" xml:space="preserve"><value>搜索 NodeId 或描述</value></data>
-  <data name="OpcNode_Search" xml:space="preserve"><value>查询</value></data>
-  <data name="OpcNode_Reset" xml:space="preserve"><value>重置</value></data>
-  <data name="OpcNode_FilterAll" xml:space="preserve"><value>全部</value></data>
-  <data name="OpcNode_FilterWritable" xml:space="preserve"><value>可写</value></data>
-  <data name="OpcNode_FilterReadOnly" xml:space="preserve"><value>只读</value></data>
-  <data name="OpcNode_FilterRealtimeYes" xml:space="preserve"><value>显示</value></data>
-  <data name="OpcNode_FilterRealtimeNo" xml:space="preserve"><value>不显示</value></data>
-  <data name="OpcNode_FilterKeywordLabel" xml:space="preserve"><value>关键字：{0}</value></data>
-  <data name="OpcNode_FilterGroupLabel" xml:space="preserve"><value>分组：{0}</value></data>
-  <data name="OpcNode_FilterWritableLabel" xml:space="preserve"><value>可写：{0}</value></data>
-  <data name="OpcNode_FilterRealtimeLabel" xml:space="preserve"><value>实时：{0}</value></data>
-  <data name="OpcNode_NoResult" xml:space="preserve"><value>未找到匹配节点</value></data>
-  <data name="OpcNode_NoResultHint" xml:space="preserve"><value>请调整查询条件后重试，或新建节点</value></data>
 
   <!-- 表格 -->
-  <data name="OpcNode_ColNodeId" xml:space="preserve"><value>NodeId</value></data>
-  <data name="OpcNode_ColDescription" xml:space="preserve"><value>描述</value></data>
-  <data name="OpcNode_ColGroup" xml:space="preserve"><value>分组</value></data>
-  <data name="OpcNode_ColWritable" xml:space="preserve"><value>可写</value></data>
-  <data name="OpcNode_ColRealtime" xml:space="preserve"><value>实时显示</value></data>
-  <data name="OpcNode_ColValue" xml:space="preserve"><value>当前值</value></data>
-  <data name="OpcNode_ColUpdated" xml:space="preserve"><value>更新时间</value></data>
-  <data name="OpcNode_ColActions" xml:space="preserve"><value>操作</value></data>
-  <data name="OpcNode_ActionEdit" xml:space="preserve"><value>编辑</value></data>
-  <data name="OpcNode_ActionDelete" xml:space="preserve"><value>删除</value></data>
 
   <!-- 分页 -->
-  <data name="OpcNode_TotalFormat" xml:space="preserve"><value>共 {0} 条</value></data>
-  <data name="OpcNode_RangeFormat" xml:space="preserve"><value>当前 {0}-{1} 条</value></data>
-  <data name="OpcNode_PageSize" xml:space="preserve"><value>每页</value></data>
-  <data name="OpcNode_PrevPage" xml:space="preserve"><value>上一页</value></data>
-  <data name="OpcNode_NextPage" xml:space="preserve"><value>下一页</value></data>
 
   <!-- 删除确认 -->
-  <data name="OpcNode_DeleteTitle" xml:space="preserve"><value>确认删除</value></data>
-  <data name="OpcNode_DeleteConfirm" xml:space="preserve"><value>删除</value></data>
-  <data name="OpcNode_DeleteNodeMessage" xml:space="preserve"><value>确定要删除节点 &quot;{0}&quot; 吗？此操作不可撤销。</value></data>
-  <data name="OpcNode_DeleteNodeBatchMessage" xml:space="preserve"><value>确定要删除选中的 {0} 个节点吗？此操作不可撤销。</value></data>
-  <data name="OpcNode_DeleteGroupTitle" xml:space="preserve"><value>确认删除分组</value></data>
-  <data name="OpcNode_DeleteGroupMessage" xml:space="preserve"><value>确定要删除分组 &quot;{0}&quot; 吗？该分组下的 {1} 个节点将移至“未分组”。</value></data>
-  <data name="OpcNode_SelectNodeFirst" xml:space="preserve"><value>请先在表格中选择要删除的节点</value></data>
-  <data name="OpcNode_DeleteFailed" xml:space="preserve"><value>删除节点失败：{0}</value></data>
-  <data name="OpcNode_LoadFailed" xml:space="preserve"><value>加载 OPC 节点失败：{0}</value></data>
-  <data name="OpcNode_CreateNodeFailed" xml:space="preserve"><value>创建节点失败：{0}</value></data>
-  <data name="OpcNode_UpdateNodeFailed" xml:space="preserve"><value>更新节点失败：{0}</value></data>
 
   <!-- Excel 导入导出 -->
-  <data name="OpcNode_Import" xml:space="preserve"><value>导入 Excel</value></data>
-  <data name="OpcNode_Export" xml:space="preserve"><value>导出 Excel</value></data>
-  <data name="OpcNode_BatchDelete" xml:space="preserve"><value>批量删除</value></data>
-  <data name="OpcNode_ExportEmpty" xml:space="preserve"><value>当前查询条件下无数据可导出</value></data>
-  <data name="OpcNode_ExportSuccess" xml:space="preserve"><value>已导出 {0} 个节点到：{1}</value></data>
-  <data name="OpcNode_ExportFailed" xml:space="preserve"><value>导出失败：{0}</value></data>
-  <data name="OpcNode_ImportEmpty" xml:space="preserve"><value>文件中没有可导入的节点</value></data>
-  <data name="OpcNode_ImportPreviewTitle" xml:space="preserve"><value>导入预览</value></data>
-  <data name="OpcNode_ImportFilePath" xml:space="preserve"><value>待导入文件</value></data>
-  <data name="OpcNode_ImportAdded" xml:space="preserve"><value>新增</value></data>
-  <data name="OpcNode_ImportUpdated" xml:space="preserve"><value>更新</value></data>
-  <data name="OpcNode_ImportSkipped" xml:space="preserve"><value>跳过</value></data>
-  <data name="OpcNode_ImportErrorsFormat" xml:space="preserve"><value>跳过明细（共 {0} 条，最多显示前 20 条）</value></data>
-  <data name="OpcNode_ImportErrorsMore" xml:space="preserve"><value>另有 {0} 条未显示</value></data>
-  <data name="OpcNode_ImportConfirm" xml:space="preserve"><value>确认导入</value></data>
-  <data name="OpcNode_ImportResultFormat" xml:space="preserve"><value>导入完成：新增 {0} 条，更新 {1} 条，跳过 {2} 条</value></data>
-  <data name="OpcNode_ImportFailed" xml:space="preserve"><value>导入失败：{0}</value></data>
 
   <!-- ══════════════════════════════════════════ -->
   <!--  ControllerPage - OPC 监控                -->
@@ -814,51 +700,5 @@
   <data name="Manual_Val_RebarCoordInvalid" xml:space="preserve"><value>{0}的坐标不合法</value></data>
   <data name="Manual_Val_RebarHorizontalSameX" xml:space="preserve"><value>{0}（横向）的起点与终点 X 不能相同</value></data>
   <data name="Manual_Val_RebarVerticalSameZ" xml:space="preserve"><value>{0}（纵向）的起点与终点 Z 不能相同</value></data>
-  <data name="Menu_Users" xml:space="preserve"><value>用户管理</value></data>
-  <data name="TabHeader_Users" xml:space="preserve"><value>用户管理</value></data>
-  <data name="Auth_SignIn" xml:space="preserve"><value>工位登录</value></data>
-  <data name="Auth_AccountMenu" xml:space="preserve"><value>账号菜单</value></data>
-  <data name="Auth_SignOut" xml:space="preserve"><value>退出登录</value></data>
-  <data name="Auth_Username" xml:space="preserve"><value>账号</value></data>
-  <data name="Auth_DisplayName" xml:space="preserve"><value>显示名</value></data>
-  <data name="Auth_Password" xml:space="preserve"><value>密码</value></data>
-  <data name="Auth_ConfirmPassword" xml:space="preserve"><value>确认密码</value></data>
-  <data name="Auth_TemporaryPassword" xml:space="preserve"><value>临时密码</value></data>
-  <data name="Auth_NewPassword" xml:space="preserve"><value>新密码</value></data>
-  <data name="Auth_Cancel" xml:space="preserve"><value>取消</value></data>
-  <data name="Auth_Save" xml:space="preserve"><value>保存</value></data>
-  <data name="Auth_Saved" xml:space="preserve"><value>已保存。</value></data>
-  <data name="Auth_ChangePassword" xml:space="preserve"><value>设置新密码</value></data>
-  <data name="Auth_Bootstrap" xml:space="preserve"><value>创建首个管理员</value></data>
-  <data name="Auth_BootstrapExists" xml:space="preserve"><value>管理员已存在，请使用工位登录。</value></data>
-  <data name="Auth_InvalidCredentials" xml:space="preserve"><value>无法登录，请检查凭据或联系管理员。</value></data>
-  <data name="Auth_ServiceUnavailable" xml:space="preserve"><value>操作未完成，请联系管理员或稍后重试。</value></data>
-  <data name="Auth_PasswordLength" xml:space="preserve"><value>密码须为 6 至 256 个字符。</value></data>
-  <data name="Auth_PasswordMismatch" xml:space="preserve"><value>两次输入的密码不一致。</value></data>
-  <data name="Auth_PasswordReuse" xml:space="preserve"><value>请设置与临时密码不同的新密码。</value></data>
-  <data name="Auth_AccountInput" xml:space="preserve"><value>请输入有效的账号、显示名和角色。</value></data>
-  <data name="Auth_AccountChanged" xml:space="preserve"><value>账号状态已改变，请重试。</value></data>
-  <data name="Auth_DuplicateUsername" xml:space="preserve"><value>该账号已存在。</value></data>
-  <data name="Auth_LastAdmin" xml:space="preserve"><value>必须保留至少一个启用的管理员。</value></data>
-  <data name="Auth_Role" xml:space="preserve"><value>角色</value></data>
-  <data name="Auth_Role_Administrator" xml:space="preserve"><value>管理员</value></data>
-  <data name="Auth_Role_Engineer" xml:space="preserve"><value>工艺工程师</value></data>
-  <data name="Auth_Role_Operator" xml:space="preserve"><value>操作员</value></data>
-  <data name="Auth_Role_ReadOnly" xml:space="preserve"><value>只读</value></data>
-  <data name="Auth_Enabled" xml:space="preserve"><value>启用</value></data>
-  <data name="Auth_Refresh" xml:space="preserve"><value>刷新</value></data>
-  <data name="Auth_NewUser" xml:space="preserve"><value>新建账号</value></data>
-  <data name="Auth_CreateUser" xml:space="preserve"><value>创建账号</value></data>
-  <data name="Auth_ResetPassword" xml:space="preserve"><value>重置密码</value></data>
-  <data name="Auth_LoginHeading" xml:space="preserve"><value>登录</value></data>
   <data name="Auth_LoginProduct" xml:space="preserve"><value>CNC 工位</value></data>
-  <data name="Auth_LoginSubtitle" xml:space="preserve"><value>使用您的工位账号登录以继续</value></data>
-  <data name="Auth_BootstrapSubtitle" xml:space="preserve"><value>设置工位的管理员账号和临时密码</value></data>
-  <data name="Auth_ChangePasswordSubtitle" xml:space="preserve"><value>请设置新密码以继续登录</value></data>
-  <data name="Auth_UsernameHint" xml:space="preserve"><value>输入用户账号</value></data>
-  <data name="Auth_PasswordHint" xml:space="preserve"><value>输入密码</value></data>
-  <data name="Auth_ShowPassword" xml:space="preserve"><value>显示密码</value></data>
-  <data name="Auth_HidePassword" xml:space="preserve"><value>隐藏密码</value></data>
-  <data name="Auth_RememberUsername" xml:space="preserve"><value>记住账号</value></data>
-  <data name="Auth_Language" xml:space="preserve"><value>界面语言</value></data>
 </root>

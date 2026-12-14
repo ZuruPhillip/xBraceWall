@@ -1,6 +1,6 @@
-using CncWallStation.Security;
+using XBrace.Station.Security;
+using XBrace.Station.Localization;
 using CncWallStation.EntityFrameworkCore;
-using CncWallStation.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;

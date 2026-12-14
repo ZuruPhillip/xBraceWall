@@ -1,5 +1,7 @@
-using CncWallStation.Security;
-using CncWallStation.Localization;
+using BimWallData.VersionMappers;
+using XBrace.Station.Wpf.ViewModels;
+using XBrace.Station.Security;
+using XBrace.Station.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
@@ -169,7 +171,7 @@ namespace CncWallStation.ViewModels
             _pipelineService = pipelineService;
             _mainPageViewModel = mainPageViewModel;
 
-            Localization.LocalizationService.Instance.CultureChanged += OnCultureChanged;
+            LocalizationService.Instance.CultureChanged += OnCultureChanged;
 
             _ = LoadDataFromDbAsync();
         }

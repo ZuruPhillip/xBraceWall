@@ -1,8 +1,8 @@
+using XBrace.Station.Localization;
 using CncWallStation.Commands;
 using CncWallStation.Features;
 using CncWallStation.Features.Grooves;
 using CncWallStation.Features.MepSlots;
-using CncWallStation.Localization;
 using CncWallStation.Models.Dtos;
 using CncWallStation.MomWallData;
 using CncWallStation.Services.Application;
@@ -49,7 +49,7 @@ namespace CncWallStation.ViewModels
         //  状态属性
         // ──────────────────────────────────────────
 
-        private string _statusMessage = Localization.LocalizationService.Instance["Status_MomReady"];
+        private string _statusMessage = LocalizationService.Instance["Status_MomReady"];
         public string StatusMessage
         {
             get => _statusMessage;
@@ -350,7 +350,7 @@ namespace CncWallStation.ViewModels
 
             DetailWallId = FoundWall.WallId;
             DetailProject = FoundWall.ProjectName;
-            DetailFloor = string.Format(Localization.LocalizationService.Instance["DetailFormat_Floor"], FoundWall.Floor);
+            DetailFloor = string.Format(LocalizationService.Instance["DetailFormat_Floor"], FoundWall.Floor);
             DetailStage = FoundWall.PipelineStageText;
             DetailVersion = $"v{FoundWall.SchemaVersion}";
             DetailImportTime = FoundWall.ImportTime.ToString("yyyy-MM-dd HH:mm");

@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "XBrace",
+  "classifications": [
+    "WPF",
+    "Station"
+  ],
+  "identity": "XBrace.Station.Template",
+  "name": "XBrace 工站",
+  "shortName": "xbrace-station",
+  "sourceName": "XBraceStation",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  }
+}

@@ -1,8 +1,8 @@
-﻿using BimWallData;
+﻿using XBrace.Station.Localization;
+using BimWallData;
 using BimWallData.V000;
 using CncWallStation.Commands;
 using CncWallStation.Consts;
-using CncWallStation.Localization;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Services.Application;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -48,7 +48,7 @@ namespace CncWallStation.ViewModels
         //  状态属性
         // ──────────────────────────────────────────
 
-        private string _statusMessage = Localization.LocalizationService.Instance["Status_BimReady"];
+        private string _statusMessage = LocalizationService.Instance["Status_BimReady"];
         public string StatusMessage
         {
             get => _statusMessage;
@@ -370,7 +370,7 @@ namespace CncWallStation.ViewModels
 
             DetailWallId = FoundWall.WallId;
             DetailProject = FoundWall.ProjectName;
-            DetailFloor = string.Format(Localization.LocalizationService.Instance["DetailFormat_Floor"], FoundWall.Floor);
+            DetailFloor = string.Format(LocalizationService.Instance["DetailFormat_Floor"], FoundWall.Floor);
             DetailStage = FoundWall.PipelineStageText;
             DetailVersion = $"v{FoundWall.SchemaVersion}";
             DetailImportTime = FoundWall.ImportTime.ToString("yyyy-MM-dd HH:mm");

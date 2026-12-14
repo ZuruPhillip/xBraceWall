@@ -1,6 +1,9 @@
 <Solution>
-  <Project Path="BimWallData/BimWallData.csproj" />
-  <Project Path="CncWallStation.Tests/CncWallStation.Tests.csproj" />
   <Project Path="CncWallStation/CncWallStation.csproj" />
-  <Project Path="infrastructure/Infrastructure.csproj" Id="c874aa46-1c7d-4505-b62e-5cb494b3f45d" />
+  <Project Path="CncWallStation.Tests/CncWallStation.Tests.csproj" />
+  <Project Path="../Shared/BimWallData/BimWallData.csproj" />
+  <Project Path="../Shared/Infrastructure/Infrastructure.csproj" />
+  <Project Path="../Shared/XBrace.Station/XBrace.Station.csproj" />
+  <Project Path="../Shared/XBrace.Station.Wpf/XBrace.Station.Wpf.csproj" />
+  <Project Path="../Shared/XBrace.Station.Tests/XBrace.Station.Tests.csproj" />
 </Solution>

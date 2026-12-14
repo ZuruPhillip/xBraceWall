@@ -1,4 +1,4 @@
-using CncWallStation.Localization;
+using XBrace.Station.Localization;
 using CncWallStation.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using System.Windows;

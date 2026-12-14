@@ -1,4 +1,4 @@
-using CncWallStation.Security;
+using XBrace.Station.Security;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Enums;
 using CncWallStation.Services.Application;

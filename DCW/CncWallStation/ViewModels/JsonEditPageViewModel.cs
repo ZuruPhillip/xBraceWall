@@ -1,5 +1,5 @@
-using CncWallStation.Security;
-using CncWallStation.Localization;
+using XBrace.Station.Security;
+using XBrace.Station.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Enums;

@@ -1,7 +1,7 @@
-using CncWallStation.Security;
+using XBrace.Station.Security;
+using XBrace.Station.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CncWallStation.Localization;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
 using CncWallStation.Models.Enums;
@@ -649,7 +649,7 @@ namespace CncWallStation.ViewModels
         private List<PlcFeatureGroupDto> ConvertToDtos(List<Plcs.PlcFeatureGroup> groups)
         {
             var dtos = new List<PlcFeatureGroupDto>();
-            var isEn = Localization.LocalizationService.Instance.CurrentLanguage.StartsWith("en");
+            var isEn = LocalizationService.Instance.CurrentLanguage.StartsWith("en");
 
             foreach (var group in groups)
             {
@@ -702,7 +702,7 @@ namespace CncWallStation.ViewModels
         private List<PlcFeatureGroupDto> ConvertEntitiesToDtos(List<PlcInstructionEntity> entities)
         {
             var dtos = new List<PlcFeatureGroupDto>();
-            var isEn = Localization.LocalizationService.Instance.CurrentLanguage.StartsWith("en");
+            var isEn = LocalizationService.Instance.CurrentLanguage.StartsWith("en");
 
             var grouped = entities.GroupBy(e => e.HandlerName).ToList();
 

@@ -1,5 +1,5 @@
+using XBrace.Station.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
-using CncWallStation.Localization;
 using CncWallStation.Models.Enums;
 
 namespace CncWallStation.Models.Dtos

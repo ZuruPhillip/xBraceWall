@@ -1,8 +1,8 @@
-using CncWallStation.Security;
+using XBrace.Station.Security;
+using XBrace.Station.Localization;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
-using CncWallStation.Localization;
 using CncWallStation.Models;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Services.Application;

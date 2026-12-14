@@ -10,7 +10,7 @@
                 <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/SkinDefault.xaml"/>
                 <ResourceDictionary Source="pack://application:,,,/HandyControl;component/Themes/Theme.xaml"/>
                 <!-- 项目共享样式 -->
-                <ResourceDictionary Source="Styles/SharedStyles.xaml"/>
+                <ResourceDictionary Source="/XBrace.Station.Wpf;component/Styles/SharedStyles.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

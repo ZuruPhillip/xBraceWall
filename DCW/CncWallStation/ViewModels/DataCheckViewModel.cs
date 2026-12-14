@@ -1,5 +1,6 @@
-using CncWallStation.Security;
-using CncWallStation.Localization;
+using BimWallData.VersionMappers;
+using XBrace.Station.Security;
+using XBrace.Station.Localization;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
 using CncWallStation.Models.Enums;
@@ -303,7 +304,7 @@ namespace CncWallStation.ViewModels
                 // 设置墙体详情行显示字段
                 DetailWallId = detail.WallId;
                 DetailProject = detail.ProjectName;
-                DetailFloor = string.Format(Localization.LocalizationService.Instance["DetailFormat_Floor"], detail.Floor);
+                DetailFloor = string.Format(LocalizationService.Instance["DetailFormat_Floor"], detail.Floor);
                 DetailStage = detail.PipelineStageText;
                 DetailVersion = $"v{resolvedVersion}";
                 DetailImportTime = detail.ImportTime.ToString("yyyy-MM-dd HH:mm");

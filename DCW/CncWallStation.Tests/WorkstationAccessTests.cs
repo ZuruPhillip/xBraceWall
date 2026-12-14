@@ -1,11 +1,13 @@
+using CncWallStation.Views;
+using XBrace.Station.EntityFrameworkCore;
+using XBrace.Station.Wpf.ViewModels;
+using XBrace.Station.Services.OpcUa;
+using XBrace.Station.Security;
 using System.Reflection;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models.Dtos;
 using CncWallStation.Models.Entities;
-using CncWallStation.Security;
 using CncWallStation.Services.Application;
-using CncWallStation.Services.OpcUa;
-using CncWallStation.ViewModels;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -39,8 +41,8 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
                 LockedUntilUtc TEXT, SessionVersion INTEGER NOT NULL, Revision INTEGER NOT NULL
             );
             """);
-        _accounts = new WorkstationAccounts(_factory, _hasher, _time, NullLogger<WorkstationAccounts>.Instance);
-        _authorization = new WorkstationAuthorization(_session, _factory, NullLogger<WorkstationAuthorization>.Instance);
+        _accounts = new WorkstationAccounts(new StationDbContextFactory<AppDbContext>(_factory), _hasher, _time, NullLogger<WorkstationAccounts>.Instance);
+        _authorization = new WorkstationAuthorization(_session, new StationDbContextFactory<AppDbContext>(_factory), NullLogger<WorkstationAuthorization>.Instance);
     }
 
     public async Task DisposeAsync()
@@ -126,7 +128,8 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
     public async Task DeniedActionDoesNotOpenPageWriteDatabaseOrCallOpc()
     {
         _session.Start(await SeedAsync(WorkstationRole.ReadOnly));
-        using var tabs = new MainPageViewModel(new UnexpectedResolution(), NullLogger<MainPageViewModel>.Instance, _session);
+        using var tabs = new MainPageViewModel(new UnexpectedResolution(), NullLogger<MainPageViewModel>.Instance, _session,
+            new PageRegistry([new WorkstationPage(nameof(JsonEditPage), "Menu_JsonEditor", "TabHeader_JsonEditor", typeof(JsonEditPage), Permission.EditWall)]));
         tabs.AddOrActivateTab("JsonEditPage", _ => throw new InvalidOperationException("Denied navigation ran its callback."));
         Assert.Empty(tabs.Tabs);
 

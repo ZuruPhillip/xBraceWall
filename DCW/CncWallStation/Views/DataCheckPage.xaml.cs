@@ -1,4 +1,4 @@
-using CncWallStation.Localization;
+using XBrace.Station.Localization;
 using CncWallStation.Models.Enums;
 using CncWallStation.Services.DataCheck;
 using CncWallStation.ViewModels;

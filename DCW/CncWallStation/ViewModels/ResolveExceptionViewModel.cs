@@ -1,4 +1,4 @@
-using CncWallStation.Security;
+using XBrace.Station.Security;
 using CncWallStation.Services.Application;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
