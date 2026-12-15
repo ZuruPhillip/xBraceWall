@@ -440,7 +440,7 @@ namespace CncWallStation.ViewModels
         /// <summary>
         /// 供外部调用：通过 wallId 搜索墙体并自动加载渲染（无需手动点"加载渲染"按钮）
         /// </summary>
-        public async Task SearchAndLoadAsync(string wallId)
+        public async Task SearchAndLoadAsync(long jobId, string wallId)
         {
             if (string.IsNullOrWhiteSpace(wallId)) return;
 
@@ -451,20 +451,13 @@ namespace CncWallStation.ViewModels
 
             try
             {
-                var input = new WallQueryInput
-                {
-                    WallId = wallId.Trim(),
-                    Page = 1,
-                    PageSize = 1,
-                    LatestOnly = true
-                };
-                var result = await _wallAppService.QueryWallsAsync(input);
+                var detail = await _wallAppService.GetDetailAsync(jobId);
 
                 await Application.Current.Dispatcher.InvokeAsync(() =>
                 {
-                    if (result.TotalCount > 0 && result.Items.Count > 0)
+                    if (detail != null)
                     {
-                        FoundWall = result.Items[0];
+                        FoundWall = detail;
                         StatusMessage = string.Format(LocalizationService.Instance["Status_FoundWall"], FoundWall.WallId);
                     }
                     else

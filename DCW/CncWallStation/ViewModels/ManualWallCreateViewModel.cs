@@ -579,7 +579,7 @@ namespace CncWallStation.ViewModels
             _mainPageViewModel.AddOrActivateTab("JsonEditPage", onPageCreated: page =>
             {
                 if (page is Views.JsonEditPage jsonPage && jsonPage.DataContext is JsonEditPageViewModel vm)
-                    _ = vm.SetWallIdAsync(item.WallId);
+                    _ = vm.SetWallIdAsync($"{item.ProjectName}/{item.WallId}");
             });
         }
 

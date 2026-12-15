@@ -8,6 +8,7 @@ using CncWallStation.Services.Configs;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using XBrace.Production.Services;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using RelayCommand = CncWallStation.Commands.RelayCommand;
@@ -124,10 +125,13 @@ public partial class JsonEditPageViewModel : ObservableObject
     // ==================== 构造函数 ====================
 
     private readonly WorkstationSession _session;
+    private readonly IWallDataReader _reader;
 
-    public JsonEditPageViewModel(IWallAppService wallAppService, JsonKeyTranslationConfig translationConfig, WorkstationSession session)
+    public JsonEditPageViewModel(IWallAppService wallAppService, JsonKeyTranslationConfig translationConfig,
+        WorkstationSession session, IWallDataReader reader)
     {
         _wallAppService = wallAppService;
+        _reader = reader;
         _session = session;
         _translationConfig = translationConfig;
 
@@ -158,6 +162,10 @@ public partial class JsonEditPageViewModel : ObservableObject
     /// </summary>
     public async Task LoadAsync()
     {
+        _wallDetail = null;
+        JsonText = FormattedJsonText = string.Empty;
+        TreeNodes.Clear();
+        _rootToken = null;
         if (string.IsNullOrWhiteSpace(WallId))
         {
             ShowError("墙体 ID 不能为空");
@@ -170,14 +178,20 @@ public partial class JsonEditPageViewModel : ObservableObject
 
         try
         {
-            _wallDetail = await _wallAppService.GetDetailByWallIdAsync(WallId);
-            if (_wallDetail == null)
+            var detail = await _wallAppService.GetDetailByWallIdAsync(WallId);
+            if (detail == null)
             {
                 ShowError(string.Format(LocalizationService.Instance["JsonStatus_NotFound"], WallId));
                 return;
             }
 
-            JsonText = _wallDetail.BimJsonData ?? string.Empty;
+            if (detail.CentralWallId is long wallId)
+            {
+                var wall = await _reader.WallAsync(wallId);
+                var version = await _reader.VersionAsync(wall.CurrentVersionId!.Value);
+                JsonText = version.BimJson.TrimStart('\uFEFF');
+            }
+            else JsonText = detail.BimJsonData;
             FormattedJsonText = JsonText; // 同时同步编辑区显示
 
             if (string.IsNullOrWhiteSpace(JsonText))
@@ -191,9 +205,10 @@ public partial class JsonEditPageViewModel : ObservableObject
                 ParseAndBuildTree(JsonText);
                 FormatJson();
                 SetStatus(string.Format(LocalizationService.Instance["JsonStatus_LoadSuccess"],
-                    _wallDetail.ProjectName ?? "Unknown", _wallDetail.Floor), "#4CAF50");
+                    detail.ProjectName ?? "Unknown", detail.Floor), "#4CAF50");
             }
 
+            _wallDetail = detail;
             HasChanges = false;
         }
         catch (Exception ex)
@@ -250,12 +265,6 @@ public partial class JsonEditPageViewModel : ObservableObject
                 bimJsonData: saveJson,
                 momJsonData: null,
                 updatedBy: updatedBy
-            );
-
-            // 5. 同步将 PipelineStage 设为 待校验
-            await _wallAppService.UpdatePipelineStageAsync(
-                wallId: _wallDetail.Id,
-                stage: PipelineStage.Imported
             );
 
             // 6. 保存成功后刷新状态

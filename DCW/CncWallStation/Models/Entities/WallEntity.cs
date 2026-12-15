@@ -44,6 +44,15 @@ namespace CncWallStation.Models.Entities
             UpdatedAt = DateTime.Now;
         }
 
+        public long? CentralWallId { get; private set; }
+        public long? CentralVersionId { get; private set; }
+
+        public void LinkProduction(long wallId, long versionId)
+        {
+            CentralWallId = wallId;
+            CentralVersionId = versionId;
+        }
+
         // ==================== 属性 ====================
 
         /// <summary>所属导入批次（外键 → Project.Id）</summary>

@@ -176,8 +176,8 @@
   <data name="Tooltip_BatchImport" xml:space="preserve"><value>批量导入文件夹中的墙体 .mjson 文件</value></data>
   <data name="Tooltip_SingleImport" xml:space="preserve"><value>导入单面墙体的 .mjson 文件</value></data>
   <data name="Tooltip_ExecutePipeline" xml:space="preserve"><value>对选中墙体执行完整管线：校验Bim→转换→校验Mom</value></data>
-  <data name="Tooltip_Audit" xml:space="preserve"><value>审核选中的墙体，锁定数据不可覆盖导入</value></data>
-  <data name="Tooltip_Unaudit" xml:space="preserve"><value>反审核选中的墙体，允许重新导入 BimData 测试</value></data>
+  <data name="Tooltip_Audit" xml:space="preserve"><value>发布所选墙体的最新版本</value></data>
+  <data name="Tooltip_Unaudit" xml:space="preserve"><value>撤回所选墙体尚未开工的版本</value></data>
   <data name="ContextMenu_Copy" xml:space="preserve"><value>📋 复制</value></data>
   <data name="ContextMenu_RenameWall" xml:space="preserve"><value>✏️ 修改墙体名称</value></data>
   <data name="ContextMenu_ViewBimRender" xml:space="preserve"><value>🏗️ 查看BIM模型渲染</value></data>
@@ -701,4 +701,9 @@
   <data name="Manual_Val_RebarHorizontalSameX" xml:space="preserve"><value>{0}（横向）的起点与终点 X 不能相同</value></data>
   <data name="Manual_Val_RebarVerticalSameZ" xml:space="preserve"><value>{0}（纵向）的起点与终点 Z 不能相同</value></data>
   <data name="Auth_LoginProduct" xml:space="preserve"><value>CNC 工位</value></data>
+  <data name="Production_NewVersion" xml:space="preserve"><value>新版本待审核</value></data>
+  <data name="Production_ImportResult" xml:space="preserve"><value>新增墙体 {0}，新版本 {1}，未变化 {2}，跳过 {3}，失败 {4}。</value></data>
+  <data name="Production_SelectWalls" xml:space="preserve"><value>请先选择墙体。</value></data>
+  <data name="Production_ConfirmRelease" xml:space="preserve"><value>发布所选 {0} 面墙的最新版本？已有版本开工后无法替换。</value></data>
+  <data name="Production_ConfirmWithdraw" xml:space="preserve"><value>撤回所选 {0} 面墙的发布？未开工的版本可以撤回，关联任务将取消。</value></data>
 </root>

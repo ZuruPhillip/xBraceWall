@@ -8,6 +8,7 @@ namespace CncWallStation.Models.Dtos
     /// </summary>
     public class WallDto
     {
+        public long? CentralWallId { get; set; }
         /// <summary>主键</summary>
         public long Id { get; set; }
 

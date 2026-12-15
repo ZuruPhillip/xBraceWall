@@ -33,6 +33,9 @@ namespace CncWallStation.ViewModels
 
         // 计时器
         private readonly DispatcherTimer _machiningTimer;
+        private readonly DispatcherTimer _queueTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+        private bool _loadingQueue;
+        private async void PollQueue(object? sender, EventArgs args) => await LoadQueueAsync();
         private DateTime _machiningStartTime;
         private bool _isTimerRunning;
 
@@ -106,6 +109,7 @@ namespace CncWallStation.ViewModels
                 Interval = TimeSpan.FromSeconds(1)
             };
             _machiningTimer.Tick += OnTimerTick;
+            _queueTimer.Tick += PollQueue;
 
             // OPC 订阅回调
             _opcUaService.NodeValuesUpdated += OnOpcNodeValuesUpdated;
@@ -129,6 +133,7 @@ namespace CncWallStation.ViewModels
                     await SubscribeRealtimeNodesAsync();
                 }
 
+                _queueTimer.Start();
                 // 直接加载队列（触发 LoadWallAsync → Load3DWallDataAsync 完整管道）
                 await LoadQueueAsync();
             }
@@ -142,14 +147,18 @@ namespace CncWallStation.ViewModels
         [RelayCommand]
         private async Task LoadQueueAsync()
         {
+            if (_loadingQueue || _disposed) return;
+            _loadingQueue = true;
             try
             {
                 var queue = await _machiningAppService.GetWallQueueAsync(5);
+                if (_disposed || WallQueue.Select(w => (w.Id, w.Status, w.Priority))
+                    .SequenceEqual(queue.Select(w => (w.Id, w.Status, w.Priority)))) return;
                 WallQueue.Clear();
                 foreach (var item in queue)
                     WallQueue.Add(item);
 
-                if (WallQueue.Count > 0)
+                if (CurrentWall == null && WallQueue.Count > 0)
                     SelectedQueueItem = WallQueue[0];
 
                 _logger.LogInformation("加载加工队列: {Count} 条", queue.Count);
@@ -158,6 +167,7 @@ namespace CncWallStation.ViewModels
             {
                 _logger.LogError(ex, "加载队列失败");
             }
+            finally { _loadingQueue = false; }
         }
 
         partial void OnSelectedQueueItemChanged(WallQueueItemDto? value)
@@ -170,12 +180,14 @@ namespace CncWallStation.ViewModels
         {
             try
             {
-                var info = await _machiningAppService.GetWallInfoAsync(item.WallId);
+                var info = await _machiningAppService.GetWallInfoAsync(item.Id);
                 CurrentWall = info;
 
                 if (info != null)
                 {
                     StageBackground = GetStageColor(info.Status);
+                    UpdateButtonStates((ProcessStatus)info.Status);
+                    SetStatus((ProcessStatus)info.Status, StageBackground);
 
                     // 初始化 PLC 数据行
                     await InitPlcLineDataAsync(info.Id);
@@ -665,6 +677,9 @@ namespace CncWallStation.ViewModels
                 SetStatus(ProcessStatus.待质检, "#2196F3");
                 _logger.LogInformation("完成加工: {WallId}, 进入待质检", CurrentWall.WallId);
 
+                CurrentWall = null;
+                SelectedQueueItem = null;
+                WallQueue.Clear();
                 // 刷新队列
                 await LoadQueueAsync();
             }
@@ -765,6 +780,8 @@ namespace CncWallStation.ViewModels
         {
             if (_disposed) return;
             _disposed = true;
+            _queueTimer.Stop();
+            _queueTimer.Tick -= PollQueue;
 
             // 解绑 OPC 事件（关键：单例服务不再持有本实例）
             _opcUaService.NodeValuesUpdated -= OnOpcNodeValuesUpdated;

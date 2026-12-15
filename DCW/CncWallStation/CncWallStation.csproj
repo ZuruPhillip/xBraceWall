@@ -78,6 +78,7 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="../../Shared/XBrace.Station.Wpf/XBrace.Station.Wpf.csproj" />
+	  <ProjectReference Include="../../Shared/XBrace.Production/XBrace.Production.csproj" />
 	</ItemGroup>
 
   <ItemGroup>

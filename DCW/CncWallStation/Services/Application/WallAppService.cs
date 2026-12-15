@@ -15,6 +15,7 @@ namespace CncWallStation.Services.Application
     public class WallAppService : IWallAppService
     {
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly CncProductionJobs _jobs;
         private readonly IMapper _mapper;
         private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<WallAppService> _logger;
@@ -22,11 +23,12 @@ namespace CncWallStation.Services.Application
         public WallAppService(
             IDbContextFactory<AppDbContext> dbFactory,
             IMapper mapper,
-            WorkstationAuthorization authorization, ILogger<WallAppService> logger)
+            WorkstationAuthorization authorization, ILogger<WallAppService> logger, CncProductionJobs jobs)
         {
             _authorization = authorization;
             _dbFactory = dbFactory;
             _mapper = mapper;
+            _jobs = jobs;
             _logger = logger;
         }
 
@@ -132,6 +134,7 @@ namespace CncWallStation.Services.Application
                 .Select(w => new WallDto
                 {
                     Id = w.Id,
+                    CentralWallId = w.CentralWallId,
                     ProjectId = w.ProjectId,
                     ProjectName = w.ProjectName,
                     WallId = w.WallId,
@@ -180,15 +183,12 @@ namespace CncWallStation.Services.Application
             return _mapper.Map<WallDetailDto>(entity);
         }
 
-        public async Task<WallDetailDto?> GetDetailByWallIdAsync(string wallId)
+        public async Task<WallDetailDto?> GetDetailByWallIdAsync(string wallId, string? projectName = null)
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
 
-            var entity = await db.Walls
-                .Include(w => w.Project)
-                .Include(w => w.ValidationErrors)
-                .AsNoTracking()
-                .FirstOrDefaultAsync(w => w.WallId == wallId);
+            var entity = await WallLookup.FindAsync(db.Walls.Include(w => w.Project)
+                .Include(w => w.ValidationErrors).AsNoTracking(), wallId, projectName);
 
             if (entity == null)
                 return null;
@@ -268,6 +268,11 @@ namespace CncWallStation.Services.Application
             await _authorization.RequireAsync(Permission.EditWall);
             await using var db = await _dbFactory.CreateDbContextAsync();
 
+            foreach (var wall in walls)
+            {
+                var central = await _jobs.ImportDraftAsync(wall, wall.BimJsonData);
+                wall.LinkProduction(central.Id, central.CurrentVersionId!.Value);
+            }
             await db.Walls.AddRangeAsync(walls);
             await db.SaveChangesAsync();
 
@@ -334,7 +339,14 @@ namespace CncWallStation.Services.Application
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
                 ?? throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            wall.UpdateJsonData(bimJsonData, momJsonData, updatedBy);
+            if (bimJsonData != null)
+            {
+                var central = await _jobs.ImportDraftAsync(wall, bimJsonData);
+                await _jobs.SynchronizeWallAsync(central.Id);
+                await db.Entry(wall).ReloadAsync();
+                if (wall.CentralVersionId != central.CurrentVersionId) return;
+            }
+            wall.UpdateJsonData(null, momJsonData, updatedBy);
             await db.SaveChangesAsync();
 
             _logger.LogInformation("手动编辑 JSON: WallId={WallId}", wallId);
@@ -354,7 +366,7 @@ namespace CncWallStation.Services.Application
             _logger.LogInformation("更新墙体名称: WallId={WallId}, WallName={WallName}", wallId, wallName);
         }
 
-        public async Task SyncBimDataAsync(long wallId, string bimJsonData, string schemaVersion, string wallName, string updatedBy)
+        public async Task SyncBimDataAsync(long wallId, string bimJsonData, string schemaVersion, string wallName, string updatedBy, int? floor = null)
         {
             updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -362,7 +374,11 @@ namespace CncWallStation.Services.Application
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
                 ?? throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            wall.SyncBimData(bimJsonData, schemaVersion, wallName, updatedBy);
+            var central = await _jobs.ImportDraftAsync(wall, bimJsonData, floor);
+            await _jobs.SynchronizeWallAsync(central.Id);
+            await db.Entry(wall).ReloadAsync();
+            if (wall.CentralVersionId != central.CurrentVersionId) return;
+            wall.UpdateWallName(wallName, updatedBy);
             await db.SaveChangesAsync();
 
             _logger.LogInformation("同步更新 BimData: WallId={WallId}, SchemaVer={SchemaVer}", wallId, schemaVersion);
@@ -376,7 +392,7 @@ namespace CncWallStation.Services.Application
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId)
                 ?? throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            wall.SetAuditStatus(auditStatus, updatedBy);
+            await _jobs.AuditAsync(wall, auditStatus == (int)AuditStatus.已审核);
             await db.SaveChangesAsync();
 
             _logger.LogInformation("设置审核状态: WallId={WallId}, AuditStatus={AuditStatus}", wallId, auditStatus);
@@ -393,7 +409,7 @@ namespace CncWallStation.Services.Application
 
             foreach (var wall in walls)
             {
-                wall.SetAuditStatus(auditStatus, updatedBy);
+                await _jobs.AuditAsync(wall, auditStatus == (int)AuditStatus.已审核);
             }
 
             await db.SaveChangesAsync();

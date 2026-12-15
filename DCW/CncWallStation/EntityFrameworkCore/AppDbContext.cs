@@ -107,6 +107,9 @@ namespace CncWallStation.EntityFrameworkCore
                 entity.Property(w => w.Id)
                     .ValueGeneratedOnAdd();
 
+                entity.HasIndex(w => w.CentralWallId).IsUnique().HasDatabaseName("UX_Wall_CentralWallId");
+                entity.Property(w => w.CentralVersionId).IsConcurrencyToken();
+                entity.Property(w => w.Status).IsConcurrencyToken();
                 // 唯一约束：同一版本内 WallId 不重复
                 entity.HasIndex(w => new { w.ProjectId, w.WallId }).IsUnique();
 

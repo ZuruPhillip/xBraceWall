@@ -134,7 +134,9 @@ namespace CncWallStation.Models
 		public int AuditStatus { get; set; } = 0;
 
 		/// <summary>审核状态显示文本</summary>
-		public string AuditStatusText =>
+		public bool HasPendingVersion { get; set; }
+
+        public string AuditStatusText => HasPendingVersion ? LocalizationService.Instance["Production_NewVersion"] :
 			LocalizationService.Instance.CurrentLanguage.StartsWith("en")
 				? AuditStatusExtensions.FromInt(AuditStatus).ToDisplayTextEn()
 				: AuditStatusExtensions.FromInt(AuditStatus).ToDisplayText();

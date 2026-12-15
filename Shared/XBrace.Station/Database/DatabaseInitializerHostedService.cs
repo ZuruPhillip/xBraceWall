@@ -1,4 +1,5 @@
 using System.IO;
+using System.Resources;
 using XBrace.Station.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -152,13 +153,10 @@ namespace XBrace.Station.Database
 
             await db.Database.EnsureCreatedAsync(cancellationToken);
 
-            using var accountSchema = typeof(DatabaseInitializerHostedService).Assembly
-                .GetManifestResourceStream("09_upgrade_workstation_users.sql")
-                ?? throw new InvalidOperationException("Workstation account schema is missing.");
-            using var accountSchemaReader = new StreamReader(accountSchema);
-            var accountSql = await accountSchemaReader.ReadToEndAsync(cancellationToken);
-            foreach (var statement in accountSql.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                await db.Database.ExecuteSqlRawAsync(statement, cancellationToken);
+            await ExecuteAccountScriptAsync(db, "09_upgrade_workstation_users.sql", cancellationToken);
+            // Explicit bootstrap lets an installer choose the first administrator interactively.
+            if (!Environment.GetCommandLineArgs().Skip(1).SequenceEqual(new[] { "--bootstrap-admin" }))
+                await ExecuteAccountScriptAsync(db, "10_seed_workstation_admin.sql", cancellationToken);
 
             foreach (var schema in _schemas)
                 await schema.CreateOrUpgradeAsync(cancellationToken);
@@ -190,6 +188,16 @@ namespace XBrace.Station.Database
                     CONSTRAINT FK_OpcNode_OpcNodeGroup_GroupId
                         FOREIGN KEY (GroupId) REFERENCES OpcNodeGroup (Id) ON DELETE SET NULL
                 );", cancellationToken);
+        }
+
+        private static async Task ExecuteAccountScriptAsync(StationDbContext db, string name, CancellationToken cancellationToken)
+        {
+            using var stream = typeof(DatabaseInitializerHostedService).Assembly.GetManifestResourceStream(name)
+                ?? throw new MissingManifestResourceException(name);
+            using var reader = new StreamReader(stream);
+            // A multi-statement command keeps the guard lock and insert on the same connection.
+            var sql = await reader.ReadToEndAsync(cancellationToken);
+            await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
         }
     }
 }

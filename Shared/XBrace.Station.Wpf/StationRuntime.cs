@@ -27,6 +27,12 @@ public sealed class StationRuntime
     public static StationRuntime Create<TDbContext>(Application app, StationOptions options,
         Action<IServiceCollection> configureStation) where TDbContext : StationDbContext
     {
+        return Create<TDbContext>(app, options, (services, _) => configureStation(services));
+    }
+
+    public static StationRuntime Create<TDbContext>(Application app, StationOptions options,
+        Action<IServiceCollection, IConfiguration> configureStation) where TDbContext : StationDbContext
+    {
         RegisterGlobalExceptionHandlers(app);
         var host = Host.CreateDefaultBuilder()
             .UseContentRoot(AppContext.BaseDirectory)
@@ -67,14 +73,14 @@ public sealed class StationRuntime
                 services.AddTransient<MainWindow>();
                 services.AddScoped<MainPageViewModel>();
                 services.AddScoped<MainViewModel>();
-                configureStation(services);
+                configureStation(services, context.Configuration);
                 services.AddSharedStationPages();
             })
             .Build();
         return new StationRuntime(app, host);
     }
 
-    public async Task StartAsync(string[] args)
+    public async Task StartAsync(string[] args, Func<IServiceProvider, string[], Task<bool>>? onLogin = null)
     {
         try
         {
@@ -106,6 +112,11 @@ public sealed class StationRuntime
                 await using var scope = _host.Services.CreateAsyncScope();
                 var session = scope.ServiceProvider.GetRequiredService<WorkstationSession>();
                 session.Start(identity);
+                if (onLogin != null && await onLogin(scope.ServiceProvider, args))
+                {
+                    session.End();
+                    break;
+                }
                 var mainWindow = scope.ServiceProvider.GetRequiredService<MainWindow>();
                 _app.MainWindow = mainWindow;
                 try

@@ -580,10 +580,10 @@
     <value>Execute full pipeline on selected walls: Validate Bim → Convert → Validate Mom</value>
   </data>
   <data name="Tooltip_Audit" xml:space="preserve">
-    <value>Audit selected walls and lock data from overwrite imports</value>
+    <value>Release the latest version of each selected wall</value>
   </data>
   <data name="Tooltip_Unaudit" xml:space="preserve">
-    <value>Unaudit selected walls to allow BimData re-import for testing</value>
+    <value>Withdraw selected releases that have not entered production</value>
   </data>
   <data name="ContextMenu_Copy" xml:space="preserve">
     <value>📋 Copy</value>
@@ -1904,4 +1904,9 @@ Please enter new wall name:</value>
     <value>{0} (vertical): start and end Z cannot be equal</value>
   </data>
   <data name="Auth_LoginProduct" xml:space="preserve"><value>CNC Workstation</value></data>
+  <data name="Production_NewVersion" xml:space="preserve"><value>Revision pending</value></data>
+  <data name="Production_ImportResult" xml:space="preserve"><value>New walls {0}, revisions {1}, unchanged {2}, skipped {3}, failed {4}.</value></data>
+  <data name="Production_SelectWalls" xml:space="preserve"><value>Select at least one wall.</value></data>
+  <data name="Production_ConfirmRelease" xml:space="preserve"><value>Release the latest version of the {0} selected walls? A version already in production cannot be replaced.</value></data>
+  <data name="Production_ConfirmWithdraw" xml:space="preserve"><value>Withdraw releases for the {0} selected walls? Unstarted versions can be withdrawn and their tasks will be cancelled.</value></data>
 </root>

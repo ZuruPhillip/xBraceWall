@@ -299,7 +299,7 @@ namespace CncWallStation.Services.Application
             }
             else
             {
-                existing = await _wallAppService.GetDetailByWallIdAsync(wallId);
+                existing = await _wallAppService.GetDetailByWallIdAsync(wallId, projectName);
 
                 // 项目存在同名重复记录，按名称比较避免误判冲突
                 if (existing != null
@@ -352,7 +352,7 @@ namespace CncWallStation.Services.Application
 
                     // 保留原来源（自动导入/手动创建），仅同步 BimData 与楼层
                     await _wallAppService.SyncBimDataAsync(
-                        existing.Id, bimJson, schemaVersion, config.WallName, operatorName);
+                        existing.Id, bimJson, schemaVersion, config.WallName, operatorName, config.Floor);
                     await UpdateFloorAsync(existing.Id, config.Floor, operatorName);
 
                     _logger.LogInformation(

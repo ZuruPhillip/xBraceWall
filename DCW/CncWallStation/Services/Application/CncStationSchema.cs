@@ -16,8 +16,7 @@ public sealed class CncStationSchema(IDbContextFactory<AppDbContext> factory, IL
         catch (Exception ex)
         {
             logger.LogError(ex,
-                "检查/补充 Wall.SourceType 列失败，墙体相关查询可能报 Unknown column 'w.SourceType'。" +
-                "请手工执行：ALTER TABLE Wall ADD COLUMN SourceType TINYINT NOT NULL DEFAULT 0;");
+                "无法升级本地 Wall 表，请核对数据库权限并执行 07 和 10 升级脚本。");
         }
     }
 
@@ -36,6 +35,19 @@ public sealed class CncStationSchema(IDbContextFactory<AppDbContext> factory, IL
 
         if (wallTableCount == 0)
             return;
+
+        var columns = db.Database.SqlQueryRaw<string>(
+            "SELECT COLUMN_NAME AS Value FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Wall'"
+        ).AsEnumerable().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (!columns.Contains("CentralWallId"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Wall ADD COLUMN CentralWallId BIGINT NULL", cancellationToken);
+        if (!columns.Contains("CentralVersionId"))
+            await db.Database.ExecuteSqlRawAsync("ALTER TABLE Wall ADD COLUMN CentralVersionId BIGINT NULL", cancellationToken);
+        var hasIndex = await db.Database.SqlQueryRaw<int>(
+            "SELECT COUNT(*) AS Value FROM INFORMATION_SCHEMA.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'Wall' AND INDEX_NAME = 'UX_Wall_CentralWallId'"
+        ).SingleAsync(cancellationToken);
+        if (hasIndex == 0)
+            await db.Database.ExecuteSqlRawAsync("CREATE UNIQUE INDEX UX_Wall_CentralWallId ON Wall (CentralWallId)", cancellationToken);
 
         var columnCount = db.Database.SqlQueryRaw<int>(
             "SELECT COUNT(*) AS Value FROM INFORMATION_SCHEMA.COLUMNS " +

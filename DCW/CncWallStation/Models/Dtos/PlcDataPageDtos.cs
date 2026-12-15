@@ -97,6 +97,7 @@ namespace CncWallStation.Models.Dtos
     /// </summary>
     public class WallInfoDto
     {
+        public long? CentralVersionId { get; set; }
         public long Id { get; set; }
         public string WallId { get; set; } = string.Empty;
         public string WallName { get; set; } = string.Empty;

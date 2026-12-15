@@ -225,6 +225,8 @@ mysql -h 10.33.120.30 -P 3306 -u root --default-character-set=utf8mb4 DcwCncStat
 
 ---
 
+After provisioning the CNC schema, run the [workstation account schema](../../Shared/XBrace.Station/Database/Sql/09_upgrade_workstation_users.sql) followed by the [initial administrator seed](../../Shared/XBrace.Station/Database/Sql/10_seed_workstation_admin.sql) against `DcwCncStation`. The seed creates `admin` in an empty user table. The first sign-in prompts for a new password. Apply these same two scripts when provisioning with the GUI below.
+
 ## 5 Method 2: GUI Client Setup
 
 Using MySQL Workbench as the example:

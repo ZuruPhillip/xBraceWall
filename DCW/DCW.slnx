@@ -7,4 +7,6 @@
   <Project Path="../SpliceStation/SpliceStation.csproj" />
   <Project Path="CncWallStation.Tests/CncWallStation.Tests.csproj" />
   <Project Path="CncWallStation/CncWallStation.csproj" />
+  <Project Path="../Shared/XBrace.Production/XBrace.Production.csproj" />
+  <Project Path="../Shared/XBrace.Production.Tests/XBrace.Production.Tests.csproj" />
 </Solution>

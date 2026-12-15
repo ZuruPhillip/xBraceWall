@@ -18,7 +18,7 @@ namespace CncWallStation.Services.Application
         Task<WallDetailDto?> GetDetailAsync(long wallId);
 
         /// <summary>按 WallId（字符串）获取墙体详情</summary>
-        Task<WallDetailDto?> GetDetailByWallIdAsync(string wallId);
+        Task<WallDetailDto?> GetDetailByWallIdAsync(string wallId, string? projectName = null);
 
         /// <summary>按项目名称获取墙体列表（简单查询）</summary>
         Task<List<WallDto>> GetByProjectNameAsync(string projectName);
@@ -60,7 +60,7 @@ namespace CncWallStation.Services.Application
         Task UpdateWallNameAsync(long wallId, string wallName, string updatedBy);
 
         /// <summary>同步更新 BimData（仅未审核墙体，替换BimJson+清空MomData+重置管线）</summary>
-        Task SyncBimDataAsync(long wallId, string bimJsonData, string schemaVersion, string wallName, string updatedBy);
+        Task SyncBimDataAsync(long wallId, string bimJsonData, string schemaVersion, string wallName, string updatedBy, int? floor = null);
 
         /// <summary>设置审核状态（单条）</summary>
         Task SetAuditStatusAsync(long wallId, int auditStatus, string updatedBy);

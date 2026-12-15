@@ -1,4 +1,6 @@
 using AutoMapper;
+using Microsoft.Extensions.Configuration;
+using XBrace.Production;
 using CncWallStation.Services.Application;
 using CncWallStation.Services.Configs;
 using CncWallStation.Services.DataCheck;
@@ -15,7 +17,7 @@ namespace CncWallStation;
 
 internal static class StationRegistration
 {
-    internal static void Configure(IServiceCollection services)
+    internal static void Configure(IServiceCollection services, IConfiguration configuration)
     {
         services.AddSingleton(_ =>
         {
@@ -24,6 +26,8 @@ internal static class StationRegistration
             return config.CreateMapper();
         });
         services.AddConventionalServices(typeof(App).Assembly);
+        services.AddXBraceProduction(configuration, ProcessCode.Cnc);
+        services.AddScoped<CncProductionJobs>();
         services.AddTransient<BimJsonDeserializer>();
         services.AddSingleton<JsonKeyTranslationConfig>();
         services.AddSingleton<DataCheckValidatorFactory>();

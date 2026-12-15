@@ -345,7 +345,7 @@ namespace CncWallStation.ViewModels
                     return;
                 }
 
-                var nodeCount = await _plcDataAppService.SendAsync(WallInfo.Id, allInstructions);
+                var nodeCount = await _plcDataAppService.SendAsync(WallInfo.Id, allInstructions, WallInfo.CentralVersionId);
 
                 System.Windows.MessageBox.Show(
                     $"指令下发成功！\n\n共发送 {allInstructions.Count} 条指令，{nodeCount} 个节点。",
@@ -464,7 +464,7 @@ namespace CncWallStation.ViewModels
                     }
                 }
 
-                await _plcDataAppService.SaveDraftAsync(WallInfo.Id, entities, updatedBy);
+                await _plcDataAppService.SaveDraftAsync(WallInfo.Id, entities, updatedBy, WallInfo.CentralVersionId);
 
                 // 重新加载以获取数据库生成的 Id
                 var savedEntities = await _plcDataAppService.LoadInstructionsAsync(WallInfo.Id);

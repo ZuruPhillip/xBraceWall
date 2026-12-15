@@ -17,8 +17,9 @@ public partial class App : Application
     {
         var options = new StationOptions("SpliceStation",
             new ResourceManager("SpliceStation.Resources.Strings", typeof(App).Assembly));
-        _runtime = StationRuntime.Create<AppDbContext>(this, options, services =>
+        _runtime = StationRuntime.Create<AppDbContext>(this, options, (services, configuration) =>
         {
+            XBrace.Production.ProductionServices.AddXBraceProduction(services, configuration, XBrace.Production.ProcessCode.Splice);
             services.AddConventionalServices(typeof(App).Assembly);
             services.AddStationPage<HomePage>("Home", Permission.Walls);
         });
@@ -27,7 +28,12 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        await _runtime.StartAsync(e.Args);
+        await _runtime.StartAsync(e.Args, (services, _) =>
+        {
+            if (services.GetRequiredService<XBrace.Production.ProductionSchemaGuard>().TakeNotice() is string notice)
+                MessageBox.Show(notice, "AACWallProduction");
+            return Task.FromResult(false);
+        });
     }
 
     protected override async void OnExit(ExitEventArgs e)

@@ -1,4 +1,4 @@
-using BimWallData.VersionMappers;
+using XBrace.Production.Services;
 using XBrace.Station.Wpf.ViewModels;
 using XBrace.Station.Security;
 using XBrace.Station.Localization;
@@ -8,7 +8,6 @@ using CncWallStation.Models.Entities;
 using CncWallStation.Models.Enums;
 using CncWallStation.Services;
 using CncWallStation.Services.Application;
-using CncWallStation.VersionMappers;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using JetBrains.Annotations;
@@ -25,7 +24,9 @@ namespace CncWallStation.ViewModels
     {
         private readonly ILogger<WallListPageViewModel> _logger;
         private readonly IWallAppService _wallAppService;
-        private readonly IProjectAppService _projectAppService;
+        private readonly IMjsonImportService _imports;
+        private readonly CncProductionJobs _jobs;
+        private HashSet<long> _pendingVersions = new();
         private readonly IPipelineService _pipelineService;
 
         // ==================== 全量数据缓存（当前筛选结果） ====================
@@ -158,7 +159,7 @@ namespace CncWallStation.ViewModels
         public WallListPageViewModel(
             ILogger<WallListPageViewModel> logger,
             IWallAppService wallAppService,
-            IProjectAppService projectAppService,
+            IMjsonImportService imports, CncProductionJobs jobs,
             IPipelineService pipelineService,
             MainPageViewModel mainPageViewModel, WorkstationSession session,
             WorkstationAuthorization authorization)
@@ -167,7 +168,8 @@ namespace CncWallStation.ViewModels
             _authorization = authorization;
             _logger = logger;
             _wallAppService = wallAppService;
-            _projectAppService = projectAppService;
+            _imports = imports;
+            _jobs = jobs;
             _pipelineService = pipelineService;
             _mainPageViewModel = mainPageViewModel;
 
@@ -227,184 +229,7 @@ namespace CncWallStation.ViewModels
 
             try
             {
-                var rootFolder = dialog.FolderName;
-                var projectName = Path.GetFileName(rootFolder);
-
-                // 扫描数字命名的楼层子文件夹
-                var floorFolders = new List<(int FloorIndex, string FolderPath)>();
-                foreach (var subDir in Directory.GetDirectories(rootFolder))
-                {
-                    var dirName = Path.GetFileName(subDir);
-                    if (int.TryParse(dirName, out var floorIndex))
-                        floorFolders.Add((floorIndex, subDir));
-                }
-
-                if (floorFolders.Count == 0)
-                {
-                    ImportProgressMessage = "未找到有效的楼层文件夹";
-                    MessageBox.Show("根目录下未找到任何数字命名的楼层子文件夹（如 0、1、2）。\n请确认所选文件夹结构是否正确。",
-                        "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    await Task.Delay(1500);
-                    return;
-                }
-
-                // 收集所有待处理的 .mjson 文件信息
-                var fileEntries = new List<(string FilePath, int FloorIndex, string WallId)>();
-                var skipReasons = new List<string>();
-
-                foreach (var (floorIndex, floorPath) in floorFolders.OrderBy(f => f.FloorIndex))
-                {
-                    var wallsPath = Path.Combine(floorPath, "Walls");
-                    if (!Directory.Exists(wallsPath))
-                    {
-                        skipReasons.Add($"楼层文件夹 \"{floorIndex}\" 下缺少 \"Walls\" 子文件夹，已跳过");
-                        _logger.LogWarning("楼层 {FloorIndex} 缺少 Walls 子文件夹: {Path}", floorIndex, floorPath);
-                        continue;
-                    }
-
-                    var mjsonFiles = Directory.GetFiles(wallsPath, "*.mjson");
-                    foreach (var file in mjsonFiles)
-                    {
-                        var wallId = Path.GetFileNameWithoutExtension(file);
-                        fileEntries.Add((file, floorIndex, wallId));
-                    }
-                }
-
-                if (fileEntries.Count == 0)
-                {
-                    ImportProgressMessage = "未找到任何 .mjson 文件";
-                    if (skipReasons.Count > 0)
-                    {
-                        var skipMsg = string.Join("\n", skipReasons);
-                        _logger.LogWarning("导入跳过原因:\n{Reasons}", skipMsg);
-                    }
-                    MessageBox.Show("在楼层文件夹的 Walls 子目录中未找到任何 .mjson 文件。",
-                        "提示", MessageBoxButton.OK, MessageBoxImage.Information);
-                    await Task.Delay(1500);
-                    return;
-                }
-
-                ImportProgressMax = fileEntries.Count;
-                int newCount = 0;
-                int syncCount = 0;
-                int skipAuditedCount = 0;
-                int failCount = 0;
-                int skipLgsWallCount = 0;
-                var hostName = Environment.MachineName;
-                var importedBy = _session.Current?.Username ?? string.Empty;
-
-                // 预先批量查询已审核和已存在的 WallId
-                var allWallIds = fileEntries.Select(f => f.WallId).ToList();
-                var auditedWallIds = await _wallAppService.GetAuditedWallIdsAsync(allWallIds);
-                var existingWallIds = await _wallAppService.GetExistingWallIdsAsync(allWallIds);
-
-				// 创建项目批次
-				var projectId = await _projectAppService.CreateProjectAsync(
-                    projectName, rootFolder, hostName, importedBy, fileEntries.Count);
-
-                var newWalls = new List<WallEntity>();
-
-                for (int i = 0; i < fileEntries.Count; i++)
-                {
-                    var (filePath, floorIndex, wallId) = fileEntries[i];
-                    var fileName = Path.GetFileName(filePath);
-                    var floor = floorIndex + 1;
-
-                    ImportProgressValue = i + 1;
-                    ImportProgressMessage = $"正在处理: {fileName} ({i + 1}/{fileEntries.Count})";
-
-                    try
-                    {
-                        var jsonContent = await File.ReadAllTextAsync(filePath);
-                        var schemaVer = BimDataVersionResolver.ResolveVersion(jsonContent);
-
-                        // 提取墙体名称
-                        var wallName = ExtractWallName(jsonContent);
-
-                        // 判断是否为 LGS Wall（含有 tracks 或 nogs 字段）
-                        if (IsLgsWall(jsonContent))
-                        {
-                            skipLgsWallCount++;
-                            _logger.LogInformation("LGS Wall 已过滤: WallId={WallId}, File={FileName}", wallId, fileName);
-                            continue;
-                        }
-
-                        if (auditedWallIds.Contains(wallId))
-                        {
-                            // 已审核 → 跳过
-                            skipAuditedCount++;
-                            _logger.LogWarning("墙体已审核，跳过导入: WallId={WallId}", wallId);
-                        }
-                        else if (existingWallIds.Contains(wallId))
-                        {
-                            // 已存在且未审核 → 同步更新（替换BimJson+清空MomData+重置管线）
-                            // 需要先找到已存在实体的 Id
-                            var existing = await _wallAppService.GetDetailByWallIdAsync(wallId);
-                            if (existing != null)
-                            {
-                                await _wallAppService.SyncBimDataAsync(existing.Id, jsonContent, schemaVer, wallName, importedBy);
-                                syncCount++;
-                                _logger.LogInformation("同步更新 BimData: WallId={WallId}, SchemaVer={SchemaVer}", wallId, schemaVer);
-                            }
-                        }
-                        else
-                        {
-                            // 不存在 → 新建
-                            var wall = new WallEntity(
-                                projectId,
-                                wallId,
-                                projectName,
-                                floor,
-                                jsonContent,
-                                wallName,
-                                schemaVer);
-                            newWalls.Add(wall);
-                            newCount++;
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        failCount++;
-                        _logger.LogError(ex, "读取文件失败: {FilePath}", filePath);
-                    }
-
-                    if (i % 10 == 0)
-                        await Task.Delay(1);
-                }
-
-                // 批量插入新墙体
-                if (newWalls.Count > 0)
-                {
-                    await _wallAppService.InsertManyAsync(newWalls);
-                }
-
-                var statusMsg = $"导入完成：新增 {newCount}，同步更新 {syncCount}";
-                if (skipLgsWallCount > 0)
-                    statusMsg += $"，过滤LGS墙体 {skipLgsWallCount}";
-                if (skipAuditedCount > 0)
-                    statusMsg += $"，跳过已审核 {skipAuditedCount}";
-                if (failCount > 0)
-                    statusMsg += $"，失败 {failCount}";
-                ImportProgressMessage = statusMsg;
-
-                if (skipAuditedCount > 0 || skipLgsWallCount > 0)
-                {
-                    var detailMsg = "";
-                    if (skipLgsWallCount > 0)
-                        detailMsg += $"已过滤 {skipLgsWallCount} 面 LGS Wall 墙体（含 tracks/nogs 字段的轻钢龙骨墙体不导入）。\n";
-                    if (skipAuditedCount > 0)
-                        detailMsg += "已审核的墙体已被保护，未覆盖其数据。";
-                    MessageBox.Show(
-                        statusMsg + "\n\n" + detailMsg,
-                        "导入结果", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-
-                await Task.Delay(2000);
-                await ApplyFiltersAsync();
-                await UpdateAvailableFloorsAsync();
-
-                _logger.LogInformation("批量导入完成: 项目={ProjectName}, 新增{New}, 同步{Sync}, 过滤LGS{Lgs}, 跳过已审核{Skip}, 失败{Fail}",
-                    projectName, newCount, syncCount, skipLgsWallCount, skipAuditedCount, failCount);
+                await ShowImportResultAsync(await _imports.ImportFolderAsync(dialog.FolderName));
             }
             catch (Exception ex)
             {
@@ -435,69 +260,7 @@ namespace CncWallStation.ViewModels
 
             try
             {
-                var filePath = dialog.FileName;
-                var fileName = Path.GetFileName(filePath);
-                var wallId = Path.GetFileNameWithoutExtension(filePath);
-
-                // 读取文件
-                var jsonContent = await File.ReadAllTextAsync(filePath);
-                var schemaVer = BimDataVersionResolver.ResolveVersion(jsonContent);
-                var wallName = ExtractWallName(jsonContent);
-                var importedBy = _session.Current?.Username ?? string.Empty;
-                var hostName = Environment.MachineName;
-
-                // 判断是否为 LGS Wall（含有 tracks 或 nogs 字段）
-                if (IsLgsWall(jsonContent))
-                {
-                    MessageBox.Show($"墙体 \"{wallId}\" 为 LGS Wall，不允许导入。\n\n请使用专门的 LGS 墙体导入流程。",
-                        "LGS Wall 已过滤", MessageBoxButton.OK, MessageBoxImage.Information);
-                    _logger.LogInformation("LGS Wall 已过滤（单墙导入）: WallId={WallId}", wallId);
-                    return;
-                }
-
-                // 检查是否已审核
-                var auditedIds = await _wallAppService.GetAuditedWallIdsAsync(new[] { wallId });
-                if (auditedIds.Contains(wallId))
-                {
-                    MessageBox.Show($"墙体 \"{wallId}\" 已审核，不允许覆盖导入。\n请先执行反审核操作。",
-                        "导入被阻止", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    return;
-                }
-
-                // 检查是否已存在
-                var existing = await _wallAppService.GetDetailByWallIdAsync(wallId);
-                if (existing != null)
-                {
-                    // 已存在且未审核 → 同步更新
-                    var confirmResult = MessageBox.Show(
-                        $"墙体 \"{wallId}\" 已存在（未审核），是否同步更新 BimData？\n\n更新后将替换 BimJson、清空 MomData、重置管线阶段和生产状态。",
-                        "确认同步更新", MessageBoxButton.YesNo, MessageBoxImage.Question);
-
-                    if (confirmResult != MessageBoxResult.Yes)
-                        return;
-
-                    await _wallAppService.SyncBimDataAsync(existing.Id, jsonContent, schemaVer, wallName, importedBy);
-                    MessageBox.Show($"墙体 \"{wallId}\" BimData 已同步更新。\n版本号: {schemaVer}",
-                        "同步完成", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-                else
-                {
-					// 不存在 → 新建 + 创建项目批次
-					var projectName = Path.GetFileName(Path.GetDirectoryName(filePath)) ?? "单墙导入";
-					var projectId = await _projectAppService.CreateProjectAsync(
-                        projectName, Path.GetDirectoryName(filePath) ?? "", hostName, importedBy, 1);
-
-                    var wall = new WallEntity(projectId, wallId, projectName, 1, jsonContent, wallName, schemaVer);
-                    await _wallAppService.InsertManyAsync(new List<WallEntity> { wall });
-
-                    MessageBox.Show($"墙体 \"{wallId}\" 已成功导入。\n版本号: {schemaVer}",
-                        "导入完成", MessageBoxButton.OK, MessageBoxImage.Information);
-                }
-
-                await ApplyFiltersAsync();
-                await UpdateAvailableFloorsAsync();
-
-                _logger.LogInformation("单墙导入完成: WallId={WallId}, File={FileName}", wallId, fileName);
+                await ShowImportResultAsync(await _imports.ImportFileAsync(dialog.FileName));
             }
             catch (Exception ex)
             {
@@ -673,68 +436,34 @@ namespace CncWallStation.ViewModels
 
         // ==================== 命令：审核 ====================
         [RelayCommand(CanExecute = nameof(CanAuditWall))]
-        private async Task AuditSelectedAsync()
-        {
-            if (!SelectedItems.Any())
-            {
-                MessageBox.Show("请先选择要审核的墙体", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
-            }
+        private Task AuditSelectedAsync() => ChangeReleaseAsync(true);
 
-            var result = MessageBox.Show(
-                $"确认审核选中的 {SelectedItems.Count} 面墙体？\n审核后将锁定数据，不可覆盖导入 BimData。",
-                "确认审核", MessageBoxButton.YesNo, MessageBoxImage.Question);
-
-            if (result != MessageBoxResult.Yes)
-                return;
-
-            var updatedBy = _session.Current?.Username ?? string.Empty;
-            var wallIds = SelectedItems.Select(i => i.Id).ToList();
-
-            await _wallAppService.SetAuditStatusBatchAsync(wallIds, (int)AuditStatus.已审核, updatedBy);
-
-            foreach (var item in SelectedItems)
-            {
-                item.AuditStatus = (int)AuditStatus.已审核;
-                item.UpdatedBy = updatedBy;
-                item.UpdatedAt = DateTime.Now;
-            }
-
-            RefreshDisplay();
-            _logger.LogInformation("批量审核: {Count}条", SelectedItems.Count);
-        }
-
-        // ==================== 命令：反审核 ====================
         [RelayCommand(CanExecute = nameof(CanAuditWall))]
-        private async Task UnauditSelectedAsync()
+        private Task UnauditSelectedAsync() => ChangeReleaseAsync(false);
+
+        private async Task ChangeReleaseAsync(bool publish)
         {
-            if (!SelectedItems.Any())
+            var ids = SelectedItems.Select(i => i.Id).ToList();
+            var loc = LocalizationService.Instance;
+            var title = loc[publish ? "Button_Audit" : "Button_Unaudit"];
+            if (ids.Count == 0)
             {
-                MessageBox.Show("请先选择要反审核的墙体", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(loc["Production_SelectWalls"], title, MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-
-            var result = MessageBox.Show(
-                $"确认反审核选中的 {SelectedItems.Count} 面墙体？\n反审核后可以重新导入 BimData 进行测试。",
-                "确认反审核", MessageBoxButton.YesNo, MessageBoxImage.Question);
-
-            if (result != MessageBoxResult.Yes)
-                return;
-
-            var updatedBy = _session.Current?.Username ?? string.Empty;
-            var wallIds = SelectedItems.Select(i => i.Id).ToList();
-
-            await _wallAppService.SetAuditStatusBatchAsync(wallIds, (int)AuditStatus.未审核, updatedBy);
-
-            foreach (var item in SelectedItems)
+            var prompt = string.Format(loc[publish ? "Production_ConfirmRelease" : "Production_ConfirmWithdraw"], ids.Count);
+            if (MessageBox.Show(prompt, title, MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            try
             {
-                item.AuditStatus = (int)AuditStatus.未审核;
-                item.UpdatedBy = updatedBy;
-                item.UpdatedAt = DateTime.Now;
+                var status = publish ? AuditStatus.已审核 : AuditStatus.未审核;
+                await _wallAppService.SetAuditStatusBatchAsync(ids, (int)status, _session.Current?.Username ?? string.Empty);
             }
-
-            RefreshDisplay();
-            _logger.LogInformation("批量反审核: {Count}条", SelectedItems.Count);
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "变更墙体发布状态失败");
+                MessageBox.Show(ex.Message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            await ApplyFiltersAsync();
         }
 
         // ==================== 命令：提高优先级（Priority+1） ====================
@@ -969,7 +698,7 @@ namespace CncWallStation.ViewModels
             {
                 if (page is Views.BimDataRenderPage bimPage && bimPage.DataContext is BimDataRenderViewModel vm)
                 {
-                    _ = vm.SearchAndLoadAsync(item.WallId);
+                    _ = vm.SearchAndLoadAsync(item.Id, item.WallId);
                 }
             });
 
@@ -986,7 +715,7 @@ namespace CncWallStation.ViewModels
             {
                 if (page is Views.MomDataRenderPage momPage && momPage.DataContext is MomDataRenderViewModel vm)
                 {
-                    _ = vm.SearchAndLoadAsync(item.WallId);
+                    _ = vm.SearchAndLoadAsync(item.Id, item.WallId);
                 }
             });
 
@@ -1002,7 +731,7 @@ namespace CncWallStation.ViewModels
             _mainPageViewModel.AddOrActivateTab("JsonEditPage", onPageCreated: page =>
             {
                 if (page is Views.JsonEditPage jsonPage && jsonPage.DataContext is JsonEditPageViewModel vm)
-                    _ = vm.SetWallIdAsync(item.WallId);
+                    _ = vm.SetWallIdAsync($"{item.ProjectName}/{item.WallId}");
             });
 
             _logger.LogInformation("跳转到JSON编辑器: WallId={WallId}", item.WallId);
@@ -1112,6 +841,7 @@ namespace CncWallStation.ViewModels
                     PageSize = PageSize
                 };
 
+                _pendingVersions = await _jobs.SynchronizeAsync();
                 var pagedResult = await _wallAppService.QueryWallsAsync(input);
 
                 var entities = pagedResult.Items;
@@ -1167,7 +897,7 @@ namespace CncWallStation.ViewModels
         }
 
         // ==================== DTO → WallListItem 映射 ====================
-		private static List<WallListItem> MapDtosToWallListItems(List<WallDto> dtos)
+		private List<WallListItem> MapDtosToWallListItems(List<WallDto> dtos)
 		{
 			return dtos.Select(dto => new WallListItem
 			{
@@ -1183,6 +913,7 @@ namespace CncWallStation.ViewModels
 				Priority = dto.Priority,
 				Status = (ProcessStatus)dto.Status,
 				AuditStatus = dto.AuditStatus,
+				HasPendingVersion = dto.CentralWallId is long id && _pendingVersions.Contains(id),
 				SourceType = dto.SourceType,
 				SchemaVersion = dto.SchemaVersion,
 				IsDeleted = dto.IsDeleted,
@@ -1244,41 +975,16 @@ namespace CncWallStation.ViewModels
             AvailableFloors = new ObservableCollection<int>(floors);
         }
 
-        // ==================== 从 BimJson 提取墙体名称 ====================
-        private static string ExtractWallName(string jsonContent)
+        private async Task ShowImportResultAsync(ImportResult result)
         {
-            try
-            {
-                using var doc = JsonDocument.Parse(jsonContent);
-                var root = doc.RootElement;
-                if (root.TryGetProperty("name", out var nameEl))
-                    return nameEl.GetString() ?? string.Empty;
-                if (root.TryGetProperty("wallName", out var wallNameEl))
-                    return wallNameEl.GetString() ?? string.Empty;
-                if (root.TryGetProperty("houseNumber", out var houseEl))
-                    return houseEl.GetString() ?? string.Empty;
-            }
-            catch { }
-            return string.Empty;
-        }
-
-        // ==================== 判断是否为 LGS Wall ====================
-        /// <summary>
-        /// 判断 JSON 内容对应的墙体是否为 LGS Wall（轻钢龙骨墙体）。
-        /// LGS Wall 判断条件：JSON 根对象中含有 "tracks" 或 "nogs" 字段。
-        /// </summary>
-        private static bool IsLgsWall(string jsonContent)
-        {
-            try
-            {
-                using var doc = JsonDocument.Parse(jsonContent);
-                var root = doc.RootElement;
-                return root.TryGetProperty("tracks", out _) || root.TryGetProperty("nogs", out _);
-            }
-            catch
-            {
-                return false;
-            }
+            var batch = result.Batch;
+            ImportProgressMessage = string.Format(LocalizationService.Instance["Production_ImportResult"],
+                batch.NewWalls, batch.NewVersions, batch.Unchanged, batch.Skipped, batch.Failed);
+            await ApplyFiltersAsync();
+            await UpdateAvailableFloorsAsync();
+            MessageBox.Show(string.Join("\n", new[] { ImportProgressMessage }.Concat(result.Errors)),
+                "AACWallProduction", MessageBoxButton.OK,
+                batch.Failed == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
 
         // ==================== 导出 CSV ====================

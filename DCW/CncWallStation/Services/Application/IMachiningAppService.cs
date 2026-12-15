@@ -12,7 +12,7 @@ namespace CncWallStation.Services.Application
         Task<List<WallQueueItemDto>> GetWallQueueAsync(int topCount = 5);
 
         /// <summary>获取墙体详情（用于加工控制页）</summary>
-        Task<WallInfoDto?> GetWallInfoAsync(string wallId);
+        Task<WallInfoDto?> GetWallInfoAsync(long wallId);
 
         /// <summary>开始加工</summary>
         Task StartMachiningAsync(long wallId, string operatorName);

@@ -189,6 +189,8 @@ namespace CncWallStation.Services.DataCheck
 
             // 9. PipelineStage 联动
             var wallToUpdate = await saveDb.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
+            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId)
+                throw new InvalidOperationException("校验期间墙体版本已变更，请重新执行。");
             if (wallToUpdate != null)
             {
                 // Converted 阶段：Bim→Mom 转换
@@ -398,6 +400,8 @@ namespace CncWallStation.Services.DataCheck
                 saveDb.Set<ValidationErrorEntity>().Add(err);
 
             var wallToUpdate = await saveDb.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
+            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId)
+                throw new InvalidOperationException("校验期间墙体版本已变更，请重新执行。");
             if (wallToUpdate != null)
             {
                 if (isPassed)

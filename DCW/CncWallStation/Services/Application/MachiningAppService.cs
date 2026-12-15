@@ -1,4 +1,7 @@
 using XBrace.Station.Security;
+using XBrace.Production;
+using XBrace.Production.Services;
+using XBrace.Production.Entities;
 using XBrace.Station.Localization;
 using CncWallStation.EntityFrameworkCore;
 using CncWallStation.Models;
@@ -16,13 +19,20 @@ namespace CncWallStation.Services.Application
     public class MachiningAppService : IMachiningAppService
     {
         private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly CncProductionJobs _jobs;
+        private readonly IProcessTaskService _tasks;
+        private readonly IWallDataReader _reader;
         private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<MachiningAppService> _logger;
 
         public MachiningAppService(
             IDbContextFactory<AppDbContext> dbFactory,
-            WorkstationAuthorization authorization, ILogger<MachiningAppService> logger)
+            WorkstationAuthorization authorization, ILogger<MachiningAppService> logger,
+            CncProductionJobs jobs, IProcessTaskService tasks, IWallDataReader reader)
         {
+            _jobs = jobs;
+            _tasks = tasks;
+            _reader = reader;
             _authorization = authorization;
             _dbFactory = dbFactory;
             _logger = logger;
@@ -33,10 +43,31 @@ namespace CncWallStation.Services.Application
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
 
+            var available = await _tasks.ReadyAsync(includeClaimedByStation: true);
+            var ready = available.Select(t => t.WallVersionId!.Value).ToArray();
+            var active = available.Where(t => t.Status == ProcessTaskStatus.InProgress)
+                .Select(t => t.WallVersionId!.Value).ToArray();
+            // Complete the local record if the workstation stopped after committing centrally.
+            var unfinished = await db.Walls.Where(w => w.CentralVersionId.HasValue &&
+                !ready.Contains(w.CentralVersionId.Value) && w.Status >= (int)ProcessStatus.加工中 &&
+                w.Status < (int)ProcessStatus.待质检).ToListAsync();
+            foreach (var wall in unfinished)
+            {
+                var completed = await _tasks.ForWallAsync(wall.CentralVersionId!.Value);
+                if (completed is { Status: ProcessTaskStatus.Completed, StationName: "CncWallStation" })
+                    RecordCompletion(db, wall, completed, completed.Operator!);
+            }
+            await db.SaveChangesAsync();
+            var projected = await db.Walls.IgnoreQueryFilters().Where(w => w.CentralVersionId.HasValue && ready.Contains(w.CentralVersionId.Value))
+                .Select(w => w.CentralVersionId!.Value).ToListAsync();
+            foreach (var missing in ready.Except(projected))
+                await _jobs.SynchronizeWallAsync((await _reader.VersionAsync(missing)).WallId);
             var queue = await db.Walls
                 .AsNoTracking()
-                .Where(w => w.Status == (int)ProcessStatus.待加工)
-                .OrderByDescending(w => w.Priority)
+                .Where(w => w.CentralVersionId.HasValue && ready.Contains(w.CentralVersionId.Value) &&
+                    (w.Status == (int)ProcessStatus.待加工 || active.Contains(w.CentralVersionId.Value)))
+                .OrderByDescending(w => active.Contains(w.CentralVersionId!.Value))
+                .ThenByDescending(w => w.Priority)
                 .ThenBy(w => w.ImportTime)
                 .Take(topCount)
                 .Select(w => new WallQueueItemDto
@@ -55,13 +86,13 @@ namespace CncWallStation.Services.Application
         }
 
         /// <inheritdoc/>
-        public async Task<WallInfoDto?> GetWallInfoAsync(string wallId)
+        public async Task<WallInfoDto?> GetWallInfoAsync(long wallId)
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var wall = await db.Walls
                 .AsNoTracking()
-                .FirstOrDefaultAsync(w => w.WallId == wallId);
+                .FirstOrDefaultAsync(w => w.Id == wallId);
 
             if (wall == null)
             {
@@ -101,7 +132,18 @@ namespace CncWallStation.Services.Application
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            wall.SetProductionTime(startTime: DateTime.Now, endTime: null, operatorName);
+            var task = await _jobs.TaskForAsync(wall);
+            if (wall.Status != (int)ProcessStatus.待加工 && wall.Status != (int)ProcessStatus.暂停)
+                throw new InvalidOperationException("本地作业尚未准备好加工。");
+            if (!await _tasks.ClaimAsync(task.Id))
+            {
+                // Recover a previous claim whose local save failed.
+                if (task.Status != ProcessTaskStatus.InProgress || task.StationName != "CncWallStation")
+                    throw new InvalidOperationException("CNC 任务尚未到达或已被领取。");
+            }
+            var start = task.StartedAt is DateTime started && task.Status == ProcessTaskStatus.InProgress
+                ? DateTime.SpecifyKind(started, DateTimeKind.Utc).ToLocalTime() : DateTime.Now;
+            wall.SetProductionTime(start, endTime: null, operatorName);
             wall.UpdateStatus((int)ProcessStatus.加工中, operatorName);
             await db.SaveChangesAsync();
 
@@ -166,6 +208,8 @@ namespace CncWallStation.Services.Application
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
+            var task = await _jobs.TaskForAsync(wall);
+            if (task.Status != ProcessTaskStatus.Ready) await _tasks.ResetAsync(task.Id);
             wall.SetProductionTime(startTime: null, endTime: null, operatorName);
             wall.UpdateStatus((int)ProcessStatus.待加工, operatorName);
             await db.SaveChangesAsync();
@@ -199,26 +243,30 @@ namespace CncWallStation.Services.Application
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
 
-            var now = DateTime.Now;
-            wall.SetProductionTime(null, now, operatorName);
-            wall.UpdateStatus((int)ProcessStatus.待质检, operatorName);
-
-            // 生成加工记录
-            var totalSeconds = wall.EndProductionTime.HasValue && wall.StartProductionTime.HasValue
-                ? (long)(wall.EndProductionTime.Value - wall.StartProductionTime.Value).TotalSeconds
-                : (long?)null;
-
-            db.MachiningRecords.Add(new MachiningRecordEntity(
-                wallId,
-                operatorName,
-                wall.StartProductionTime ?? now,
-                now,
-                totalSeconds,
-                (int)ProcessStatus.待质检));
-
+            var task = await _jobs.TaskForAsync(wall);
+            if (task.Status == ProcessTaskStatus.Completed)
+            {
+                if (task.StationName != "CncWallStation" || wall.Status >= (int)ProcessStatus.待质检)
+                    throw new InvalidOperationException("CNC 任务已完成。");
+            }
+            else
+            {
+                await _tasks.CompleteAsync(task.Id);
+                task = await _jobs.TaskForAsync(wall);
+            }
+            RecordCompletion(db, wall, task, task.Operator!);
             await db.SaveChangesAsync();
-
             _logger.LogInformation("完成加工: WallId={WallId}, Operator={Operator}, 进入待质检", wall.WallId, operatorName);
+        }
+
+        private static void RecordCompletion(AppDbContext db, WallEntity wall, ProcessTask task, string user)
+        {
+            var end = DateTime.SpecifyKind(task.CompletedAt!.Value, DateTimeKind.Utc).ToLocalTime();
+            var start = wall.StartProductionTime ?? DateTime.SpecifyKind(task.StartedAt ?? task.CompletedAt.Value, DateTimeKind.Utc).ToLocalTime();
+            wall.SetProductionTime(start, end, user);
+            wall.UpdateStatus((int)ProcessStatus.待质检, user);
+            db.MachiningRecords.Add(new MachiningRecordEntity(wall.Id, user, start, end,
+                (long)(end - start).TotalSeconds, (int)ProcessStatus.待质检));
         }
 
         /// <inheritdoc/>

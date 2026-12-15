@@ -1,5 +1,8 @@
 using CncWallStation.EntityFrameworkCore;
 using System.Resources;
+using Microsoft.Extensions.DependencyInjection;
+using CncWallStation.Services.Application;
+using XBrace.Production;
 using System.Windows;
 using XBrace.Station;
 using XBrace.Station.Wpf;
@@ -20,7 +23,18 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        await _runtime.StartAsync(e.Args);
+        await _runtime.StartAsync(e.Args, async (services, args) =>
+        {
+            var guard = services.GetRequiredService<ProductionSchemaGuard>();
+            if (args.SequenceEqual(new[] { "--migrate-to-production" }))
+            {
+                var count = await services.GetRequiredService<CncProductionJobs>().MigrateAsync();
+                MessageBox.Show($"已迁移 {count} 面墙体。", "AACWallProduction");
+                return true;
+            }
+            if (guard.TakeNotice() is string notice) MessageBox.Show(notice, "AACWallProduction");
+            return false;
+        });
     }
 
     protected override async void OnExit(ExitEventArgs e)
