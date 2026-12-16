@@ -6,6 +6,9 @@ namespace ProductionManager;
 /// <summary>调用共享服务的工站身份：工站名、所属工序和当前登录用户。</summary>
 public interface IProductionActor
 {
+    long LineId => 1;
+    long? StationId => null;
+    long? OperatorId => null;
     string StationName { get; }
     ProcessCode Process { get; }
 
@@ -19,8 +22,11 @@ public sealed record ProductionOptions(ProcessCode Process, string? ConnectionSt
 }
 
 public sealed class SessionProductionActor(WorkstationAuthorization authorization, StationOptions station,
-    ProductionOptions options) : IProductionActor
+    ProductionOptions options, WorkstationSession session) : IProductionActor
 {
+    public long LineId => station.LineId;
+    public long? StationId => station.Id;
+    public long? OperatorId => session.Current?.Id;
     public string StationName => station.Name;
     public ProcessCode Process => options.Process;
 

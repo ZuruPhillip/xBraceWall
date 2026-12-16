@@ -18,14 +18,14 @@ namespace CncStation.Services.Application
     /// </summary>
     public class PlcDataAppService : IPlcDataAppService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly WorkstationAuthorization _authorization;
         private readonly CncProductionJobs _jobs;
         private readonly IOpcUaService _opcUaService;
         private readonly ILogger<PlcDataAppService> _logger;
 
         public PlcDataAppService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             WorkstationAuthorization authorization, IOpcUaService opcUaService, ILogger<PlcDataAppService> logger, CncProductionJobs jobs)
         {
             _jobs = jobs;
@@ -207,7 +207,7 @@ namespace CncStation.Services.Application
                 wallId, nodeValues.Count, groupId, actor.Id, actor.Username);
 
             db.OpcWriteRecords.AddRange(nodeValues.Select(node =>
-                new OpcWriteRecordEntity(wallId, groupId, node.Key, node.Value.ToString() ?? string.Empty)));
+                new OpcWriteRecordEntity(wallId, groupId, node.Key, node.Value.ToString() ?? string.Empty) { ProcessTaskId = task.Id, OperatorId = actor.Id }));
             try
             {
                 await db.SaveChangesAsync();

@@ -9,5 +9,7 @@
     <ProjectReference Include="../BimWallData/BimWallData.csproj" />
     <EmbeddedResource Include="Database/Sql/01_create_production_database.sql;Database/Sql/02_production_schema.sql" LogicalName="%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="ProductionManager.Tests" />
+    <InternalsVisibleTo Include="Dcw.DatabaseMigration" />
+    <InternalsVisibleTo Include="CncStation" />
   </ItemGroup>
 </Project>

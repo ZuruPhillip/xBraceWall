@@ -20,7 +20,12 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
         for (var attempt = 0; attempt < 5; attempt++)
         {
             await using var db = await factory.CreateDbContextAsync();
+            if (db.Database.IsMySql() && !await db.Database.SqlQuery<long>(
+                $"SELECT s.id AS Value FROM station s JOIN production_line l ON l.id=s.production_line_id WHERE s.id={db.CurrentStationId} AND s.enabled AND l.enabled").AnyAsync())
+                return null;
             var user = await db.WorkstationUsers.SingleOrDefaultAsync(item => item.NormalizedUsername == normalized);
+            if (user != null) user.Role = await db.StationRoles.Where(r => r.UserId == user.Id && r.StationId == db.CurrentStationId)
+                .Select(r => r.Role).SingleOrDefaultAsync();
             var now = clock.GetUtcNow().UtcDateTime;
             if (user == null || !user.Enabled || user.LockedUntilUtc > now || !Enum.IsDefined(user.Role))
             {
@@ -69,6 +74,8 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
         ValidatePassword(password);
         await using var db = await factory.CreateDbContextAsync();
         var user = await db.WorkstationUsers.FindAsync(identity.Id);
+        if (user != null) user.Role = await db.StationRoles.Where(r => r.UserId == user.Id && r.StationId == db.CurrentStationId)
+            .Select(r => r.Role).SingleOrDefaultAsync();
         if (user == null || !user.Enabled || user.SessionVersion != identity.SessionVersion
             || user.Role != identity.Role)
             throw new AccountInputException("Auth_AccountChanged");
@@ -86,11 +93,11 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
     public Task BootstrapAsync(string username, string password) =>
         WithAccountLockAsync(async db =>
         {
-            if (await db.WorkstationUsers.AnyAsync(user => user.Role == WorkstationRole.Administrator))
+            if (await db.WorkstationUsers.AnyAsync())
                 throw new AccountInputException("Auth_BootstrapExists");
 
             var user = NewAccount(username, username, WorkstationRole.Administrator, password);
-            db.WorkstationUsers.Add(user);
+            db.StationRoles.Add(new UserStationRole { User = user, StationId = db.CurrentStationId, Role = user.Role });
             await SaveAccountAsync(db);
             logger.LogInformation("Initial workstation administrator created: UserId={UserId}, Username={Username}",
                 user.Id, user.Username);
@@ -109,8 +116,8 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
     {
         await using var db = await factory.CreateDbContextAsync();
         await RequireAdministratorAsync(db, actor);
-        return await db.WorkstationUsers.AsNoTracking().OrderBy(user => user.Username)
-            .Select(user => new AccountSummary(user.Id, user.Username, user.DisplayName, user.Role, user.Enabled))
+        return await db.StationRoles.AsNoTracking().Where(r => r.StationId == db.CurrentStationId).OrderBy(r => r.User.Username)
+            .Select(r => new AccountSummary(r.UserId, r.User.Username, r.User.DisplayName, r.Role, r.User.Enabled))
             .ToListAsync();
     }
 
@@ -119,7 +126,7 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
     {
         await RequireAdministratorAsync(db, actor);
         var user = NewAccount(username, displayName, role, password);
-        db.WorkstationUsers.Add(user);
+        db.StationRoles.Add(new UserStationRole { User = user, StationId = db.CurrentStationId, Role = user.Role });
         await SaveAccountAsync(db);
         LogAccountChange(actor, user, "Create");
     });
@@ -131,15 +138,16 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
         {
             await RequireAdministratorAsync(db, actor);
             var user = await FindAsync(db, id);
-            if (user.Role == role && user.Enabled == enabled) return;
+            var grant = await db.StationRoles.SingleAsync(r => r.StationId == db.CurrentStationId && r.UserId == id);
+            if (grant.Role == role && user.Enabled == enabled) return;
 
-            if (user.Enabled && user.Role == WorkstationRole.Administrator
-                && (!enabled || role != WorkstationRole.Administrator)
-                && !await db.WorkstationUsers.AnyAsync(other => other.Id != id && other.Enabled
-                    && other.Role == WorkstationRole.Administrator))
+            if (user.Enabled && await db.StationRoles.AnyAsync(r => r.UserId == id && r.Role == WorkstationRole.Administrator
+                && (!enabled || (r.StationId == db.CurrentStationId && role != WorkstationRole.Administrator))
+                && !db.StationRoles.Any(other => other.StationId == r.StationId && other.UserId != id && other.User.Enabled
+                    && other.Role == WorkstationRole.Administrator)))
                 throw new AccountInputException("Auth_LastAdmin");
 
-            user.Role = role;
+            grant.Role = role;
             user.Enabled = enabled;
             user.SessionVersion++;
             user.Revision++;
@@ -147,6 +155,29 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
             LogAccountChange(actor, user, "Update");
         });
     }
+
+    public Task SetStationRoleAsync(WorkstationIdentity actor, long userId, string code, WorkstationRole? role) =>
+        WithAccountLockAsync(async db =>
+        {
+            await RequireAdministratorAsync(db, actor);
+            var target = await db.Database.SqlQuery<long>($"SELECT id AS Value FROM station WHERE station_code={code} AND enabled").SingleAsync();
+            if (!await db.StationRoles.AnyAsync(r => r.UserId == actor.Id && r.StationId == target && r.Role == WorkstationRole.Administrator))
+                throw new UnauthorizedAccessException("需要目标工站管理员权限。");
+            var user = await db.WorkstationUsers.SingleAsync(u => u.Id == userId);
+            var grant = await db.StationRoles.FindAsync(userId, target);
+            if (role.HasValue) ValidateRole(role.Value);
+            if (grant?.Role == role) return;
+            if (grant?.Role == WorkstationRole.Administrator && user.Enabled &&
+                !await db.StationRoles.AnyAsync(r => r.StationId == target && r.UserId != userId &&
+                    r.User.Enabled && r.Role == WorkstationRole.Administrator))
+                throw new AccountInputException("Auth_LastAdmin");
+            if (grant == null) db.StationRoles.Add(new() { UserId = userId, StationId = target, Role = role!.Value });
+            else if (role.HasValue) grant.Role = role.Value;
+            else db.StationRoles.Remove(grant);
+            user.Revision++;
+            user.SessionVersion++;
+            await SaveAccountAsync(db);
+        });
 
     public Task ResetAsync(WorkstationIdentity actor, long id, string password)
     {
@@ -179,9 +210,9 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
 
     private static async Task RequireAdministratorAsync(StationDbContext db, WorkstationIdentity actor)
     {
-        if (!await db.WorkstationUsers.AnyAsync(user => user.Id == actor.Id && user.Enabled
-            && user.Role == WorkstationRole.Administrator && user.SessionVersion == actor.SessionVersion
-            && !user.MustChangePassword))
+        if (!await db.StationRoles.AnyAsync(r => r.UserId == actor.Id && r.User.Enabled && r.StationId == db.CurrentStationId
+            && r.Role == WorkstationRole.Administrator && r.User.SessionVersion == actor.SessionVersion
+            && !r.User.MustChangePassword))
             throw new UnauthorizedAccessException("Administrator access is required.");
     }
 
@@ -236,7 +267,7 @@ public sealed class WorkstationAccounts(IDbContextFactory<StationDbContext> fact
     }
 
     private static async Task<AppUser> FindAsync(StationDbContext db, long id) =>
-        await db.WorkstationUsers.FindAsync(id) ?? throw new AccountInputException("Auth_AccountChanged");
+        await db.StationRoles.Where(r => r.StationId == db.CurrentStationId && r.UserId == id).Select(r => r.User).SingleOrDefaultAsync() ?? throw new AccountInputException("Auth_AccountChanged");
 
     private static async Task SaveAccountAsync(StationDbContext db)
     {

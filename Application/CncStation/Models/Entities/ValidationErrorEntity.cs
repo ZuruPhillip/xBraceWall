@@ -8,7 +8,7 @@ namespace CncStation.Models.Entities
     /// <summary>
     /// 校验/转换失败详情表实体（ABP 风格）
     /// </summary>
-    [Table("validation_error")]
+    [Table("cnc_validation_error")]
     public class ValidationErrorEntity : Entity<long>
     {
         // ==================== 构造函数 ====================

@@ -52,19 +52,22 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
     {
         await _connection.OpenAsync();
         _connection.CreateCollation("utf8mb4_bin", string.CompareOrdinal);
-        _factory = new TestDbFactory(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connection).Options);
+        _factory = new TestDbFactory(new DbContextOptionsBuilder<CncDbContext>().UseSqlite(_connection).Options);
         await using var db = _factory.CreateDbContext();
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE workstation_user (
                 Id INTEGER PRIMARY KEY AUTOINCREMENT,
                 Username TEXT NOT NULL, NormalizedUsername TEXT NOT NULL UNIQUE, DisplayName TEXT NOT NULL,
-                PasswordHash TEXT NOT NULL, Role INTEGER NOT NULL, Enabled INTEGER NOT NULL,
+                PasswordHash TEXT NOT NULL, Enabled INTEGER NOT NULL,
                 MustChangePassword INTEGER NOT NULL, FailedAttempts INTEGER NOT NULL,
                 LockedUntilUtc TEXT, SessionVersion INTEGER NOT NULL, Revision INTEGER NOT NULL
             );
+            CREATE TABLE user_station_role(user_id INTEGER,station_id INTEGER,role_id INTEGER,PRIMARY KEY(user_id,station_id));
+            CREATE TABLE station(id INTEGER PRIMARY KEY,enabled INTEGER);
+            INSERT INTO station VALUES (0,1);
             """);
-        _accounts = new WorkstationAccounts(new StationDbContextFactory<AppDbContext>(_factory), _hasher, _time, NullLogger<WorkstationAccounts>.Instance);
-        _authorization = new WorkstationAuthorization(_session, new StationDbContextFactory<AppDbContext>(_factory), NullLogger<WorkstationAuthorization>.Instance);
+        _accounts = new WorkstationAccounts(new StationDbContextFactory<CncDbContext>(_factory), _hasher, _time, NullLogger<WorkstationAccounts>.Instance);
+        _authorization = new WorkstationAuthorization(_session, new StationDbContextFactory<CncDbContext>(_factory), NullLogger<WorkstationAuthorization>.Instance);
     }
 
     [Fact]
@@ -74,8 +77,8 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         var tables = db.Model.GetRelationalModel().Tables.Select(t => t.Name).Order().ToArray();
         Assert.Equal(new[]
         {
-            "data_check_record", "machining_exception", "machining_record", "opc", "opc_node",
-            "opc_node_group", "plc_instruction", "project", "validation_error", "wall", "workstation_user"
+            "cnc_data_check_record", "cnc_machining_exception", "cnc_machining_record", "cnc_plc_instruction", "cnc_validation_error",
+            "cnc_wall", "opc_node", "opc_node_group", "opc_write_record", "project", "user_station_role", "workstation_user"
         }, tables);
     }
 
@@ -113,6 +116,7 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         var admin = await db.WorkstationUsers.AsNoTracking().SingleAsync();
         Assert.Equal("admin", admin.Username);
         Assert.Equal("ADMIN", admin.NormalizedUsername);
+        admin.Role = (await db.StationRoles.SingleAsync()).Role;
         Assert.Equal(WorkstationRole.Administrator, admin.Role);
         Assert.True(admin.Enabled);
         Assert.True(admin.MustChangePassword);
@@ -129,15 +133,17 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         await SeedAsync(WorkstationRole.Operator);
         await RunAdminSeedAsync();
         await using var db = _factory.CreateDbContext();
-        Assert.Equal(WorkstationRole.Operator, (await db.WorkstationUsers.SingleAsync()).Role);
+        Assert.Equal(WorkstationRole.Operator, (await db.StationRoles.SingleAsync()).Role);
     }
 
     private async Task RunAdminSeedAsync()
     {
-        using var stream = typeof(WorkstationAccounts).Assembly.GetManifestResourceStream("10_seed_workstation_admin.sql")!;
+        using var stream = typeof(WorkstationAccounts).Assembly.GetManifestResourceStream("Unified.006_seed.sql")!;
         using var reader = new System.IO.StreamReader(stream);
         // SQLite uses BEGIN and has no FOR UPDATE clause. The INSERT is identical on both providers.
-        var sql = (await reader.ReadToEndAsync()).Replace("START TRANSACTION;", "BEGIN TRANSACTION;").Replace(" FOR UPDATE;", ";");
+        var sql = (await reader.ReadToEndAsync()).Replace("START TRANSACTION;", "BEGIN TRANSACTION;").Replace(" FOR UPDATE;", ";")
+            .Replace("SET @seeded_admin = IF(ROW_COUNT() = 1, LAST_INSERT_ID(), NULL);", "")
+            .Replace("@seeded_admin IS NOT NULL", "changes()=1").Replace("@seeded_admin", "last_insert_rowid()");
         await using var db = _factory.CreateDbContext();
         await db.Database.ExecuteSqlRawAsync("CREATE TABLE IF NOT EXISTS workstation_account_guard (Id INTEGER PRIMARY KEY); INSERT OR IGNORE INTO workstation_account_guard VALUES (1);");
         await db.Database.ExecuteSqlRawAsync(sql);
@@ -186,7 +192,7 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         await using (var db = _factory.CreateDbContext())
         {
             var stored = await db.WorkstationUsers.SingleAsync();
-            stored.Role = WorkstationRole.ReadOnly;
+            (await db.StationRoles.SingleAsync()).Role = WorkstationRole.ReadOnly;
             stored.SessionVersion++;
             await db.SaveChangesAsync();
         }
@@ -223,7 +229,7 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         await using var local = new SqliteConnection("Data Source=:memory:");
         await local.OpenAsync();
         local.CreateCollation("utf8mb4_bin", string.CompareOrdinal);
-        var jobsDb = new TestDbFactory(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(local).Options);
+        var jobsDb = new TestDbFactory(new DbContextOptionsBuilder<CncDbContext>().UseSqlite(local).Options);
         await using var jobsContext = jobsDb.CreateDbContext();
         await jobsContext.Database.EnsureCreatedAsync();
         var project = new ProjectEntity("Unit", null, null, "admin", 1);
@@ -242,7 +248,7 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         var options = new ProductionOptions(ProcessCode.Cnc, central.ConnectionString);
         var guard = new ProductionSchemaGuard(factory, options, NullLogger<ProductionSchemaGuard>.Instance);
         await guard.CheckAsync();
-        var actor = new SessionProductionActor(_authorization, App.CreateStationOptions(), options);
+        var actor = new SessionProductionActor(_authorization, App.CreateStationOptions(), options, _session);
         var imports = new MjsonImportService(factory, guard, actor);
         var releases = new WallReleaseService(factory, guard, actor);
         var reader = new WallDataReader(factory, guard, actor);
@@ -335,7 +341,7 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         };
         user.PasswordHash = _hasher.HashPassword(user, "temporary-sample");
         await using var db = _factory.CreateDbContext();
-        db.WorkstationUsers.Add(user);
+        db.StationRoles.Add(new UserStationRole { User = user, StationId = 0, Role = role });
         await db.SaveChangesAsync();
         return user.Identity();
     }
@@ -346,9 +352,9 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         public override DateTimeOffset GetUtcNow() => Utc;
     }
 
-    private sealed class TestDbFactory(DbContextOptions<AppDbContext> options) : IDbContextFactory<AppDbContext>
+    private sealed class TestDbFactory(DbContextOptions<CncDbContext> options) : IDbContextFactory<CncDbContext>
     {
-        public AppDbContext CreateDbContext() => new(options);
+        public CncDbContext CreateDbContext() => new(options);
     }
 
     private sealed class UnexpectedResolution : IServiceProvider

@@ -14,11 +14,11 @@ namespace CncStation.Services.Application
     /// </summary>
     public class ReportAppService : IReportAppService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly ILogger<ReportAppService> _logger;
 
         public ReportAppService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             ILogger<ReportAppService> logger)
         {
             _dbFactory = dbFactory;
@@ -128,7 +128,7 @@ namespace CncStation.Services.Application
         /// <summary>
         /// 构建带筛选条件的墙体查询（列表、汇总、导出共用，保证口径一致）
         /// </summary>
-        private static IQueryable<WallEntity> BuildFilteredQuery(AppDbContext db, ReportQueryInput input)
+        private static IQueryable<WallEntity> BuildFilteredQuery(CncDbContext db, ReportQueryInput input)
         {
             var query = db.Walls.AsNoTracking();
 

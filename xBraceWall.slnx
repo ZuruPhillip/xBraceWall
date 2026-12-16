@@ -15,4 +15,7 @@
     <Project Path="Test/ProductionManager.Tests/ProductionManager.Tests.csproj" />
     <Project Path="Test/Station.Tests/Station.Tests.csproj" />
   </Folder>
+  <Folder Name="/Tools/">
+    <Project Path="Tools/Dcw.DatabaseMigration/Dcw.DatabaseMigration.csproj" />
+  </Folder>
 </Solution>

@@ -306,6 +306,9 @@
 			</DataGrid.ContextMenu>
 
 			<DataGrid.Columns>
+                <DataGridTextColumn Header="任务单" Binding="{Binding OrderNo}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="任务状态" Binding="{Binding OrderStatus}" IsReadOnly="True"/>
+                <DataGridTextColumn Header="任务来源" Binding="{Binding OrderSource}" IsReadOnly="True"/>
 				<!-- 复选框多选列（含列头全选） -->
 				<DataGridTemplateColumn Width="40" CanUserResize="False" CanUserReorder="False" CanUserSort="False">
 					<DataGridTemplateColumn.HeaderTemplate>

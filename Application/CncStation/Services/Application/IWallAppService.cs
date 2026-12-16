@@ -40,7 +40,7 @@ namespace CncStation.Services.Application
         // ==================== 新增 ====================
 
         /// <summary>批量插入墙体</summary>
-        Task InsertManyAsync(List<WallEntity> walls);
+        Task<List<long>> InsertManyAsync(List<WallEntity> walls);
 
         // ==================== 更新 ====================
 

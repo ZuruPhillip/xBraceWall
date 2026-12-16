@@ -21,11 +21,11 @@ namespace CncStation.Services.Application
     ///     V000 走 <see cref="BimWallJsonBuilder"/> 全量重建，V001/V002 走补丁写回；
     ///   • 墙体读写复用 <see cref="IWallAppService"/> 与 <see cref="IProjectAppService"/>；
     ///   • 列表查询因需要「关键字 OR 模糊匹配 + 来源过滤 + 排除软删除」，直接走
-    ///     <see cref="IDbContextFactory{AppDbContext}"/> 做投影查询，避免取大字段。
+    ///     <see cref="IDbContextFactory{CncDbContext}"/> 做投影查询，避免取大字段。
     /// </summary>
     public class ManualWallAppService : IManualWallAppService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly IWallAppService _wallAppService;
         private readonly IProjectAppService _projectAppService;
         private readonly IPipelineService _pipelineService;
@@ -34,7 +34,7 @@ namespace CncStation.Services.Application
         private readonly ILogger<ManualWallAppService> _logger;
 
         public ManualWallAppService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             IWallAppService wallAppService,
             IProjectAppService projectAppService,
             IPipelineService pipelineService,
@@ -258,7 +258,7 @@ namespace CncStation.Services.Application
                 ? DefaultProjectName
                 : config.ProjectName.Trim();
 
-            int projectId;
+            long projectId;
             try
             {
                 projectId = await EnsureProjectAsync(projectName);
@@ -379,7 +379,7 @@ namespace CncStation.Services.Application
                     schemaVersion,
                     (int)WallSourceType.手动创建);
 
-                await _wallAppService.InsertManyAsync(new List<WallEntity> { entity });
+                var ids = await _wallAppService.InsertManyAsync(new List<WallEntity> { entity });
 
                 _logger.LogInformation(
                     "手动墙体已创建: WallId={WallId}, Project={Project}, Version={Version}",
@@ -388,7 +388,7 @@ namespace CncStation.Services.Application
                 return new ManualWallSaveResult
                 {
                     Success = true,
-                    EntityId = entity.Id,
+                    EntityId = ids.Single(),
                     IsUpdated = false,
                     BimJsonData = bimJson,
                     Message = L("Manual_Status_Saved", wallId)
@@ -453,7 +453,7 @@ namespace CncStation.Services.Application
         private const string DefaultProjectName = "手动创建";
 
         /// <summary>按名称获取项目主键，不存在则创建一个批次</summary>
-        private async Task<int> EnsureProjectAsync(string projectName)
+        private async Task<long> EnsureProjectAsync(string projectName)
         {
             var projects = await _projectAppService.GetAllProjectsAsync();
 

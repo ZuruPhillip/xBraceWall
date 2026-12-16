@@ -6,9 +6,14 @@ namespace CncStation.Models.Entities
     /// <summary>
     /// OPC 写入记录实体 —— 记录每次下发给 PLC 的节点数据，通过 GroupId 区分批次
     /// </summary>
-    [Table("opc")]
+    [Table("opc_write_record")]
     public class OpcWriteRecordEntity : Entity<long>
     {
+        [Column("station_id")] public long StationId { get; set; }
+
+        [Column("process_task_id")] public long? ProcessTaskId { get; set; }
+        [Column("operator_id")] public long? OperatorId { get; set; }
+
         /// <summary>关联墙体数据库主键</summary>
         public long WallId { get; set; }
 

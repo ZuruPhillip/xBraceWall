@@ -13,13 +13,13 @@ namespace CncStation.Services.Application
     /// </summary>
     public class ProjectAppService : IProjectAppService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly IMapper _mapper;
         private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<ProjectAppService> _logger;
 
         public ProjectAppService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             IMapper mapper,
             WorkstationAuthorization authorization, ILogger<ProjectAppService> logger)
         {
@@ -45,7 +45,7 @@ namespace CncStation.Services.Application
 
         // ==================== 新增 ====================
 
-        public async Task<int> CreateProjectAsync(
+        public async Task<long> CreateProjectAsync(
             string projectName,
             string sourceFolderPath,
             string hostName,

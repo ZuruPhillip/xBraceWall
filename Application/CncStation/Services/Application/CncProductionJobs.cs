@@ -9,10 +9,12 @@ using Station.Security;
 
 namespace CncStation.Services.Application;
 
-public sealed class CncProductionJobs(IDbContextFactory<AppDbContext> local, IMjsonImportService imports,
+public sealed class CncProductionJobs(IDbContextFactory<CncDbContext> local, IMjsonImportService imports,
     IWallReleaseService releases, IWallDataReader reader, IProcessTaskService tasks, ProductionSchemaGuard guard,
     WorkstationAuthorization authorization)
 {
+    public Task<List<WallOrderInfo>> OrderInfoAsync(long[] ids) => reader.OrderInfoAsync(ids);
+
     public async Task<ProductionWall> ImportDraftAsync(WallEntity job, string json, int? floor = null)
     {
         var result = await imports.ImportWallAsync(job.ProjectName, job.WallId, floor ?? job.Floor, json, job.SourceType);
@@ -30,6 +32,7 @@ public sealed class CncProductionJobs(IDbContextFactory<AppDbContext> local, IMj
         if (!guard.IsAvailable) return [];
         var walls = await reader.ListWallsAsync();
         await using var db = await local.CreateDbContextAsync();
+        if (db.Database.IsMySql()) return walls.Where(w => w.ReleasedVersionId.HasValue && w.CurrentVersionId != w.ReleasedVersionId).Select(w => w.Id).ToHashSet();
         var linked = await db.Walls.IgnoreQueryFilters().Where(w => w.CentralWallId != null)
             .Select(w => new { w.CentralWallId, w.CentralVersionId, w.AuditStatus }).ToDictionaryAsync(w => w.CentralWallId!.Value);
         foreach (var wall in walls)
@@ -45,6 +48,8 @@ public sealed class CncProductionJobs(IDbContextFactory<AppDbContext> local, IMj
 
     public async Task SynchronizeWallAsync(long wallId)
     {
+        await using var context = await local.CreateDbContextAsync();
+        if (context.Database.IsMySql()) return;
         var wall = await reader.WallAsync(wallId);
         var version = await reader.VersionAsync((wall.ReleasedVersionId ?? wall.CurrentVersionId)!.Value);
         var json = version.BimJson.TrimStart('\uFEFF');

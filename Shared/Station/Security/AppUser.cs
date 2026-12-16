@@ -13,7 +13,7 @@ public sealed class AppUser
     [MaxLength(64)] public string NormalizedUsername { get; set; } = string.Empty;
     [MaxLength(128)] public string DisplayName { get; set; } = string.Empty;
     [MaxLength(512)] public string PasswordHash { get; set; } = string.Empty;
-    public WorkstationRole Role { get; set; }
+    [NotMapped] public WorkstationRole Role { get; set; }
     public bool Enabled { get; set; } = true;
     public bool MustChangePassword { get; set; } = true;
     public int FailedAttempts { get; set; }

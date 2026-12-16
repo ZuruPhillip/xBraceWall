@@ -13,7 +13,7 @@ namespace CncStation.EntityFrameworkCore
     /// 若需临时指向其它库/服务器，可设置环境变量 <see cref="ConnectionStringEnvironmentVariable"/> 覆盖，
     /// 或使用 dotnet ef 的 --connection 参数，无需改动代码。
     /// </summary>
-    public class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
+    public class CncDbContextFactory : IDesignTimeDbContextFactory<CncDbContext>
     {
         /// <summary>appsettings.json 中的连接串节点名。</summary>
         private const string ConnectionStringName = "Default";
@@ -27,11 +27,11 @@ namespace CncStation.EntityFrameworkCore
         /// <summary>向上回溯查找配置文件的最大层级。</summary>
         private const int MaxSearchDepth = 6;
 
-        public AppDbContext CreateDbContext(string[] args)
+        public CncDbContext CreateDbContext(string[] args)
         {
             var connectionString = ResolveConnectionString();
 
-            var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
+            var optionsBuilder = new DbContextOptionsBuilder<CncDbContext>();
             optionsBuilder.UseMySql(
                 connectionString,
                 // 写死版本号：与 App.xaml.cs 保持一致，同时避免 AutoDetect 在网络不通时长时间阻塞
@@ -45,7 +45,7 @@ namespace CncStation.EntityFrameworkCore
                         errorNumbersToAdd: null);
                 });
 
-            return new AppDbContext(optionsBuilder.Options);
+            return new CncDbContext(optionsBuilder.Options);
         }
 
         /// <summary>
@@ -56,7 +56,7 @@ namespace CncStation.EntityFrameworkCore
             var overridden = Environment.GetEnvironmentVariable(ConnectionStringEnvironmentVariable);
             if (!string.IsNullOrWhiteSpace(overridden))
             {
-                return overridden.Trim();
+                return Station.StationEnvironment.Current.Validate(overridden);
             }
 
             var appSettingsPath = LocateAppSettingsFile()
@@ -67,6 +67,9 @@ namespace CncStation.EntityFrameworkCore
             var configuration = new ConfigurationBuilder()
                 .SetBasePath(Path.GetDirectoryName(appSettingsPath)!)
                 .AddJsonFile(Path.GetFileName(appSettingsPath), optional: false, reloadOnChange: false)
+                .AddJsonFile($"appsettings.{Station.StationEnvironment.Current.Name}.json", optional: false)
+                .AddJsonFile(App.CreateStationOptions().LocalConfigurationPath, optional: true)
+                .AddEnvironmentVariables()
                 .Build();
 
             var connectionString = configuration.GetConnectionString(ConnectionStringName);
@@ -76,7 +79,7 @@ namespace CncStation.EntityFrameworkCore
                     $"配置文件 {appSettingsPath} 中缺少连接字符串 'ConnectionStrings:{ConnectionStringName}'。");
             }
 
-            return connectionString;
+            return Station.StationEnvironment.Current.Validate(connectionString);
         }
 
         /// <summary>

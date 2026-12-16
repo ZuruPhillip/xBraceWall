@@ -17,14 +17,14 @@ namespace CncStation.Services.DataCheck
     /// </summary>
     public class DataCheckService : IDataCheckService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly DataCheckValidatorFactory _validatorFactory;
         private readonly BimWallMapperFactory _mapperFactory;
         private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<DataCheckService> _logger;
 
         public DataCheckService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             DataCheckValidatorFactory validatorFactory,
             BimWallMapperFactory mapperFactory,
             WorkstationAuthorization authorization, ILogger<DataCheckService> logger)

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using System.Linq.Expressions;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
@@ -12,14 +12,14 @@ namespace CncStation.EntityFrameworkCore
     public class EfCoreRepository<TEntity, TKey> : IRepository<TEntity, TKey>
         where TEntity : class, IEntity<TKey>
     {
-        private readonly AppDbContext _db;
+        private readonly CncDbContext _db;
         protected DbSet<TEntity> DbSet => _db.Set<TEntity>();
 
         public IAsyncQueryableExecuter AsyncExecuter => throw new NotImplementedException();
 
         public bool? IsChangeTrackingEnabled => throw new NotImplementedException();
 
-        public EfCoreRepository(AppDbContext db)
+        public EfCoreRepository(CncDbContext db)
         {
             _db = db;
         }

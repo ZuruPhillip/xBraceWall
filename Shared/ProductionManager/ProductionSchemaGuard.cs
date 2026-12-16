@@ -16,7 +16,7 @@ public sealed class ProductionSchemaGuard(IDbContextFactory<ProductionDbContext>
     private bool _noticeTaken;
 
     /// <summary>为 null 表示中央库可用。</summary>
-    public string? Problem { get; private set; } = "尚未核对中央库 AACWallProduction 的结构版本。";
+    public string? Problem { get; private set; } = "尚未核对中央库 的结构版本。";
 
     public bool IsAvailable => Problem == null;
 
@@ -45,19 +45,15 @@ public sealed class ProductionSchemaGuard(IDbContextFactory<ProductionDbContext>
     private async Task<string?> FindProblemAsync(CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(options.ConnectionString))
-            return options.ConfigurationProblem ?? "缺少 ConnectionStrings:Production 配置，生产功能已停用。";
+            return options.ConfigurationProblem ?? "缺少 ConnectionStrings:Default 配置，生产功能已停用。";
 
         try
         {
             await using var db = await factory.CreateDbContextAsync(cancellationToken);
-            if (options.AutoInitialize && db.Database.IsMySql())
-                await ProductionInitializer.InitializeAsync(db, options.ConnectionString, logger, cancellationToken);
-            else
-                await Station.Database.TableNameGuard.CheckAsync(db, cancellationToken);
             var version = await db.SchemaInfos.AsNoTracking().Where(s => s.Id == 1)
                 .Select(info => (int?)info.Version).FirstOrDefaultAsync(cancellationToken);
             if (version == ProductionDbContext.SchemaVersion) return null;
-            return $"中央库 AACWallProduction 的结构版本为 {version?.ToString() ?? "空"}，" +
+            return $"中央库 的结构版本为 {version?.ToString() ?? "空"}，" +
                    $"本程序需要版本 {ProductionDbContext.SchemaVersion}，生产功能已停用。";
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -68,8 +64,13 @@ public sealed class ProductionSchemaGuard(IDbContextFactory<ProductionDbContext>
     }
 }
 
-internal sealed class ProductionSchemaCheck(ProductionSchemaGuard guard) : IHostedService
+internal sealed class ProductionSchemaCheck(ProductionSchemaGuard guard, ProductionOptions options, Station.StationOptions station) : IHostedService
 {
-    public Task StartAsync(CancellationToken cancellationToken) => guard.CheckAsync(cancellationToken);
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        if (station.ProcessCode != (int)options.Process) throw new InvalidOperationException("工站工序与应用程序不匹配。");
+        await guard.CheckAsync(cancellationToken);
+        guard.EnsureAvailable();
+    }
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 }

@@ -15,12 +15,14 @@ public sealed class WorkstationAuthorization(WorkstationSession session, IDbCont
         if (current == null) throw new UnauthorizedAccessException("Sign in to continue.");
 
         await using var db = await factory.CreateDbContextAsync();
-        var stored = await db.Set<AppUser>().AsNoTracking()
-            .Where(user => user.Id == current.Id)
-            .Select(user => new { user.Enabled, user.Role, user.SessionVersion, user.MustChangePassword })
+        var stored = await db.StationRoles.AsNoTracking()
+            .Where(r => r.UserId == current.Id && r.StationId == db.CurrentStationId)
+            .Select(r => new { r.User.Enabled, r.Role, r.User.SessionVersion, r.User.MustChangePassword })
             .SingleOrDefaultAsync();
 
-        if (session.Current != current || stored == null || !stored.Enabled || stored.MustChangePassword
+        var activeStation = !db.Database.IsMySql() || await db.Database.SqlQuery<long>(
+            $"SELECT s.id AS Value FROM station s JOIN production_line l ON l.id=s.production_line_id WHERE s.id={db.CurrentStationId} AND s.enabled AND l.enabled").AnyAsync();
+        if (!activeStation || session.Current != current || stored == null || !stored.Enabled || stored.MustChangePassword
             || stored.Role != current.Role || stored.SessionVersion != current.SessionVersion)
         {
             session.Invalidate();

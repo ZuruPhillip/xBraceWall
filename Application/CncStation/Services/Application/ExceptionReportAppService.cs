@@ -12,12 +12,12 @@ namespace CncStation.Services.Application
     /// </summary>
     public class ExceptionReportAppService : IExceptionReportAppService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<ExceptionReportAppService> _logger;
 
         public ExceptionReportAppService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             WorkstationAuthorization authorization, ILogger<ExceptionReportAppService> logger)
         {
             _authorization = authorization;
@@ -168,7 +168,7 @@ namespace CncStation.Services.Application
         /// 构建带过滤条件的 LEFT JOIN 查询
         /// </summary>
         private IQueryable<ExceptionWithWall> BuildFilteredQuery(
-            AppDbContext db, long? wallId, int? exceptionType, DateTime? startDate, DateTime? endDate, bool? isResolved)
+            CncDbContext db, long? wallId, int? exceptionType, DateTime? startDate, DateTime? endDate, bool? isResolved)
         {
             // 使用 LEFT JOIN 避免墙体软删除后异常记录无法显示
             var query = db.MachiningExceptions

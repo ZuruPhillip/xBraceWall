@@ -3,36 +3,36 @@ using Station.Services.OpcUa;
 using Microsoft.Extensions.Logging;
 using System.IO;
 using System.Text.Json;
-using System.Text.Json.Nodes;
+using Microsoft.Extensions.Configuration;
+using MySqlConnector;
 
 namespace Station.Services.Application;
 
 public sealed class OpcSettingsAppService(WorkstationAuthorization authorization, IOpcUaService opc,
-    ILogger<OpcSettingsAppService> logger)
+    IConfiguration configuration, StationOptions station, ILogger<OpcSettingsAppService> logger)
 {
     public async Task SaveAsync(string address, int port, bool autoConnect)
     {
         await authorization.RequireAsync(Permission.Configure);
-        var path = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
-        var settings = JsonNode.Parse(await File.ReadAllTextAsync(path)) as JsonObject
-            ?? throw new InvalidDataException("Invalid workstation settings.");
-        var opcSettings = settings["OpcUa"] as JsonObject ?? new JsonObject();
-        opcSettings["IpAddress"] = address;
-        opcSettings["Port"] = port;
-        opcSettings["AutoConnect"] = autoConnect;
-        if (opcSettings.Parent == null) settings["OpcUa"] = opcSettings;
-
-        var temporaryPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            await File.WriteAllTextAsync(temporaryPath, settings.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(temporaryPath, path, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(temporaryPath);
-        }
-
+        if (Uri.CheckHostName(address) == UriHostNameType.Unknown || port is < 1 or > 65535)
+            throw new ArgumentException("OPC 地址或端口无效。");
+        var settings = JsonSerializer.Deserialize<OpcUaConfig>(JsonSerializer.Serialize(opc.GetCurrentConfig()))!;
+        settings.IpAddress = address;
+        settings.Port = port;
+        settings.AutoConnect = autoConnect;
+        if (!station.EnvironmentInfo.AllowsEndpoint(settings.GetEndpointUrl(), configuration["OpcUa:SimulationEndpoint"]))
+            throw new InvalidOperationException("请先配置此环境的模拟端点。");
+        await using var db = new MySqlConnection(station.EnvironmentInfo.Validate(configuration.GetConnectionString("Default")));
+        await db.OpenAsync();
+        await using var command = db.CreateCommand();
+        command.CommandText = """
+            INSERT INTO opc_server(station_id,config_json) VALUES (@station,@json)
+            ON DUPLICATE KEY UPDATE config_json=@json
+            """;
+        command.Parameters.AddWithValue("@station",station.Id);
+        command.Parameters.AddWithValue("@json",JsonSerializer.Serialize(settings));
+        await command.ExecuteNonQueryAsync();
+        if (opc.IsConnected) await opc.DisconnectAsync();
         opc.ReloadConfig();
         logger.LogInformation("OPC 连接配置已保存: {Endpoint}", opc.GetCurrentConfig().GetEndpointUrl());
     }

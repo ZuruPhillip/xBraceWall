@@ -36,6 +36,9 @@ namespace CncStation.Services.Mappings
 
             // ==================== WallEntity → WallListItem（兼容现有 MVVM 展示层） ====================
             CreateMap<WallEntity, Models.WallListItem>()
+                .ForMember(d => d.OrderNo, opt => opt.Ignore())
+                .ForMember(d => d.OrderStatus, opt => opt.Ignore())
+                .ForMember(d => d.OrderSource, opt => opt.Ignore())
                 .ForMember(d => d.HasPendingVersion, opt => opt.Ignore())
                 .ForMember(d => d.ProjectName,
                     opt => opt.MapFrom(s => s.ProjectName))

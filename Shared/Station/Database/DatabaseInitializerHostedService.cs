@@ -1,206 +1,137 @@
-using System.IO;
-using System.Resources;
-using Station.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using MySqlConnector;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 
-namespace Station.Database
+namespace Station.Database;
+
+public sealed class DatabaseInitializerHostedService(IConfiguration configuration, StationOptions station,
+    ILogger<DatabaseInitializerHostedService> logger) : IHostedService
 {
-    /// <summary>
-    /// 数据库初始化：EnsureCreated + 手动补建/升级表结构。
-    /// 说明：当前沿用 EnsureCreated + 手动 DDL 方案。建议后续迁移至 EF Core Migrations
-    /// （用 db.Database.Migrate() 替代本类的全部手动 SQL）。
-    /// 开关：appsettings.json → Database:AutoInitialize。
-    ///   生产环境置为 false，跳过全部自动建表逻辑，库结构由 documents/sql 下的脚本负责；
-    ///   缺省或值非法时按 true 处理，保持既有行为不变。
-    /// </summary>
-    public class DatabaseInitializerHostedService : IHostedService
+    public const string AutoInitializeConfigKey = "Database:AutoInitialize";
+    public static bool IsAutoInitializeEnabled(IConfiguration config, ILogger? logger = null) =>
+        !bool.TryParse(config[AutoInitializeConfigKey], out var enabled) || enabled;
+
+    public async Task StartAsync(CancellationToken ct)
     {
-        /// <summary>控制是否在启动时自动建库建表的配置键。</summary>
-        public const string AutoInitializeConfigKey = "Database:AutoInitialize";
+        var connection = station.EnvironmentInfo.Validate(configuration.GetConnectionString("Default"));
+        await UnifiedDatabase.OpenAsync(connection, IsAutoInitializeEnabled(configuration), true, ct);
+        await using var db = new MySqlConnection(connection);
+        await db.OpenAsync(ct);
+        await using var command = db.CreateCommand();
+        command.CommandText = """
+            SELECT s.id, s.production_line_id, s.process_code, l.line_code FROM station s
+            JOIN production_line l ON l.id=s.production_line_id
+            WHERE s.station_code=@code AND s.enabled AND l.enabled
+            """;
+        command.Parameters.AddWithValue("@code", station.Code);
+        await using var row = await command.ExecuteReaderAsync(ct);
+        if (!await row.ReadAsync(ct)) throw new InvalidOperationException($"工站 {station.Code} 未配置或已禁用。");
+        station.LineCode = row.GetString(3);
+        station.Id = row.GetInt64(0);
+        station.LineId = row.GetInt64(1);
+        station.ProcessCode = row.GetInt32(2);
+        logger.LogInformation("工站 {Station} 已连接 {Database}", station.Code, station.EnvironmentInfo.Database);
+    }
 
-        private readonly IDbContextFactory<StationDbContext> _dbFactory;
-        private readonly IEnumerable<IStationSchema> _schemas;
-        private readonly IConfiguration _configuration;
-        private readonly ILogger<DatabaseInitializerHostedService> _logger;
+    public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
+}
 
-        /// <summary>
-        /// 第 N 次失败后的等待时间（数组长度 + 1 即最大尝试次数）。
-        /// 用途：MySQL 服务器若未开启 skip_name_resolve，会反查客户端 IP 的主机名；
-        /// 反查首次超时（常见 15s，正好等于默认 Connect Timeout）时本次连接会以
-        /// "Connect Timeout expired / Got timeout reading communication packets" 失败，
-        /// 但服务器此时已缓存了解析结果，重试通常可立即连上，不应让整个应用启动失败。
-        /// </summary>
-        private static readonly TimeSpan[] RetryDelays =
+public static class UnifiedDatabase
+{
+    public static async Task OpenAsync(string connection, bool initialize, bool seedAdmin, CancellationToken ct)
+    {
+        var settings = new MySqlConnectionStringBuilder(connection);
+        var database = settings.Database;
+        if (database is not ("Dcw_Dev" or "Dcw_Test" or "Dcw_Pro")) throw new ArgumentException("未知目标数据库");
+        settings.Database = "";
+        settings.Pooling = false;
+        settings.AllowUserVariables = true;
+        await using var server = new MySqlConnection(settings.ConnectionString);
+        await server.OpenAsync(ct);
+        async Task<object?> Execute(string sql, params (string Key, object Value)[] parameters)
         {
-            TimeSpan.FromSeconds(2),
-            TimeSpan.FromSeconds(5),
-        };
-
-        public DatabaseInitializerHostedService(
-            IDbContextFactory<StationDbContext> dbFactory,
-            IConfiguration configuration,
-            IEnumerable<IStationSchema> schemas,
-            ILogger<DatabaseInitializerHostedService> logger)
-        {
-            _dbFactory = dbFactory;
-            _configuration = configuration;
-            _schemas = schemas;
-            _logger = logger;
+            await using var cmd = new MySqlCommand(sql, server) { CommandTimeout = 120 };
+            foreach (var item in parameters) cmd.Parameters.AddWithValue(item.Key, item.Value);
+            return await cmd.ExecuteScalarAsync(ct);
         }
-
-        public async Task StartAsync(CancellationToken cancellationToken)
+        if (Convert.ToInt32(await Execute("SELECT GET_LOCK(@lock,60)", ("@lock", $"xBraceWall:{database}"))) != 1)
+            throw new TimeoutException("等待数据库初始化锁超时。");
+        if (initialize && Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name=@db", ("@db", database))) == 0)
+            await Execute($"CREATE DATABASE {database} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci");
+        await server.ChangeDatabaseAsync(database, ct);
+        if (initialize)
         {
-            if (!IsAutoInitializeEnabled(_configuration, _logger))
+            var hasHistory = Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='schema_migration_history'"));
+            if (hasHistory == 0 && Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()")) != 0)
+                throw new InvalidOperationException("目标库已有未登记版本的表，请先核对迁移基线。");
+            await Execute("""
+                CREATE TABLE IF NOT EXISTS schema_migration_history (
+                    module_name VARCHAR(80) PRIMARY KEY, version INT NOT NULL,
+                    checksum CHAR(64) NOT NULL, executed_at DATETIME(6) NOT NULL,
+                    succeeded BOOLEAN NOT NULL)
+                """);
+        }
+        var assembly = typeof(UnifiedDatabase).Assembly;
+        var scripts = assembly.GetManifestResourceNames().Where(n => n.StartsWith("Unified.")).Order().ToArray();
+        var columns = new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
+        await using (var catalog = new MySqlCommand("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=DATABASE()",server))
+        await using (var rows = await catalog.ExecuteReaderAsync(ct))
+            while (await rows.ReadAsync(ct))
             {
-                _logger.LogInformation(
-                    "数据库自动初始化已禁用（{ConfigKey} = false），跳过建库/建表与升级脚本；" +
-                    "库结构应由 documents/sql 下的脚本手工维护。",
-                    AutoInitializeConfigKey);
-
-                await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-                await TableNameGuard.CheckAsync(db, cancellationToken);
-                foreach (var schema in _schemas)
-                    await schema.EnsureCompatibilityAsync(cancellationToken);
-                return;
+                var table = rows.GetString(0);
+                if (!columns.TryGetValue(table, out var names)) columns[table] = names = new(StringComparer.OrdinalIgnoreCase);
+                names.Add(rows.GetString(1));
             }
-
-            _logger.LogInformation("开始初始化数据库...");
-
-            await ExecuteWithRetryAsync(InitializeSchemaAsync, cancellationToken);
-
-            _logger.LogInformation("数据库初始化完成");
-        }
-
-        public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-
-        /// <summary>
-        /// 读取 <see cref="AutoInitializeConfigKey"/> 开关。
-        /// 未配置或无法解析为布尔值时按 true 处理，避免历史部署因缺少配置项而行为突变。
-        /// </summary>
-        public static bool IsAutoInitializeEnabled(IConfiguration configuration, ILogger? logger = null)
+        await using (var manifest = new MySqlCommand("SELECT module_name FROM schema_migration_history",server))
+        await using (var rows = await manifest.ExecuteReaderAsync(ct))
+            while (await rows.ReadAsync(ct))
+                if (rows.GetString(0) != "legacy_data" && !scripts.Contains(rows.GetString(0)))
+                    throw new InvalidOperationException("数据库结构版本高于客户端。");
+        // Check the complete version manifest before running any DDL.
+        if (Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='schema_info'")) > 0)
         {
-            var raw = configuration[AutoInitializeConfigKey];
-            if (string.IsNullOrWhiteSpace(raw))
+            var version = await Execute("SELECT Version FROM schema_info WHERE Id=1");
+            if (version != null && Convert.ToInt32(version) != 1) throw new InvalidOperationException("生产模型结构版本不兼容。");
+        }
+        foreach (var script in scripts)
+        {
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(script)!);
+            var sql = (await reader.ReadToEndAsync(ct)).Replace("\r\n", "\n");
+            foreach (Match definition in Regex.Matches(sql,
+                @"(?ims)^CREATE TABLE IF NOT EXISTS `?(?<table>[a-z_]+)`? \((?<body>.*?)^\)"))
             {
-                return true;
+                if (!columns.TryGetValue(definition.Groups["table"].Value, out var names)) continue;
+                foreach (Match column in Regex.Matches(definition.Groups["body"].Value,
+                    @"(?im)^\s*`?(?<name>[a-z_][a-z0-9_]*)`?\s+(?:bigint|int|tinyint|smallint|varchar|char|text|mediumtext|longtext|datetime|timestamp|decimal|double|json|boolean|float)\b"))
+                    if (!names.Contains(column.Groups["name"].Value))
+                        throw new InvalidOperationException($"表 {definition.Groups["table"]} 缺少列 {column.Groups["name"]}，请核对数据库版本。");
             }
-
-            if (bool.TryParse(raw.Trim(), out var enabled))
-            {
-                return enabled;
-            }
-
-            logger?.LogWarning(
-                "配置项 {ConfigKey} 的值 \"{Value}\" 无法解析为布尔值，按 true 处理。",
-                AutoInitializeConfigKey, raw);
-            return true;
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
+            var existing = await Execute("SELECT checksum FROM schema_migration_history WHERE module_name=@name AND version=1", ("@name", script));
+            if (existing != null && !Equals(existing, hash)) throw new InvalidOperationException($"结构版本不兼容 {script}");
         }
-
-        /// <summary>
-        /// 仅在“可恢复的连接类错误”上重试；一旦重试次数用尽，异常照常抛出，由上层提示启动失败。
-        /// </summary>
-        private async Task ExecuteWithRetryAsync(
-            Func<CancellationToken, Task> operation,
-            CancellationToken cancellationToken)
+        if (Convert.ToInt32(await Execute("SELECT COUNT(*) FROM schema_migration_history WHERE version<>1")) != 0)
+            throw new InvalidOperationException("数据库版本不兼容。");
+        foreach (var script in scripts)
         {
-            var maxAttempts = RetryDelays.Length + 1;
-
-            for (var attempt = 1; ; attempt++)
-            {
-                try
-                {
-                    await operation(cancellationToken);
-                    return;
-                }
-                catch (Exception ex) when (attempt < maxAttempts && IsRetriable(ex))
-                {
-                    var delay = RetryDelays[attempt - 1];
-                    _logger.LogWarning(
-                        "数据库初始化第 {Attempt}/{MaxAttempts} 次尝试失败，{DelaySeconds} 秒后重试。原因：{Reason}",
-                        attempt, maxAttempts, delay.TotalSeconds, ex.Message);
-
-                    await Task.Delay(delay, cancellationToken);
-                }
-            }
-        }
-
-        private static bool IsRetriable(Exception ex)
-        {
-            // 取消 / 关闭流程不重试
-            if (ex is OperationCanceledException)
-                return false;
-
-            // 账号或库权限错误重试无意义，直接抛出
-            if (ex is MySqlException
-                {
-                    ErrorCode: MySqlErrorCode.AccessDenied
-                        or MySqlErrorCode.DatabaseAccessDenied
-                        or MySqlErrorCode.UnknownDatabase
-                })
-            {
-                return false;
-            }
-
-            // 连接超时、网络抖动、服务端临时拒绝（如连接数已满）等
-            return ex is System.Data.Common.DbException or TimeoutException;
-        }
-
-        private async Task InitializeSchemaAsync(CancellationToken cancellationToken)
-        {
-            await using var db = await _dbFactory.CreateDbContextAsync(cancellationToken);
-
-            await db.Database.EnsureCreatedAsync(cancellationToken);
-            await TableNameGuard.CheckAsync(db, cancellationToken);
-
-            await ExecuteAccountScriptAsync(db, "09_upgrade_workstation_users.sql", cancellationToken);
-            // Explicit bootstrap lets an installer choose the first administrator interactively.
-            if (!Environment.GetCommandLineArgs().Skip(1).SequenceEqual(new[] { "--bootstrap-admin" }))
-                await ExecuteAccountScriptAsync(db, "10_seed_workstation_admin.sql", cancellationToken);
-
-            foreach (var schema in _schemas)
-                await schema.CreateOrUpgradeAsync(cancellationToken);
-
-            // ===== OpcNodeGroup / OpcNode（OPC 节点配置页）=====
-            await db.Database.ExecuteSqlRawAsync(@"
-                CREATE TABLE IF NOT EXISTS opc_node_group (
-                    Id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                    Name VARCHAR(64) NOT NULL,
-                    Description VARCHAR(256) NULL,
-                    SortOrder INT NOT NULL DEFAULT 0,
-                    CreatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    UNIQUE KEY UX_OpcNodeGroup_Name (Name)
-                );", cancellationToken);
-
-            await db.Database.ExecuteSqlRawAsync(@"
-                CREATE TABLE IF NOT EXISTS opc_node (
-                    Id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-                    GroupId INT NULL,
-                    NodeId VARCHAR(256) NOT NULL,
-                    Description VARCHAR(256) NULL,
-                    IsWritable TINYINT(1) NOT NULL DEFAULT 0,
-                    IsShowInRealtime TINYINT(1) NOT NULL DEFAULT 0,
-                    SortOrder INT NOT NULL DEFAULT 0,
-                    CreatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    UpdatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    UNIQUE KEY UX_OpcNode_NodeId (NodeId),
-                    KEY IX_OpcNode_GroupId (GroupId),
-                    CONSTRAINT FK_OpcNode_OpcNodeGroup_GroupId
-                        FOREIGN KEY (GroupId) REFERENCES opc_node_group (Id) ON DELETE SET NULL
-                );", cancellationToken);
-        }
-
-        private static async Task ExecuteAccountScriptAsync(StationDbContext db, string name, CancellationToken cancellationToken)
-        {
-            using var stream = typeof(DatabaseInitializerHostedService).Assembly.GetManifestResourceStream(name)
-                ?? throw new MissingManifestResourceException(name);
-            using var reader = new StreamReader(stream);
-            // A multi-statement command keeps the guard lock and insert on the same connection.
-            var sql = await reader.ReadToEndAsync(cancellationToken);
-            await db.Database.ExecuteSqlRawAsync(sql, cancellationToken);
+            if (!seedAdmin && script.EndsWith("_seed.sql")) continue;
+            using var reader = new StreamReader(assembly.GetManifestResourceStream(script)!);
+            var sql = (await reader.ReadToEndAsync(ct)).Replace("\r\n", "\n");
+            var recorded = Convert.ToInt32(await Execute("SELECT COUNT(*) FROM schema_migration_history WHERE module_name=@name AND succeeded", ("@name", script))) == 1;
+            var missing = false;
+            foreach (Match match in Regex.Matches(sql, @"CREATE TABLE IF NOT EXISTS `?(?<table>[a-z][a-z_]+)`? \("))
+                missing |= Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=@name", ("@name", match.Groups["table"].Value))) == 0;
+            if (recorded && !missing) continue;
+            if (!initialize) throw new InvalidOperationException($"缺少数据库结构或版本 {script}");
+            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
+            await Execute("INSERT INTO schema_migration_history VALUES (@name,1,@hash,UTC_TIMESTAMP(6),0) ON DUPLICATE KEY UPDATE succeeded=0",
+                ("@name", script), ("@hash", hash));
+            await Execute(sql);
+            await Execute("UPDATE schema_migration_history SET succeeded=1,executed_at=UTC_TIMESTAMP(6) WHERE module_name=@name", ("@name", script));
         }
     }
 }

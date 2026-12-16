@@ -7,6 +7,11 @@ namespace ProductionManager.Entities;
 [Table("project")]
 public class ProductionProject
 {
+    [Column("source_folder_path")] public string? SourceFolderPath { get; set; }
+    [Column("host_name")] public string? HostName { get; set; }
+    [Column("imported_by")] public string? ImportedBy { get; set; }
+    [Column("total_walls")] public int TotalWalls { get; set; }
+    [Column("notes")] public string? Notes { get; set; }
     public long Id { get; set; }
     [MaxLength(256)] public string Code { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
@@ -138,6 +143,9 @@ public class ProcessStep
 [Table("process_task")]
 public class ProcessTask
 {
+    [Column("station_id")] public long? StationId { get; set; }
+    [Column("operator_id")] public long? OperatorId { get; set; }
+    [Column("production_order_item_id")] public long? OrderItemId { get; set; }
     public long Id { get; set; }
     public ProcessCode ProcessCode { get; set; }
     public long? MouldBatchId { get; set; }

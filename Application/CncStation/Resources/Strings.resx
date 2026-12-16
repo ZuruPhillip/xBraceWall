@@ -706,4 +706,6 @@
   <data name="Production_SelectWalls" xml:space="preserve"><value>请先选择墙体。</value></data>
   <data name="Production_ConfirmRelease" xml:space="preserve"><value>发布所选 {0} 面墙的最新版本？已有版本开工后无法替换。</value></data>
   <data name="Production_ConfirmWithdraw" xml:space="preserve"><value>撤回所选 {0} 面墙的发布？未开工的版本可以撤回，关联任务将取消。</value></data>
+<data name="Menu_ProductionOrders" xml:space="preserve"><value>生产任务单</value></data>
+<data name="TabHeader_ProductionOrders" xml:space="preserve"><value>生产任务单</value></data>
 </root>

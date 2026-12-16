@@ -10,6 +10,8 @@ namespace Station.Models.Entities
     [Table("opc_node_group")]
     public class OpcNodeGroupEntity : Entity<int>
     {
+        [Column("station_id")] public long StationId { get; set; }
+
         // ==================== 构造函数 ====================
 
         /// <summary>EF Core 专用无参构造函数</summary>

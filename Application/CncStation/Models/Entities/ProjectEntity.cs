@@ -8,7 +8,7 @@ namespace CncStation.Models.Entities
     /// 导入批次 / 版本表实体（ABP 风格）
     /// </summary>
     [Table("project")]
-    public class ProjectEntity : Entity<int>
+    public class ProjectEntity : Entity<long>
     {
         // ==================== 构造函数 ====================
 

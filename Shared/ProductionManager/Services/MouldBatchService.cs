@@ -14,8 +14,9 @@ public interface IMouldBatchService
 public sealed class MouldBatchService(IDbContextFactory<ProductionDbContext> factory, ProductionSchemaGuard guard,
     IProductionActor actor) : IMouldBatchService
 {
-    private static IQueryable<WallSlice> Pending(ProductionDbContext db) => db.WallSlices.Where(s =>
-        s.WallVersion.Status == WallVersionStatus.Released && s.Status == SliceStatus.Pending);
+    private IQueryable<WallSlice> Pending(ProductionDbContext db) => db.WallSlices.Where(s =>
+        s.WallVersion.Status == WallVersionStatus.Released && s.Status == SliceStatus.Pending &&
+        db.OrderItems.Any(i => i.WallVersionId == s.WallVersionId && db.Orders.Any(o => o.Id == i.ProductionOrderId && o.ProductionLineId == actor.LineId)));
 
     public async Task<List<WallSlice>> PendingAsync(string? specKey = null)
     {

@@ -20,7 +20,7 @@ namespace CncStation.Services
         Task<PipelineResult> ExecutePipelineAsync(long wallId);
 
         /// <summary>对导入批次中指定状态的墙体批量执行管线</summary>
-        Task<int> BatchExecuteAsync(int projectId);
+        Task<int> BatchExecuteAsync(long projectId);
     }
 
     /// <summary>管线执行结果</summary>
@@ -45,13 +45,13 @@ namespace CncStation.Services
     /// </summary>
     public class PipelineService : IPipelineService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly BimWallMapperFactory _mapperFactory;
         private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<PipelineService> _logger;
 
         public PipelineService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             BimWallMapperFactory mapperFactory,
             WorkstationAuthorization authorization, ILogger<PipelineService> logger)
         {
@@ -73,7 +73,7 @@ namespace CncStation.Services
 
         // ==================== 批量执行 ====================
 
-        public async Task<int> BatchExecuteAsync(int projectId)
+        public async Task<int> BatchExecuteAsync(long projectId)
         {
             var updatedBy = (await _authorization.RequireAsync(Permission.EditWall)).Username;
             // 先用一个独立 DbContext 查询待处理列表（短生命周期）
@@ -114,7 +114,7 @@ namespace CncStation.Services
 
         // ==================== 核心管线逻辑（共享 DbContext） ====================
 
-        private async Task<PipelineResult> ExecutePipelineInternalAsync(AppDbContext db, long wallId, string updatedBy)
+        private async Task<PipelineResult> ExecutePipelineInternalAsync(CncDbContext db, long wallId, string updatedBy)
         {
             var groupId = Guid.NewGuid().ToString("N");
             var result = new PipelineResult { GroupId = groupId };

@@ -1,0 +1,133 @@
+"""Exercise the Release CLI with a disposable, named-pipe-only MySQL 8 server on Windows."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import json
+import os
+import subprocess
+import tempfile
+import time
+import uuid
+import argparse
+import hashlib
+
+root = Path(__file__).resolve().parents[2]
+tool = Path(__file__).parent / 'bin/Release/net8.0/Dcw.DatabaseMigration.dll'
+pipe = 'dcw_' + uuid.uuid4().hex
+cli = ['mysql', '--no-defaults', '--protocol=PIPE', '--socket='+pipe, '-uroot', '-NB', '--default-character-set=utf8mb4']
+
+
+def sql(statement):
+    return subprocess.run(cli, input=statement, encoding='utf-8', capture_output=True, check=True).stdout.strip()
+
+
+def run(mode, db='Dcw_Dev', expect=0, empty_splice=False):
+    env = dict(os.environ, DOTNET_ENVIRONMENT={'Dcw_Dev':'Development','Dcw_Test':'Test'}[db],
+               DCW_MIGRATION_CONNECTION=f'Server=.;Protocol=Pipe;PipeName={pipe};SslMode=None;Database={db};User ID=root;Pooling=false',
+               DCW_IDENTITY_MAP=str(mapping), DCW_MIGRATION_REPORT=str(mapping.parent/"report.json"))
+    env['DCW_SPLICE_NOT_DEPLOYED'] = '1' if empty_splice else '0'
+    result = subprocess.run(['dotnet', tool, mode], capture_output=True, encoding='utf-8', env=env)
+    assert result.returncode == expect, result.stderr + result.stdout
+    return result.stdout
+
+
+def script(name):
+    return (root / name).read_text(encoding='utf-8-sig')
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--backup', type=Path, help='Also restore the approved two-source dump into the disposable server')
+parser.add_argument('--sha256', help='Required SHA-256 for the supplied dump')
+options = parser.parse_args()
+if options.backup and hashlib.sha256(options.backup.read_bytes()).hexdigest() != (options.sha256 or '').lower():
+    raise ValueError('Backup SHA-256 mismatch')
+
+with tempfile.TemporaryDirectory(prefix='dcw-rehearsal-') as directory:
+    mapping = Path(directory) / 'accounts.json'
+    data = Path(directory) / 'mysql'
+    mapping.write_text('{}')
+    args = ['mysqld','--no-defaults','--datadir='+str(data),'--skip-networking','--mysqlx=OFF','--console']
+    subprocess.run(args+['--initialize-insecure'], capture_output=True, check=True)
+    with open(Path(directory)/'mysql.log','w') as log:
+        service = subprocess.Popen(args+['--enable-named-pipe','--socket='+pipe],stderr=log,creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            for attempt in range(100):
+                if subprocess.run(cli,input=b'SELECT 1;',capture_output=True).returncode == 0:
+                    break
+                time.sleep(.1)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                list(pool.map(lambda _: run('--initialize','Dcw_Test'), range(2)))
+            assert sql('SELECT COUNT(*) FROM Dcw_Test.user_station_role') == '2'
+            sql('ALTER TABLE Dcw_Test.opc_server RENAME COLUMN config_json TO wrong_config')
+            run('--initialize','Dcw_Test',expect=1)
+            sql('ALTER TABLE Dcw_Test.opc_server RENAME COLUMN wrong_config TO config_json')
+            sql('DROP TABLE Dcw_Test.opc_server')
+            run('--initialize','Dcw_Test')
+            for name in ['AACWallProduction','DcwCncStation','SpliceStation']:
+                sql('CREATE DATABASE '+name+' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
+            for name in ['project','wall','wall_version','wall_slice','mould_batch','mould_batch_slice','import_batch','schema_info','process_step','process_task']:
+                sql(f'CREATE TABLE AACWallProduction.{name} LIKE Dcw_Test.{name}')
+            for name in ['process_step','schema_info']:
+                sql(f'INSERT INTO AACWallProduction.{name} SELECT * FROM Dcw_Test.{name}')
+            for name in ['DcwCncStation','SpliceStation']:
+                sql('USE '+name+';'+script('Shared/Station/Database/Sql/09_upgrade_workstation_users.sql')+
+                    script('Shared/Station/Database/Sql/10_seed_workstation_admin.sql')+
+                    script('Shared/Station/Database/Sql/06_create_opc_node.sql')+
+                    "INSERT INTO opc_node_group(Name) VALUES ('GroupA'); INSERT INTO opc_node(NodeId,GroupId) VALUES ('ns=2;s=A',1)")
+            sql('USE DcwCncStation;'+script('DCW/documents/sql/02_schema_full.sql'))
+            sql("INSERT INTO AACWallProduction.project(Code,CreatedAt) VALUES ('ProjectA',UTC_TIMESTAMP())")
+            sql("""USE DcwCncStation;
+                INSERT INTO project(ProjectName,TotalWalls) VALUES ('Unlinked',1);
+                INSERT INTO wall(ProjectId,WallId,ProjectName,Floor,WallName,BimJsonData,PipelineStage,Priority,Status,AuditStatus)
+                VALUES (1,'W1','Unlinked',1,'Wall','{}',0,0,2,1);
+                INSERT INTO machining_record(WallId,Operator,StartTime,Status) VALUES (1,'admin',UTC_TIMESTAMP(),2);
+                """)
+            assert 'ADMIN' in run('--check',expect=2)
+            mapping.write_text(json.dumps({'ADMIN':'DcwCncStation'}))
+            run('--check')
+            assert sql("SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='Dcw_Dev'") == '0'
+            sql("""UPDATE DcwCncStation.wall SET BimJsonData=\'{"aacSlices":[{"id":"bad"}]}\' WHERE Id=1""")
+            run('--apply',expect=1)
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.workstation_user') == '0'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.project') == '0'
+            sql("UPDATE DcwCncStation.wall SET BimJsonData='{}' WHERE Id=1")
+            run('--apply')
+            run('--apply')
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.opc_node') == '2'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.user_station_role') == '2'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.project') == '2'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.cnc_wall c JOIN Dcw_Dev.production_order_item i ON i.id=c.production_order_item_id WHERE c.CentralVersionId=i.wall_version_id') == '1'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.process_task WHERE ProcessCode=7 AND Status=2') == '1'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.cnc_machining_record') == '1'
+            assert sql('SELECT COUNT(*) FROM DcwCncStation.workstation_user') == '1'
+            workflow_env = dict(os.environ, DOTNET_ENVIRONMENT='Test',
+                DCW_REHEARSAL_PIPE=f'Server=.;Protocol=Pipe;PipeName={pipe};SslMode=None;Database=Dcw_Test;User ID=root;Pooling=false')
+            subprocess.run(['dotnet','test',root/'Test/CncStation.Test','-c','Release','--no-build','--filter',
+                'FullyQualifiedName~IsolatedMySqlImportAndRelease'],env=workflow_env,check=True)
+            sql("UPDATE Dcw_Test.schema_migration_history SET version=99 LIMIT 1")
+            run('--initialize','Dcw_Test',expect=1)
+            run('--check',expect=1,empty_splice=True)
+            # Only the disposable private named-pipe instance created above is reachable.
+            sql('DROP DATABASE SpliceStation; DROP DATABASE Dcw_Dev')
+            run('--check',empty_splice=True)
+            os.environ['DCW_FIRST_SPLICE_ADMIN']='admin'
+            run('--apply',empty_splice=True)
+            run('--apply',empty_splice=True)
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.user_station_role') == '2'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.opc_node') == '1'
+            assert sql('SELECT total_walls FROM Dcw_Dev.project WHERE Code="Unlinked"') == '1'
+            if options.backup:
+                sql('DROP DATABASE Dcw_Dev; DROP DATABASE DcwCncStation; DROP DATABASE AACWallProduction')
+                with options.backup.open('rb') as dump:
+                    subprocess.run(cli, stdin=dump, stdout=subprocess.DEVNULL, check=True)
+                run('--check',empty_splice=True)
+                run('--apply',empty_splice=True)
+                run('--apply',empty_splice=True)
+                assert sql('SELECT COUNT(*) FROM Dcw_Dev.cnc_wall') == sql('SELECT COUNT(*) FROM DcwCncStation.wall')
+                print('PASS: restored source backup, previewed and replayed migration in private instance')
+            print('PASS: concurrent bootstrap, missing table, incompatible version, conflict preview, migration, repeat and source retention')
+        finally:
+            subprocess.run(cli,input=b'SHUTDOWN;',capture_output=True)
+            try:
+                service.wait(timeout=15)
+            except subprocess.TimeoutExpired:
+                service.terminate()
+                service.wait()

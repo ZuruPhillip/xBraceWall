@@ -94,6 +94,8 @@ public class OpcUaService : IOpcUaService, IDisposable, IAsyncDisposable
     /// <inheritdoc />
     public async Task ConnectAsync(CancellationToken ct = default)
     {
+        if (!_station.EnvironmentInfo.AllowsEndpoint(_config.GetEndpointUrl(), _configuration["OpcUa:SimulationEndpoint"]))
+            throw new InvalidOperationException("开发与测试环境仅允许显式配置的 OpcUa:SimulationEndpoint。");
         if (_isShuttingDown)
         {
             _logger.LogWarning("服务正在关闭，拒绝连接请求");
@@ -725,16 +727,14 @@ public class OpcUaService : IOpcUaService, IDisposable, IAsyncDisposable
                 {
                     StoreType = CertificateStoreType.Directory,
                     StorePath = Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        _station.LocalIdentity, "OPC", "certs"),
+                        _station.LocalDataDirectory, "OPC", "certs"),
                     SubjectName = $"CN={_station.LocalIdentity}, O=ZURU"
                 },
                 TrustedPeerCertificates = new CertificateTrustList
                 {
                     StoreType = CertificateStoreType.Directory,
                     StorePath = Path.Combine(
-                        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        _station.LocalIdentity, "OPC", "trusted")
+                        _station.LocalDataDirectory, "OPC", "trusted")
                 },
                 RejectSHA1SignedCertificates = true,
                 MinimumCertificateKeySize = 2048,
@@ -773,6 +773,15 @@ public class OpcUaService : IOpcUaService, IDisposable, IAsyncDisposable
     {
         var config = new OpcUaConfig();
         _configuration.GetSection("OpcUa").Bind(config);
+        using var connection = new MySqlConnector.MySqlConnection(_station.EnvironmentInfo.Validate(_configuration.GetConnectionString("Default")));
+        connection.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT config_json FROM opc_server WHERE station_id=@station";
+        cmd.Parameters.AddWithValue("@station", _station.Id);
+        if (cmd.ExecuteScalar() is string json)
+            config = System.Text.Json.JsonSerializer.Deserialize<OpcUaConfig>(json) ?? throw new InvalidDataException("OPC 配置无效。");
+        if (!_station.EnvironmentInfo.AllowsEndpoint(config.GetEndpointUrl(), _configuration["OpcUa:SimulationEndpoint"]))
+            config.AutoConnect = false;
         return config;
     }
 

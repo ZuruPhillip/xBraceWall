@@ -1,0 +1,134 @@
+using CncStation.EntityFrameworkCore;
+using CncStation.Services.Application;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using ProductionManager;
+using ProductionManager.Services;
+using Station.Extensions;
+using Station.Security;
+using Station.Services.Application;
+using Station.Services.OpcUa;
+using Xunit;
+
+namespace CncStation.Test;
+
+public sealed class MySqlWorkflowTests
+{
+    private sealed class MySqlRehearsalAttribute : FactAttribute
+    {
+        public MySqlRehearsalAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("DCW_REHEARSAL_PIPE") == null) Skip = "Run Tools/Dcw.DatabaseMigration/rehearse.py";
+        }
+    }
+
+    [MySqlRehearsal]
+    public async Task IsolatedMySqlImportAndRelease()
+    {
+        var connection = Environment.GetEnvironmentVariable("DCW_REHEARSAL_PIPE");
+        Assert.NotNull(connection);
+        var target = new MySqlConnector.MySqlConnectionStringBuilder(connection);
+        Assert.Equal("Dcw_Test", target.Database);
+        Assert.Equal(MySqlConnector.MySqlConnectionProtocol.NamedPipe, target.ConnectionProtocol);
+        Assert.StartsWith("dcw_",target.PipeName);
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string,string?>
+        {
+            ["ConnectionStrings:Default"]=connection, ["Station:Code"]="CNC_01", ["Database:AutoInitialize"]="false"
+        }).Build();
+        var options = App.CreateStationOptions() with { Code="CNC_01", EnvironmentInfo=Station.StationEnvironment.Resolve("Test") };
+        var services = new ServiceCollection();
+        services.AddLogging().AddSingleton<IConfiguration>(config);
+        services.AddXBraceStation<CncDbContext>(config,options);
+        StationRegistration.Configure(services,config);
+        await using var provider = services.BuildServiceProvider();
+        foreach (var hosted in provider.GetServices<IHostedService>()) await hosted.StartAsync(default);
+        await using var scope = provider.CreateAsyncScope();
+        var sp = scope.ServiceProvider;
+        var accounts = sp.GetRequiredService<WorkstationAccounts>();
+        var identity = await accounts.AuthenticateAsync("admin","Zuru123!");
+        Assert.NotNull(identity);
+        var user = await accounts.ChangePasswordAsync(identity,"integration-test-only");
+        sp.GetRequiredService<WorkstationSession>().Start(user);
+        await CheckWorkstationPagesAsync(sp);
+        var opc = sp.GetRequiredService<IOpcUaService>();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => opc.ConnectAsync());
+        var nodes = sp.GetRequiredService<IOpcNodeAppService>();
+        var cncGroup = await nodes.CreateGroupAsync("shared", null);
+        await nodes.CreateNodeAsync(new() { NodeId="ns=2;s=test", GroupId=cncGroup.Id });
+        var spliceConfig = new ServiceCollection();
+        spliceConfig.AddLogging().AddSingleton<IConfiguration>(config);
+        spliceConfig.AddXBraceStation<CncDbContext>(config, options with { Code="SPLICE_01" });
+        await using var splice = spliceConfig.BuildServiceProvider();
+        foreach (var hosted in splice.GetServices<IHostedService>()) await hosted.StartAsync(default);
+        await using var second = splice.CreateAsyncScope();
+        var otherAccounts = second.ServiceProvider.GetRequiredService<WorkstationAccounts>();
+        var spliceIdentity = await otherAccounts.AuthenticateAsync("admin","integration-test-only");
+        Assert.NotNull(spliceIdentity);
+        second.ServiceProvider.GetRequiredService<WorkstationSession>().Start(spliceIdentity);
+        var otherNodes = second.ServiceProvider.GetRequiredService<IOpcNodeAppService>();
+        Assert.Empty(await otherNodes.GetNodesAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => otherNodes.CreateNodeAsync(new() { NodeId="bad",GroupId=cncGroup.Id }));
+        var otherGroup = await otherNodes.CreateGroupAsync("shared",null);
+        await otherNodes.CreateNodeAsync(new() { NodeId="ns=2;s=test",GroupId=otherGroup.Id });
+        Assert.Single(await nodes.GetNodesAsync());
+        await accounts.CreateAsync(user,"operator","Operator",WorkstationRole.Operator,"temporary-account");
+        Assert.Null(await otherAccounts.AuthenticateAsync("operator","temporary-account"));
+        var operatorId = (await accounts.ListAsync(user)).Single(u => u.Username=="operator").Id;
+        await accounts.SetStationRoleAsync(user,operatorId,"SPLICE_01",WorkstationRole.ReadOnly);
+        Assert.Equal(WorkstationRole.ReadOnly,(await otherAccounts.AuthenticateAsync("operator","temporary-account"))!.Role);
+        await accounts.SetStationRoleAsync(user,operatorId,"SPLICE_01",null);
+        Assert.Null(await otherAccounts.AuthenticateAsync("operator","temporary-account"));
+        var importer = sp.GetRequiredService<IMjsonImportService>();
+        var result = await importer.ImportWallAsync("integration", "w1",1,"{}");
+        Assert.Empty(result.Errors);
+        var data = sp.GetRequiredService<IDbContextFactory<ProductionDbContext>>();
+        await using var db = await data.CreateDbContextAsync();
+        var order = await db.Orders.SingleAsync(o => o.OrderNo==result.OrderNo);
+        await sp.GetRequiredService<IProductionOrderService>().ReleaseAsync(order.Id, default);
+        var cnc = sp.GetRequiredService<IDbContextFactory<CncDbContext>>();
+        await using var jobs = await cnc.CreateDbContextAsync();
+        var job = await jobs.Walls.SingleAsync(w => w.ProjectName=="integration");
+        Assert.Equal(1,job.AuditStatus);
+        var tasks = db.ProcessTasks.Where(t => t.WallVersionId==job.CentralVersionId);
+        Assert.Equal(4, await tasks.CountAsync());
+        await tasks.Where(t => t.ProcessCode==ProcessCode.Cnc).ExecuteUpdateAsync(u => u.SetProperty(t => t.Status,ProcessTaskStatus.Ready));
+        job.UpdateStatus(1,"admin");
+        await jobs.SaveChangesAsync();
+        var machining = sp.GetRequiredService<IMachiningAppService>();
+        await machining.StartMachiningAsync(job.Id,"admin");
+        await machining.CompleteMachiningAsync(job.Id,"admin");
+        Assert.Equal(ProcessTaskStatus.Completed,(await tasks.SingleAsync(t => t.ProcessCode==ProcessCode.Cnc)).Status);
+        Assert.Equal(1,await jobs.MachiningRecords.CountAsync());
+    }
+
+    // WPF constructs controls on an STA thread. No window or equipment connection is needed.
+    private static Task CheckWorkstationPagesAsync(IServiceProvider services)
+    {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var orders = services.GetRequiredService<CncStation.Views.ProductionOrdersPage>();
+                Assert.IsType<System.Windows.Controls.DataGrid>(orders.FindName("Orders"));
+                var accounts = ActivatorUtilities.CreateInstance<Station.Wpf.Views.UserManagementPage>(services);
+                Assert.IsType<System.Windows.Controls.TextBox>(accounts.FindName("StationCode"));
+                using var settings = ActivatorUtilities.CreateInstance<Station.Wpf.ViewModels.SettingPageViewModel>(services);
+                var page = new Station.Wpf.Views.SettingPage(settings);
+                Assert.Same(settings,page.DataContext);
+                Assert.Contains("Dcw_Test",settings.StationDescription);
+                Assert.Contains("CNC_01",settings.StationDescription);
+                var strings = App.CreateStationOptions().Resources;
+                foreach (var culture in new[] { "en-US","zh-CN" })
+                    Assert.False(string.IsNullOrWhiteSpace(strings.GetString("Menu_ProductionOrders",System.Globalization.CultureInfo.GetCultureInfo(culture))));
+                completion.SetResult();
+            }
+            catch (Exception ex) { completion.SetException(ex); }
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        return completion.Task;
+    }
+}

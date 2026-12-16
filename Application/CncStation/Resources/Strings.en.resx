@@ -1909,4 +1909,6 @@ Please enter new wall name:</value>
   <data name="Production_SelectWalls" xml:space="preserve"><value>Select at least one wall.</value></data>
   <data name="Production_ConfirmRelease" xml:space="preserve"><value>Release the latest version of the {0} selected walls? A version already in production cannot be replaced.</value></data>
   <data name="Production_ConfirmWithdraw" xml:space="preserve"><value>Withdraw releases for the {0} selected walls? Unstarted versions can be withdrawn and their tasks will be cancelled.</value></data>
+<data name="Menu_ProductionOrders" xml:space="preserve"><value>Production orders</value></data>
+<data name="TabHeader_ProductionOrders" xml:space="preserve"><value>Production orders</value></data>
 </root>

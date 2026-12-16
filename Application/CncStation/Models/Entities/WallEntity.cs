@@ -8,7 +8,7 @@ namespace CncStation.Models.Entities
     /// <summary>
     /// 墙体数据表实体（ABP 风格）
     /// </summary>
-    [Table("wall")]
+    [Table("cnc_wall")]
     public class WallEntity : Entity<long>
     {
         // ==================== 构造函数 ====================
@@ -18,7 +18,7 @@ namespace CncStation.Models.Entities
 
         /// <summary>创建新墙体实体</summary>
         public WallEntity(
-            int projectId,
+            long projectId,
             string wallId,
             string projectName,
             int floor,
@@ -57,7 +57,7 @@ namespace CncStation.Models.Entities
 
         /// <summary>所属导入批次（外键 → Project.Id）</summary>
         [Required]
-        public int ProjectId { get; private set; }
+        public long ProjectId { get; private set; }
 
         /// <summary>墙体唯一标识</summary>
         [Required]

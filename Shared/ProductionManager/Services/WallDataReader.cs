@@ -4,6 +4,8 @@ using Station.Security;
 
 namespace ProductionManager.Services;
 
+public sealed record WallOrderInfo(long WallId, string Number, ProductionOrderSource Source, OrderStatus Status);
+
 public interface IWallDataReader
 {
     Task<WallVersion> VersionAsync(long id);
@@ -11,6 +13,7 @@ public interface IWallDataReader
     Task<List<WallSlice>> SlicesAsync(long versionId);
     Task<List<WallSlice>> BatchSlicesAsync(long batchId);
     Task<List<ProductionWall>> ListWallsAsync();
+    Task<List<WallOrderInfo>> OrderInfoAsync(long[] ids);
 }
 
 public sealed class WallDataReader(IDbContextFactory<ProductionDbContext> factory, ProductionSchemaGuard guard,
@@ -21,6 +24,14 @@ public sealed class WallDataReader(IDbContextFactory<ProductionDbContext> factor
         guard.EnsureAvailable();
         await actor.RequireAsync(Permission.Walls);
         return await factory.CreateDbContextAsync();
+    }
+
+    public async Task<List<WallOrderInfo>> OrderInfoAsync(long[] ids)
+    {
+        await using var db = await OpenAsync();
+        return await (from w in db.Walls join i in db.OrderItems on w.CurrentVersionId equals i.WallVersionId
+            join o in db.Orders on i.ProductionOrderId equals o.Id where ids.Contains(w.Id)
+            select new WallOrderInfo(w.Id, o.OrderNo, o.SourceType, i.Status)).ToListAsync();
     }
 
     public async Task<WallVersion> VersionAsync(long id)

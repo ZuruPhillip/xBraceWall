@@ -21,7 +21,7 @@ public partial class App : Application
 
     public App()
     {
-        _runtime = StationRuntime.Create<AppDbContext>(this, CreateStationOptions(), StationRegistration.Configure);
+        _runtime = StationRuntime.Create<CncDbContext>(this, CreateStationOptions(), StationRegistration.Configure);
     }
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -33,10 +33,10 @@ public partial class App : Application
             if (args.SequenceEqual(new[] { "--migrate-to-production" }))
             {
                 var count = await services.GetRequiredService<CncProductionJobs>().MigrateAsync();
-                MessageBox.Show($"已迁移 {count} 面墙体。", "AACWallProduction");
+                MessageBox.Show($"已迁移 {count} 面墙体。", "生产管理");
                 return true;
             }
-            if (guard.TakeNotice() is string notice) MessageBox.Show(notice, "AACWallProduction");
+            if (guard.TakeNotice() is string notice) MessageBox.Show(notice, "生产管理");
             return false;
         });
     }

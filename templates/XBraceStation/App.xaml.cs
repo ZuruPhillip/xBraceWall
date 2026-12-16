@@ -17,8 +17,11 @@ public partial class App : Application
     {
         var options = new StationOptions("XBraceStation",
             new ResourceManager("XBraceStation.Resources.Strings", typeof(App).Assembly));
-        _runtime = StationRuntime.Create<AppDbContext>(this, options, services =>
+        _runtime = StationRuntime.Create<AppDbContext>(this, options, (services, configuration) =>
         {
+            if (!Enum.TryParse<ProductionManager.ProcessCode>(configuration["Station:Process"], true, out var process)
+                || !Enum.IsDefined(process)) throw new InvalidOperationException("请设置工站对应的 Station:Process。");
+            ProductionManager.ProductionServices.AddXBraceProduction(services, configuration, process);
             services.AddConventionalServices(typeof(App).Assembly);
             services.AddStationPage<HomePage>("Home", Permission.Walls);
         });

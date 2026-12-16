@@ -14,14 +14,14 @@ namespace CncStation.Services.Application
     /// </summary>
     public class WallAppService : IWallAppService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly CncProductionJobs _jobs;
         private readonly IMapper _mapper;
         private readonly WorkstationAuthorization _authorization;
         private readonly ILogger<WallAppService> _logger;
 
         public WallAppService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             IMapper mapper,
             WorkstationAuthorization authorization, ILogger<WallAppService> logger, CncProductionJobs jobs)
         {
@@ -263,7 +263,7 @@ namespace CncStation.Services.Application
 
         // ==================== 新增 ====================
 
-        public async Task InsertManyAsync(List<WallEntity> walls)
+        public async Task<List<long>> InsertManyAsync(List<WallEntity> walls)
         {
             await _authorization.RequireAsync(Permission.EditWall);
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -273,10 +273,16 @@ namespace CncStation.Services.Application
                 var central = await _jobs.ImportDraftAsync(wall, wall.BimJsonData);
                 wall.LinkProduction(central.Id, central.CurrentVersionId!.Value);
             }
+            if (db.Database.IsMySql())
+            {
+                var ids = walls.Select(w => w.CentralWallId).ToArray();
+                return await db.Walls.Where(w => ids.Contains(w.CentralWallId)).Select(w => w.Id).ToListAsync();
+            }
             await db.Walls.AddRangeAsync(walls);
             await db.SaveChangesAsync();
 
             _logger.LogInformation("批量插入 {Count} 面墙体", walls.Count);
+            return walls.Select(w => w.Id).ToList();
         }
 
         // ==================== 更新（通过领域方法修改实体） ====================

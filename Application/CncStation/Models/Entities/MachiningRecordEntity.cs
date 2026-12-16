@@ -6,7 +6,7 @@ namespace CncStation.Models.Entities
     /// <summary>
     /// 加工记录实体（归档）
     /// </summary>
-    [Table("machining_record")]
+    [Table("cnc_machining_record")]
     public class MachiningRecordEntity : Entity<long>
     {
         /// <summary>关联墙体数据库主键</summary>

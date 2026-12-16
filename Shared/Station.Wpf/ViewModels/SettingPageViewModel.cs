@@ -38,6 +38,8 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private bool _opcAutoConnect;
 
+    public string StationDescription { get; private set; } = "";
+
     public SettingPageViewModel()
     {
         var lang = LocalizationService.Instance.CurrentLanguage;
@@ -47,10 +49,11 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
 
     public SettingPageViewModel(
         IOpcUaService opcUaService,
-        OpcSettingsAppService settings,
+        OpcSettingsAppService settings, StationOptions station,
         ILogger<SettingPageViewModel> logger) : this()
     {
         _opcUaService = opcUaService;
+        StationDescription = $"{station.EnvironmentInfo.Name}   ·   {station.EnvironmentInfo.Database}   ·   {station.LineCode}   ·   {station.Code}";
         _settings = settings;
         _logger = logger;
     }

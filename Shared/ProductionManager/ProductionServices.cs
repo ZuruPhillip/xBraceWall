@@ -7,32 +7,12 @@ namespace ProductionManager;
 
 public static class ProductionServices
 {
-    /// <summary>
-    /// 注册中央库 AACWallProduction 的访问和共享生产服务。
-    /// 连接串取 ConnectionStrings:Production，<paramref name="process"/> 为本工站所属工序。
-    /// </summary>
+    /// <summary>注册当前环境的生产任务服务。</summary>
     public static IServiceCollection AddXBraceProduction(this IServiceCollection services,
         IConfiguration configuration, ProcessCode process)
     {
-        var connection = configuration.GetConnectionString("Production");
-        // A database-only setting shares this station's configured MySQL server and credentials.
-        string? problem = null;
-        try
-        {
-            var target = new MySqlConnector.MySqlConnectionStringBuilder(connection);
-            if (target.Count == 1 && target.Database.Length > 0)
-            {
-                var server = new MySqlConnector.MySqlConnectionStringBuilder(configuration.GetConnectionString("Default"));
-                server.Database = target.Database;
-                connection = server.ConnectionString;
-            }
-        }
-        catch (ArgumentException)
-        {
-            connection = null;
-            problem = "中央库连接配置无效，请检查 ConnectionStrings:Production。";
-        }
-        services.AddSingleton(new ProductionOptions(process, connection, problem)
+        var connection = Station.StationEnvironment.Current.Validate(configuration.GetConnectionString("Default"));
+        services.AddSingleton(new ProductionOptions(process, connection)
         {
             AutoInitialize = Station.Database.DatabaseInitializerHostedService.IsAutoInitializeEnabled(configuration)
         });
@@ -46,6 +26,7 @@ public static class ProductionServices
         });
         services.AddSingleton<ProductionSchemaGuard>();
         services.AddHostedService<ProductionSchemaCheck>();
+        services.AddTransient<IProductionOrderService, ProductionOrderService>();
         services.AddTransient<IProductionActor, SessionProductionActor>();
         services.AddTransient<IMjsonImportService, MjsonImportService>();
         services.AddTransient<IWallReleaseService, WallReleaseService>();

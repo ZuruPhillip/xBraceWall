@@ -35,9 +35,9 @@ internal static class StationRegistration
         services.AddSingleton<BimWallEditorRegistry>();
         services.AddTransient<ExceptionReportExportService>();
         services.AddTransient<ReportExportService>();
-        services.AddSingleton<IStationSchema, CncStationSchema>();
 
         services.AddStationPage<WallListPage>("WallList", Permission.Walls);
+        services.AddStationPage<ProductionOrdersPage>("ProductionOrders", Permission.Walls);
         services.AddStationPage<ManualWallCreatePage>("ManualWallCreate", Permission.EditWall);
         services.AddStationPage<BimDataRenderPage>("BimRender", Permission.Preview);
         services.AddStationPage<MomDataRenderPage>("MomRender", Permission.Preview);

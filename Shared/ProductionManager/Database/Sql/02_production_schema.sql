@@ -1,9 +1,12 @@
-USE `AACWallProduction`;
-
 CREATE TABLE IF NOT EXISTS `project` (
     `Id` BIGINT NOT NULL AUTO_INCREMENT,
     `Code` VARCHAR(256) NOT NULL,
     `CreatedAt` DATETIME(6) NOT NULL,
+    source_folder_path varchar(1024) NULL,
+    host_name varchar(256) NULL,
+    imported_by varchar(256) NULL,
+    total_walls int NOT NULL DEFAULT 0,
+    notes text NULL,
     PRIMARY KEY (`Id`),
     UNIQUE KEY `UX_Project_Code` (`Code`)
 ) ENGINE=InnoDB;
@@ -120,6 +123,52 @@ CREATE TABLE IF NOT EXISTS `process_step` (
     PRIMARY KEY (`Code`)
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS production_order (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    order_no VARCHAR(40) NOT NULL,
+    project_id BIGINT NOT NULL,
+    production_line_id BIGINT NOT NULL,
+    source_type INT NOT NULL,
+    import_batch_id BIGINT NULL,
+    priority INT NOT NULL,
+    status INT NOT NULL,
+    planned_start_time DATETIME(6) NULL,
+    planned_end_time DATETIME(6) NULL,
+    actual_start_time DATETIME(6) NULL,
+    actual_end_time DATETIME(6) NULL,
+    created_by VARCHAR(64) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
+    source_system VARCHAR(128) NULL,
+    external_order_id VARCHAR(128) NULL,
+    external_order_no VARCHAR(128) NULL,
+    external_revision VARCHAR(128) NULL,
+    received_at DATETIME(6) NULL,
+    UNIQUE KEY ux_order_no (order_no),
+    UNIQUE KEY ux_order_external (source_system, external_order_id),
+    UNIQUE KEY ux_order_batch (import_batch_id),
+    FOREIGN KEY (project_id) REFERENCES project(Id),
+    FOREIGN KEY (production_line_id) REFERENCES production_line(id),
+    FOREIGN KEY (import_batch_id) REFERENCES import_batch(Id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS production_order_item (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    production_order_id BIGINT NOT NULL,
+    wall_version_id BIGINT NOT NULL,
+    quantity INT NOT NULL CHECK (quantity=1),
+    status INT NOT NULL,
+    sort_order INT NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    updated_at DATETIME(6) NOT NULL,
+    external_item_id VARCHAR(128) NULL,
+    external_product_id VARCHAR(128) NULL,
+    UNIQUE KEY ux_order_item_version (wall_version_id),
+    UNIQUE KEY ux_order_item_external (production_order_id, external_item_id),
+    FOREIGN KEY (production_order_id) REFERENCES production_order(id),
+    FOREIGN KEY (wall_version_id) REFERENCES wall_version(Id)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS `process_task` (
     `Id` BIGINT NOT NULL AUTO_INCREMENT,
     `ProcessCode` INT NOT NULL,
@@ -132,6 +181,12 @@ CREATE TABLE IF NOT EXISTS `process_task` (
     `StartedAt` DATETIME(6) NULL,
     `CompletedAt` DATETIME(6) NULL,
     `CreatedAt` DATETIME(6) NOT NULL,
+    station_id BIGINT NULL,
+    operator_id BIGINT NULL,
+    production_order_item_id BIGINT NULL,
+    FOREIGN KEY (station_id) REFERENCES station(id),
+    FOREIGN KEY (operator_id) REFERENCES workstation_user(Id),
+    FOREIGN KEY (production_order_item_id) REFERENCES production_order_item(id),
     PRIMARY KEY (`Id`),
     UNIQUE KEY `UX_ProcessTask_ProcessCode_MouldBatchId` (`ProcessCode`, `MouldBatchId`),
     UNIQUE KEY `UX_ProcessTask_ProcessCode_WallVersionId` (`ProcessCode`, `WallVersionId`),

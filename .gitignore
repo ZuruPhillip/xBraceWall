@@ -12,3 +12,5 @@
 bin/
 obj/
 .vs/
+appsettings.local.json
+dcw-migration-report.json

@@ -6,7 +6,7 @@ namespace CncStation.Models.Dtos
     public class ProjectDto
     {
         /// <summary>主键</summary>
-        public int Id { get; set; }
+        public long Id { get; set; }
 
         /// <summary>项目名称</summary>
         public string ProjectName { get; set; } = string.Empty;

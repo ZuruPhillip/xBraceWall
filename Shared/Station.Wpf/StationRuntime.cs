@@ -34,14 +34,17 @@ public sealed class StationRuntime
         Action<IServiceCollection, IConfiguration> configureStation) where TDbContext : StationDbContext
     {
         RegisterGlobalExceptionHandlers(app);
+        var environment = StationEnvironment.Current;
         var host = Host.CreateDefaultBuilder()
+            .UseEnvironment(environment.Name)
             .UseContentRoot(AppContext.BaseDirectory)
             .ConfigureAppConfiguration((context, config) =>
             {
                 config.SetBasePath(AppContext.BaseDirectory)
                       .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
                       .AddJsonFile($"appsettings.{context.HostingEnvironment.EnvironmentName}.json",
-                                   optional: true, reloadOnChange: true)
+                                   optional: false, reloadOnChange: false)
+                      .AddJsonFile(options.LocalConfigurationPath, optional: true, reloadOnChange: false)
                       .AddEnvironmentVariables();
             })
             .UseSerilog((context, services, config) =>
@@ -65,6 +68,9 @@ public sealed class StationRuntime
             })
             .ConfigureServices((context, services) =>
             {
+                environment.Validate(context.Configuration.GetConnectionString("Default"));
+                options = options with { EnvironmentInfo = environment, Code = context.Configuration["Station:Code"]
+                    ?? throw new InvalidOperationException("缺少 Station:Code") };
                 services.AddXBraceStation<TDbContext>(context.Configuration, options);
                 services.AddTransient<LoginWindow>();
                 services.AddTransient<MainPage>();
@@ -105,6 +111,7 @@ public sealed class StationRuntime
             while (true)
             {
                 var login = _host.Services.GetRequiredService<LoginWindow>();
+                login.Title += $" [{StationEnvironment.Current.Name}]";
                 _app.MainWindow = login;
                 if (login.ShowDialog() != true || login.Identity is not { } identity)
                     break;
@@ -118,6 +125,7 @@ public sealed class StationRuntime
                     break;
                 }
                 var mainWindow = scope.ServiceProvider.GetRequiredService<MainWindow>();
+                mainWindow.Title += $" [{StationEnvironment.Current.Name}]";
                 _app.MainWindow = mainWindow;
                 try
                 {

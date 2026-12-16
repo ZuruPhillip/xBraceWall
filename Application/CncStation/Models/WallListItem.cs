@@ -92,7 +92,10 @@ namespace CncStation.Models
 	public partial class WallListItem : ObservableObject
 	{
 		/// <summary>数据库主键（隐藏列，用于更新/删除操作）</summary>
-		public long Id { get; set; }
+		public string? OrderNo { get; set; }
+        public string? OrderSource { get; set; }
+        public string? OrderStatus { get; set; }
+        public long Id { get; set; }
 
 		/// <summary>项目名称</summary>
 		public string ProjectName { get; set; } = string.Empty;

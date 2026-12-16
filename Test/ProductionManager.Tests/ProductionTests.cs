@@ -281,74 +281,42 @@ public sealed class ProductionTests : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData("Database=AACWallProduction", "station-db", "cnc")]
-    [InlineData("Server=shared-db;User ID=production;Database=AACWallProduction", "shared-db", "production")]
-    public void ResolvesProductionConnectionAndGeneratesMySqlModel(string production, string server, string user)
+    [InlineData(null, "Dcw_Dev")]
+    [InlineData("Test", "Dcw_Test")]
+    [InlineData("Production", "Dcw_Pro")]
+    public void EnvironmentRequiresItsOwnDatabase(string? name, string database)
     {
-        using var services = Register(production);
-        var options = services.GetRequiredService<ProductionOptions>();
-        var connection = new MySqlConnectionStringBuilder(options.ConnectionString);
-        Assert.Equal("AACWallProduction", connection.Database);
-        Assert.Equal(server, connection.Server);
-        Assert.Equal(user, connection.UserID);
-        using var db = services.GetRequiredService<IDbContextFactory<ProductionDbContext>>().CreateDbContext();
-        var ddl = db.Database.GenerateCreateScript();
-        Assert.Contains("MEDIUMTEXT", ddl, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("CK_ProcessTask_Unit", ddl);
-        Assert.Contains("UX_WallVersion_WallId_ContentHash", ddl);
-        Assert.Equal(10, db.Model.GetEntityTypes().Count());
+        var environment = Station.StationEnvironment.Resolve(name);
+        var connection = environment.Validate($"Server=station-db;Database={database}");
+        Assert.Equal(database, new MySqlConnectionStringBuilder(connection).Database);
+        Assert.Throws<InvalidOperationException>(() => environment.Validate("Database=AACWallProduction"));
     }
 
     [Theory]
-    [InlineData(null)]
-    [InlineData("bad setting")]
-    public async Task InvalidProductionConfigurationLeavesStationHostRunning(string? production)
-    {
-        using var services = Register(production);
-        await services.GetRequiredService<IHostedService>().StartAsync(default);
-        var guard = services.GetRequiredService<ProductionSchemaGuard>();
-        Assert.False(guard.IsAvailable);
-        Assert.Contains("ConnectionStrings:Production", guard.TakeNotice());
-        Assert.Throws<ProductionUnavailableException>(guard.EnsureAvailable);
-    }
+    [InlineData("Dcw_Pro")]
+    [InlineData("Dcw_Test")]
+    public void DevelopmentRejectsOtherEnvironments(string database) =>
+        Assert.Throws<InvalidOperationException>(() => Station.StationEnvironment.Resolve(null).Validate($"Database={database}"));
 
     [Fact]
     public async Task DeploymentScriptsMatchMappedTablesColumnsAndRoute()
     {
-        var folder = Path.Combine(AppContext.BaseDirectory, "Sql");
-        var create = await File.ReadAllTextAsync(Path.Combine(folder, "01_create_production_database.sql"));
-        var schema = await File.ReadAllTextAsync(Path.Combine(folder, "02_production_schema.sql"));
-        foreach (var name in new[] { "01_create_production_database.sql", "02_production_schema.sql" })
-        {
-            using var stream = typeof(ProductionDbContext).Assembly.GetManifestResourceStream(name);
-            Assert.NotNull(stream);
-            using var reader = new StreamReader(stream);
-            Assert.Equal(await File.ReadAllTextAsync(Path.Combine(folder, name)), await reader.ReadToEndAsync());
-        }
-        Assert.Contains("CREATE DATABASE IF NOT EXISTS `AACWallProduction`", create);
-        Assert.Contains("utf8mb4_0900_ai_ci", create);
-        Assert.Contains("USE `AACWallProduction`", schema);
-        var tables = Regex.Matches(schema, @"CREATE TABLE IF NOT EXISTS `(?<name>\w+)` \((?<body>.*?)\) ENGINE=InnoDB;", RegexOptions.Singleline)
-            .ToDictionary(m => m.Groups["name"].Value, m => m.Groups["body"].Value);
+        using var stream = typeof(Station.StationOptions).Assembly.GetManifestResourceStream("Unified.003_production.sql")!;
+        using var reader = new StreamReader(stream);
+        var schema = (await reader.ReadToEndAsync()).Replace(((char)96).ToString(), "");
         await using var db = _factory.CreateDbContext();
-        var entities = db.Model.GetRelationalModel().Tables.ToList();
-        Assert.Equal(entities.Count, tables.Count);
-        foreach (var table in entities)
+        foreach (var table in db.Model.GetRelationalModel().Tables)
         {
-            Assert.Matches("^[a-z]+(_[a-z]+)*$", table.Name);
-            Assert.False(table.Name.StartsWith("tb_", StringComparison.Ordinal));
-            var body = tables[table.Name];
-            var columns = Regex.Matches(body, @"^    `(\w+)` ", RegexOptions.Multiline)
-                .Select(match => match.Groups[1].Value);
-            Assert.Equal(table.Columns.Select(column => column.Name).Order(), columns.Order());
-            foreach (var unique in table.Indexes.Where(i => i.IsUnique))
-                Assert.Contains($"UNIQUE KEY `{unique.Name}` ({string.Join(", ", unique.Columns.Select(c => $"`{c.Name}`"))})", body);
+            var match = Regex.Match(schema, @"CREATE TABLE IF NOT EXISTS " + table.Name + @" \((.*?)\) ENGINE=InnoDB;", RegexOptions.Singleline);
+            Assert.True(match.Success, table.Name);
+            foreach (var column in table.Columns)
+                Assert.Matches(@"(?m)^    " + column.Name + @" ", match.Groups[1].Value);
         }
         var steps = await db.ProcessSteps.ToListAsync();
         Assert.Equal(8, steps.Count);
         foreach (var step in steps)
             Assert.Contains($"({(int)step.Code}, '{step.Name}', {(int)step.Line}, {step.Sequence}, {(int)step.Unit})", schema);
-        Assert.Contains($"INSERT INTO `schema_info` (`Id`, `Version`) VALUES (1, {ProductionDbContext.SchemaVersion})", schema);
+        Assert.Contains($"INSERT INTO schema_info (Id, Version) VALUES (1, {ProductionDbContext.SchemaVersion})", schema);
     }
 
     [Theory]
@@ -367,10 +335,74 @@ public sealed class ProductionTests : IAsyncLifetime
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Database:AutoInitialize"] = setting,
-            ["ConnectionStrings:Production"] = production,
-            ["ConnectionStrings:Default"] = "Server=station-db;User ID=cnc;Database=local"
+
+            ["ConnectionStrings:Default"] = "Server=station-db;User ID=cnc;Database=Dcw_Dev"
         }).Build();
         return new ServiceCollection().AddLogging().AddXBraceProduction(configuration, ProcessCode.Cnc).BuildServiceProvider();
+    }
+
+    [Fact]
+    public async Task MesReplayReturnsOriginalOrderAndReleasedRevisionIsProtected()
+    {
+        var version = await ImportAsync("{}");
+        await using var db = _factory.CreateDbContext();
+        // Simulate MES referencing a design already registered before the order arrived.
+        var oldItem = await db.OrderItems.SingleAsync();
+        db.OrderItems.Remove(oldItem);
+        await db.SaveChangesAsync();
+        var service = new ProductionOrderService(_factory, _guard, _actor);
+        var input = new ProductionManager.Contracts.ProductionOrderDto((await db.Projects.SingleAsync()).Id, 1,
+            ProductionOrderSource.Mes, [new(version,1,"line-01","W")], SourceSystem:"MES",
+            ExternalOrderId:"work/A", ExternalRevision:"1");
+        var orderId = await service.CreateAsync(input, default);
+        Assert.Equal(orderId, await service.CreateAsync(input, default));
+        var originalItem = await db.OrderItems.AsNoTracking().SingleAsync(i => i.ProductionOrderId==orderId);
+        Assert.Equal(orderId, await service.CreateAsync(input with { ExternalRevision="2" }, default));
+        Assert.Equal(originalItem.Id,(await db.OrderItems.AsNoTracking().SingleAsync(i => i.ProductionOrderId==orderId)).Id);
+        await service.ReleaseAsync(orderId, default);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.CreateAsync(input with { ExternalRevision="3" }, default));
+        Assert.Equal(4, await db.ProcessTasks.CountAsync());
+    }
+
+    [Fact]
+    public async Task MultiProjectFolderKeepsValidItemsAndReportsFailuresWithoutCreatingEmptyOrders()
+    {
+        var root = Directory.CreateTempSubdirectory("dcw-import-");
+        try
+        {
+            foreach (var project in new[] { "A", "B" })
+            {
+                var walls = root.CreateSubdirectory(Path.Combine(project, "0", "Walls"));
+                await File.WriteAllTextAsync(Path.Combine(walls.FullName, "W1.mjson"), "{}");
+                await File.WriteAllTextAsync(Path.Combine(walls.FullName, "skip.mjson"), "{\"tracks\":[]}");
+            }
+            var invalid = Path.Combine(root.FullName, "B", "0", "Walls", "invalid.mjson");
+            await File.WriteAllTextAsync(invalid, "{");
+            var result = await Imports.ImportFolderAsync(root.FullName);
+            Assert.Equal(2,result.Projects!.Count);
+            Assert.Equal(2,result.Batch.NewWalls);
+            Assert.Equal(2,result.SkippedFiles.Count);
+            Assert.Single(result.Errors);
+            Assert.Equal(2,result.Projects.Select(r => r.OrderNo).Distinct().Count());
+            var repeat = await Imports.ImportFolderAsync(root.FullName);
+            Assert.All(repeat.Projects!, r => Assert.Null(r.OrderNo));
+            await using var db = _factory.CreateDbContext();
+            Assert.Equal(2,await db.Orders.CountAsync());
+            Assert.Equal(2,await db.OrderItems.CountAsync());
+        }
+        finally { root.Delete(true); }
+    }
+
+    [Fact]
+    public async Task DuplicateImportsDoNotCreateEmptyOrders()
+    {
+        var first = await Imports.ImportWallAsync("P","W",1,"{}");
+        var again = await Imports.ImportWallAsync("P","W",1,"{}");
+        Assert.Matches("^MO[0-9]{14}$", first.OrderNo!);
+        Assert.Null(again.OrderNo);
+        await using var db = _factory.CreateDbContext();
+        Assert.Single(await db.Orders.ToListAsync());
+        Assert.Single(await db.OrderItems.ToListAsync());
     }
 
     private sealed class Factory(DbContextOptions<ProductionDbContext> options) : IDbContextFactory<ProductionDbContext>

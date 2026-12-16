@@ -43,6 +43,11 @@
                 <CheckBox x:Name="Enabled" Content="{l:Loc Auth_Enabled}" VerticalAlignment="Bottom" Margin="0,0,0,12"/>
             </WrapPanel>
             <WrapPanel Margin="0,5,0,0">
+                <TextBox Name="StationCode" Width="110" ToolTip="目标工站编码，例如 SPLICE_01"/>
+                <Button Content="授予所选角色" Click="Grant_Click" Margin="6,0"/>
+                <Button Content="撤销工站授权" Click="Revoke_Click"/>
+            </WrapPanel>
+            <WrapPanel Margin="0,5,0,0">
                 <Button Content="{l:Loc Auth_NewUser}" Click="New_Click" Margin="0,0,8,0" MinWidth="90"/>
                 <Button x:Name="Create" Content="{l:Loc Auth_CreateUser}" Click="Create_Click" Margin="0,0,8,0" MinWidth="90"/>
                 <Button x:Name="Update" Content="{l:Loc Auth_Save}" Click="Update_Click" Margin="0,0,8,0" MinWidth="90"/>

@@ -13,7 +13,7 @@ namespace CncStation.Models.Dtos
         public long Id { get; set; }
 
         /// <summary>所属项目批次主键</summary>
-        public int ProjectId { get; set; }
+        public long ProjectId { get; set; }
 
         /// <summary>项目名称</summary>
         public string ProjectName { get; set; } = string.Empty;

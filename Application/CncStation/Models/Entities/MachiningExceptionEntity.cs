@@ -6,7 +6,7 @@ namespace CncStation.Models.Entities
     /// <summary>
     /// 加工异常报告实体
     /// </summary>
-    [Table("machining_exception")]
+    [Table("cnc_machining_exception")]
     public class MachiningExceptionEntity : Entity<long>
     {
         /// <summary>关联墙体数据库主键</summary>

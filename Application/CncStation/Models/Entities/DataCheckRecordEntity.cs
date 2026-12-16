@@ -8,7 +8,7 @@ namespace CncStation.Models.Entities
     /// <summary>
     /// 数据预检记录主表 — 持久化每次预检事件的元数据
     /// </summary>
-    [Table("data_check_record")]
+    [Table("cnc_data_check_record")]
     public class DataCheckRecordEntity : Entity<string>
     {
         // ==================== 构造函数 ====================

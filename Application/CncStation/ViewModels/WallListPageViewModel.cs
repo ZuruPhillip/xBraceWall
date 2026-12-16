@@ -846,6 +846,15 @@ namespace CncStation.ViewModels
 
                 var entities = pagedResult.Items;
                 _filteredItems = MapDtosToWallListItems(entities);
+                var orderInfo = (await _jobs.OrderInfoAsync(entities.Where(w => w.CentralWallId.HasValue)
+                    .Select(w => w.CentralWallId!.Value).ToArray())).ToDictionary(i => i.WallId);
+                foreach (var (item, dto) in _filteredItems.Zip(entities))
+                    if (dto.CentralWallId is long id && orderInfo.TryGetValue(id, out var info))
+                    {
+                        item.OrderNo = info.Number;
+                        item.OrderStatus = info.Status.ToString();
+                        item.OrderSource = info.Source.ToString();
+                    }
 
                 TotalItems = (int)pagedResult.TotalCount;
                 TotalPages = TotalItems > 0
@@ -980,10 +989,11 @@ namespace CncStation.ViewModels
             var batch = result.Batch;
             ImportProgressMessage = string.Format(LocalizationService.Instance["Production_ImportResult"],
                 batch.NewWalls, batch.NewVersions, batch.Unchanged, batch.Skipped, batch.Failed);
+            if (result.OrderNo != null) ImportProgressMessage += $"  任务单 {result.OrderNo}";
             await ApplyFiltersAsync();
             await UpdateAvailableFloorsAsync();
-            MessageBox.Show(string.Join("\n", new[] { ImportProgressMessage }.Concat(result.Errors)),
-                "AACWallProduction", MessageBoxButton.OK,
+            MessageBox.Show(string.Join("\n", new[] { ImportProgressMessage }.Concat(result.Errors).Concat(result.SkippedFiles.Select(p => $"跳过 {p}"))),
+                "生产管理", MessageBoxButton.OK,
                 batch.Failed == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
 

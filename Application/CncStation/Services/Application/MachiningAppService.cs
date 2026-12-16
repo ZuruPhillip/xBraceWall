@@ -1,4 +1,5 @@
 using Station.Security;
+using Microsoft.EntityFrameworkCore.Storage;
 using ProductionManager;
 using ProductionManager.Services;
 using ProductionManager.Entities;
@@ -18,7 +19,7 @@ namespace CncStation.Services.Application
     /// </summary>
     public class MachiningAppService : IMachiningAppService
     {
-        private readonly IDbContextFactory<AppDbContext> _dbFactory;
+        private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly CncProductionJobs _jobs;
         private readonly IProcessTaskService _tasks;
         private readonly IWallDataReader _reader;
@@ -26,7 +27,7 @@ namespace CncStation.Services.Application
         private readonly ILogger<MachiningAppService> _logger;
 
         public MachiningAppService(
-            IDbContextFactory<AppDbContext> dbFactory,
+            IDbContextFactory<CncDbContext> dbFactory,
             WorkstationAuthorization authorization, ILogger<MachiningAppService> logger,
             CncProductionJobs jobs, IProcessTaskService tasks, IWallDataReader reader)
         {
@@ -128,6 +129,11 @@ namespace CncStation.Services.Application
             operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
+            if (db.Database.IsMySql())
+            {
+                await ChangeTaskAsync(wallId, operatorName, MachiningChange.Start);
+                return;
+            }
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
@@ -204,6 +210,11 @@ namespace CncStation.Services.Application
             var operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
+            if (db.Database.IsMySql())
+            {
+                await ChangeTaskAsync(wallId, operatorName, MachiningChange.Reset);
+                return;
+            }
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
@@ -239,6 +250,11 @@ namespace CncStation.Services.Application
             operatorName = (await _authorization.RequireAsync(Permission.Control)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
 
+            if (db.Database.IsMySql())
+            {
+                await ChangeTaskAsync(wallId, operatorName, MachiningChange.Complete);
+                return;
+            }
             var wall = await db.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
             if (wall == null)
                 throw new InvalidOperationException($"墙体不存在: Id={wallId}");
@@ -259,7 +275,51 @@ namespace CncStation.Services.Application
             _logger.LogInformation("完成加工: WallId={WallId}, Operator={Operator}, 进入待质检", wall.WallId, operatorName);
         }
 
-        private static void RecordCompletion(AppDbContext db, WallEntity wall, ProcessTask task, string user)
+        private enum MachiningChange { Start, Reset, Complete }
+
+        private async Task ChangeTaskAsync(long wallId, string user, MachiningChange change)
+        {
+            var tasks = (ProcessTaskService)_tasks;
+            await using var strategy = await _dbFactory.CreateDbContextAsync();
+            await strategy.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+            {
+                await using var cnc = await _dbFactory.CreateDbContextAsync();
+                await using var tx = await cnc.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+                var options = new DbContextOptionsBuilder<ProductionDbContext>().UseMySql(cnc.Database.GetDbConnection(),
+                    new MySqlServerVersion(new Version(8,0,32))).Options;
+                await using var production = new ProductionDbContext(options);
+                await production.Database.UseTransactionAsync(tx.GetDbTransaction());
+                var wall = await cnc.Walls.SingleAsync(w => w.Id == wallId);
+                var task = await production.ProcessTasks.SingleAsync(t => t.WallVersionId == wall.CentralVersionId &&
+                    t.ProcessCode == ProcessCode.Cnc);
+                switch (change)
+                {
+                    case MachiningChange.Start:
+                        if (wall.Status != (int)ProcessStatus.待加工 && wall.Status != (int)ProcessStatus.暂停)
+                            throw new InvalidOperationException("本地作业尚未准备好加工。");
+                        if (!await tasks.ClaimAsync(production, task.Id) &&
+                            !(task.Status == ProcessTaskStatus.InProgress && task.StationId == cnc.CurrentStationId))
+                            throw new InvalidOperationException("CNC 任务尚未到达或已被领取。");
+                        wall.SetProductionTime(task.StartedAt?.ToLocalTime() ?? DateTime.Now, null, user);
+                        wall.UpdateStatus((int)ProcessStatus.加工中, user);
+                        break;
+                    case MachiningChange.Reset:
+                        await tasks.ResetAsync(production, task.Id);
+                        wall.SetProductionTime(null, null, user);
+                        wall.UpdateStatus((int)ProcessStatus.待加工, user);
+                        break;
+                    case MachiningChange.Complete:
+                        await tasks.CompleteAsync(production, task.Id);
+                        RecordCompletion(cnc, wall, task, user);
+                        break;
+                }
+                await production.SaveChangesAsync();
+                await cnc.SaveChangesAsync();
+                await tx.CommitAsync();
+            });
+        }
+
+        private static void RecordCompletion(CncDbContext db, WallEntity wall, ProcessTask task, string user)
         {
             var end = DateTime.SpecifyKind(task.CompletedAt!.Value, DateTimeKind.Utc).ToLocalTime();
             var start = wall.StartProductionTime ?? DateTime.SpecifyKind(task.StartedAt ?? task.CompletedAt.Value, DateTimeKind.Utc).ToLocalTime();

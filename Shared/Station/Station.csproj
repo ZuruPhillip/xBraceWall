@@ -15,6 +15,8 @@
     <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" Version="8.0.2" />
     <PackageReference Include="ClosedXML" Version="0.104.2" />
     <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua" Version="1.5.374.162" />
+    <EmbeddedResource Include="Database/Unified/*.sql" LogicalName="Unified.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../ProductionManager/Database/Sql/02_production_schema.sql" LogicalName="Unified.003_production.sql" />
     <EmbeddedResource Include="Database/Sql/*.sql" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

@@ -67,6 +67,18 @@ public partial class UserManagementPage : Page
             Status.Text = LocalizationService.Instance["Auth_Saved"];
         });
 
+    private async void Grant_Click(object sender, RoutedEventArgs e) => await ChangeGrantAsync(SelectedRole);
+    private async void Revoke_Click(object sender, RoutedEventArgs e) => await ChangeGrantAsync(null);
+
+    private Task ChangeGrantAsync(WorkstationRole? role) => RunAsync(async actor =>
+    {
+        if (SelectedAccount is not { } target) return;
+        await _accounts.SetStationRoleAsync(actor, target.Id, StationCode.Text.Trim(), role);
+        if (actor.Id == target.Id) _session.Invalidate();
+        else await RefreshAsync(actor);
+        Status.Text = LocalizationService.Instance["Auth_Saved"];
+    });
+
     private async void Reset_Click(object sender, RoutedEventArgs e) =>
         await RunAsync(async actor =>
         {

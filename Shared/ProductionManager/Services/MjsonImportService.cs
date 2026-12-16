@@ -9,7 +9,10 @@ using Station.Security;
 
 namespace ProductionManager.Services;
 
-public record ImportResult(ImportBatch Batch, List<long> WallIds, List<string> Errors);
+public record ImportResult(ImportBatch Batch, List<long> WallIds, List<string> Errors, string? OrderNo = null, IReadOnlyList<ImportResult>? Projects = null)
+{
+    public List<string> SkippedFiles { get; init; } = [];
+}
 public interface IMjsonImportService
 {
     Task<ImportResult> ImportFolderAsync(string folder);
@@ -24,9 +27,24 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
     private record Input(string Code, int Floor, string Path, string? Text = null, int SourceType = 0, bool Legacy = false);
     private static readonly UTF8Encoding Utf8 = new(false, true);
 
-    public Task<ImportResult> ImportFolderAsync(string folder)
+    public async Task<ImportResult> ImportFolderAsync(string folder)
     {
         var root = new DirectoryInfo(folder);
+        if (root.EnumerateDirectories().Any(d => int.TryParse(d.Name, out _)))
+            return await ImportProjectAsync(root);
+        var results = new List<ImportResult>();
+        foreach (var child in root.EnumerateDirectories().OrderBy(d => d.Name))
+            if (child.EnumerateDirectories().Any(d => int.TryParse(d.Name, out _)))
+                results.Add(await ImportProjectAsync(child));
+        if (results.Count == 0) return await ImportProjectAsync(root);
+        var totals = new ImportBatch { NewWalls = results.Sum(r => r.Batch.NewWalls), NewVersions = results.Sum(r => r.Batch.NewVersions),
+            Unchanged = results.Sum(r => r.Batch.Unchanged), Skipped = results.Sum(r => r.Batch.Skipped), Failed = results.Sum(r => r.Batch.Failed) };
+        return new(totals, results.SelectMany(r => r.WallIds).ToList(), results.SelectMany(r => r.Errors).ToList(),
+            string.Join(", ", results.Where(r => r.OrderNo != null).Select(r => r.OrderNo)), results) { SkippedFiles = results.SelectMany(r => r.SkippedFiles).ToList() };
+    }
+
+    private Task<ImportResult> ImportProjectAsync(DirectoryInfo root)
+    {
         var inputs = new List<Input>();
         foreach (var dir in root.EnumerateDirectories().OrderBy(d => d.Name))
         {
@@ -96,9 +114,10 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
                         stats.Skipped++;
                         return (long?)null;
                     }
-                    return await StoreAsync(db, stats, input, json, data);
+                    return await StoreAsync(db, stats, input, json, data, actor.LineId);
                 });
                 if (id.HasValue) result.WallIds.Add(id.Value);
+                else result.SkippedFiles.Add(input.Path.Length > 0 ? input.Path : input.Code);
             }
             catch (Exception ex) when (ex is not OperationCanceledException and not UnauthorizedAccessException)
             {
@@ -109,22 +128,29 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
             }
         }
         await using var read = await factory.CreateDbContextAsync();
-        return result with { Batch = await read.ImportBatches.SingleAsync(b => b.Id == batch.Id) };
+        return result with { Batch = await read.ImportBatches.SingleAsync(b => b.Id == batch.Id),
+            OrderNo = await read.Orders.Where(o => o.ImportBatchId == batch.Id).Select(o => o.OrderNo).SingleOrDefaultAsync() };
     }
 
-    private static async Task<long> StoreAsync(ProductionDbContext db, ImportBatch batch, Input input, string json, JObject data)
+    private static async Task<long> StoreAsync(ProductionDbContext db, ImportBatch batch, Input input, string json, JObject data, long lineId)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(input.Code);
+        return await StoreWallAsync(db, batch, input.Code, input.Floor, input.SourceType, input.Legacy, json, data, lineId);
+    }
+
+    internal static async Task<long> StoreWallAsync(ProductionDbContext db, ImportBatch batch, string code, int floor,
+        int sourceType, bool legacy, string json, JObject data, long lineId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(code);
         var hash = Convert.ToHexString(SHA256.HashData(Utf8.GetBytes(json))).ToLowerInvariant();
-        var wall = await db.Walls.SingleOrDefaultAsync(w => w.ProjectId == batch.ProjectId && w.WallCode == input.Code);
+        var wall = await db.Walls.SingleOrDefaultAsync(w => w.ProjectId == batch.ProjectId && w.WallCode == code);
         if (wall == null)
         {
-            wall = new ProductionWall { ProjectId = batch.ProjectId, WallCode = input.Code, CreatedAt = DateTime.UtcNow };
+            wall = new ProductionWall { ProjectId = batch.ProjectId, WallCode = code, CreatedAt = DateTime.UtcNow };
             db.Walls.Add(wall);
             await db.SaveChangesAsync();
             batch.NewWalls++;
         }
-        else if (input.Legacy && !await db.WallVersions.AnyAsync(v => v.Id == wall.CurrentVersionId &&
+        else if (legacy && !await db.WallVersions.AnyAsync(v => v.Id == wall.CurrentVersionId &&
             v.VersionNo == 1 && v.ContentHash == hash && (wall.IsLegacy || v.Status == WallVersionStatus.Pending)))
             throw new InvalidOperationException("历史墙体与中央库已有记录冲突。");
         else if (await db.WallVersions.AnyAsync(v => v.WallId == wall.Id && v.ContentHash == hash))
@@ -134,10 +160,10 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
         }
         else batch.NewVersions++;
 
-        wall.WallName = (string?)data["name"] ?? (string?)data["wallName"] ?? (string?)data["houseNumber"] ?? input.Code;
-        wall.Floor = input.Floor;
+        wall.WallName = (string?)data["name"] ?? (string?)data["wallName"] ?? (string?)data["houseNumber"] ?? code;
+        wall.Floor = floor;
         wall.WallType = (string?)data["wallType"];
-        wall.SourceType = input.SourceType;
+        wall.SourceType = sourceType;
         wall.UpdatedAt = DateTime.UtcNow;
         var last = await db.WallVersions.Where(v => v.WallId == wall.Id).MaxAsync(v => (int?)v.VersionNo) ?? 0;
         var version = new WallVersion { WallId = wall.Id, VersionNo = last + 1, ContentHash = hash, BimJson = json,
@@ -162,6 +188,8 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
         db.WallVersions.Add(version);
         await db.SaveChangesAsync();
         wall.CurrentVersionId = version.Id;
+        await Integration.Manual.ManualOrderSource.AppendAsync(db, batch, version, lineId);
+        if (!legacy) await CncWallProjection.ApplyAsync(db, wall.Id);
         return wall.Id;
     }
 }

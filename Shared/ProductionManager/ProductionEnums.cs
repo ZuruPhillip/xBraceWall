@@ -49,3 +49,6 @@ public enum ProcessTaskStatus
     Completed = 3,
     Cancelled = 4
 }
+
+public enum ProductionOrderSource { Manual = 1, Mes = 2 }
+public enum OrderStatus { Draft, PartiallyReleased, Released, InProgress, Completed, Cancelled }

@@ -11,6 +11,6 @@ namespace CncStation.Services.Application
         Task<List<ProjectDto>> GetAllProjectsAsync();
 
         /// <summary>创建新导入批次</summary>
-        Task<int> CreateProjectAsync(string projectName, string sourceFolderPath, string hostName, string importedBy, int totalWalls);
+        Task<long> CreateProjectAsync(string projectName, string sourceFolderPath, string hostName, string importedBy, int totalWalls);
     }
 }

@@ -6,7 +6,7 @@ namespace CncStation.Models.Entities
     /// <summary>
     /// PLC 指令实体 —— 独立存储每条 PLC 指令，通过 WallId 关联墙体
     /// </summary>
-    [Table("plc_instruction")]
+    [Table("cnc_plc_instruction")]
     public class PlcInstructionEntity : Entity<long>
     {
         /// <summary>关联墙体 Id（外键 → WallEntity.Id）</summary>

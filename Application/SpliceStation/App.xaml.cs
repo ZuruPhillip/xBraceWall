@@ -17,7 +17,7 @@ public partial class App : Application
     {
         var options = new StationOptions("SpliceStation",
             new ResourceManager("SpliceStation.Resources.Strings", typeof(App).Assembly));
-        _runtime = StationRuntime.Create<AppDbContext>(this, options, (services, configuration) =>
+        _runtime = StationRuntime.Create<SpliceDbContext>(this, options, (services, configuration) =>
         {
             ProductionManager.ProductionServices.AddXBraceProduction(services, configuration, ProductionManager.ProcessCode.Splice);
             services.AddConventionalServices(typeof(App).Assembly);
@@ -31,7 +31,7 @@ public partial class App : Application
         await _runtime.StartAsync(e.Args, (services, _) =>
         {
             if (services.GetRequiredService<ProductionManager.ProductionSchemaGuard>().TakeNotice() is string notice)
-                MessageBox.Show(notice, "AACWallProduction");
+                MessageBox.Show(notice, "生产管理");
             return Task.FromResult(false);
         });
     }

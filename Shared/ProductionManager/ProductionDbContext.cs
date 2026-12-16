@@ -4,7 +4,7 @@ using ProductionManager.Entities;
 namespace ProductionManager;
 
 /// <summary>
-/// 中央库 AACWallProduction 的映射。库结构由 Database/Sql 下的脚本自动或手工建立，
+/// 当前环境生产数据的映射。库结构由 Database/Sql 下的脚本自动或手工建立，
 /// 这里的配置必须与 02_production_schema.sql 保持一致。
 /// </summary>
 public class ProductionDbContext(DbContextOptions<ProductionDbContext> options) : DbContext(options)
@@ -12,6 +12,8 @@ public class ProductionDbContext(DbContextOptions<ProductionDbContext> options) 
     /// <summary>本程序要求的 SchemaInfo.Version。</summary>
     public const int SchemaVersion = 1;
 
+    public DbSet<ProductionOrder> Orders => Set<ProductionOrder>();
+    public DbSet<ProductionOrderItem> OrderItems => Set<ProductionOrderItem>();
     public DbSet<ProductionProject> Projects => Set<ProductionProject>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
     public DbSet<ProductionWall> Walls => Set<ProductionWall>();
@@ -26,6 +28,11 @@ public class ProductionDbContext(DbContextOptions<ProductionDbContext> options) 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ProductionOrder>().HasIndex(o => o.OrderNo).IsUnique();
+        modelBuilder.Entity<ProductionOrder>().HasIndex(o => o.ImportBatchId).IsUnique();
+        modelBuilder.Entity<ProductionOrder>().HasIndex(o => new { o.SourceSystem, o.ExternalOrderId }).IsUnique();
+        modelBuilder.Entity<ProductionOrderItem>().HasIndex(i => i.WallVersionId).IsUnique();
+        modelBuilder.Entity<ProductionOrderItem>().HasIndex(i => new { i.ProductionOrderId, i.ExternalItemId }).IsUnique();
 
         modelBuilder.Entity<ProductionProject>()
             .HasIndex(project => project.Code).IsUnique().HasDatabaseName("UX_Project_Code");

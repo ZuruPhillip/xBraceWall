@@ -7,10 +7,13 @@ namespace CncStation.EntityFrameworkCore
     /// <summary>
     /// EF Core 数据库上下文（ABP 风格实体）
     /// </summary>
-    public class AppDbContext : StationDbContext
+    public class CncDbContext : StationDbContext
     {
-        public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+        private readonly Station.StationOptions? _station;
+        public override long CurrentStationId => _station?.Id ?? 0;
+        public CncDbContext(DbContextOptions<CncDbContext> options, Station.StationOptions? station = null) : base(options)
         {
+            _station = station;
         }
 
         public DbSet<ProjectEntity> Projects => Set<ProjectEntity>();
@@ -29,7 +32,7 @@ namespace CncStation.EntityFrameworkCore
             // ==================== PlcInstruction 表配置 ====================
             modelBuilder.Entity<PlcInstructionEntity>(entity =>
             {
-                entity.ToTable("plc_instruction");
+                entity.ToTable("cnc_plc_instruction");
 
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id)
@@ -59,7 +62,8 @@ namespace CncStation.EntityFrameworkCore
             // ==================== Opc 表配置 ====================
             modelBuilder.Entity<OpcWriteRecordEntity>(entity =>
             {
-                entity.ToTable("opc");
+                entity.ToTable("opc_write_record");
+            entity.HasQueryFilter(e => e.StationId == CurrentStationId);
 
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id)
@@ -87,17 +91,22 @@ namespace CncStation.EntityFrameworkCore
                 entity.Property(p => p.Id)
                     .ValueGeneratedOnAdd();
 
-                entity.HasIndex(p => p.ProjectName).HasDatabaseName("IX_Project_ProjectName");
+                entity.Property(p => p.ProjectName).HasColumnName("Code");
+                entity.Property(p => p.SourceFolderPath).HasColumnName("source_folder_path");
+                entity.Property(p => p.HostName).HasColumnName("host_name");
+                entity.Property(p => p.ImportedBy).HasColumnName("imported_by");
+                entity.Property(p => p.TotalWalls).HasColumnName("total_walls");
+                entity.Property(p => p.Notes).HasColumnName("notes");
 
-                entity.Property(p => p.ImportTime)
-                    .HasColumnType("timestamp")
+                entity.Property(p => p.ImportTime).HasColumnName("CreatedAt")
+                    .HasColumnType("datetime(6)")
                     .HasDefaultValueSql("CURRENT_TIMESTAMP");
             });
 
             // ==================== Wall 表配置 ====================
             modelBuilder.Entity<WallEntity>(entity =>
             {
-                entity.ToTable("wall");
+                entity.ToTable("cnc_wall");
 
                 // 全局查询过滤器：默认不查询已软删除的数据
                 entity.HasQueryFilter(w => !w.IsDeleted);
@@ -172,7 +181,7 @@ namespace CncStation.EntityFrameworkCore
             // ==================== ValidationError 表配置 ====================
             modelBuilder.Entity<ValidationErrorEntity>(entity =>
             {
-                entity.ToTable("validation_error");
+                entity.ToTable("cnc_validation_error");
 
                 // 主键自增
                 entity.HasKey(e => e.Id);
@@ -201,7 +210,7 @@ namespace CncStation.EntityFrameworkCore
             // ==================== DataCheckRecord 表配置 ====================
             modelBuilder.Entity<DataCheckRecordEntity>(entity =>
             {
-                entity.ToTable("data_check_record");
+                entity.ToTable("cnc_data_check_record");
 
                 entity.HasKey(r => r.Id);
                 entity.Property(r => r.Id)
@@ -224,7 +233,7 @@ namespace CncStation.EntityFrameworkCore
             // ==================== MachiningException 表配置 ====================
             modelBuilder.Entity<MachiningExceptionEntity>(entity =>
             {
-                entity.ToTable("machining_exception");
+                entity.ToTable("cnc_machining_exception");
 
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id)
@@ -245,7 +254,7 @@ namespace CncStation.EntityFrameworkCore
             // ==================== MachiningRecord 表配置 ====================
             modelBuilder.Entity<MachiningRecordEntity>(entity =>
             {
-                entity.ToTable("machining_record");
+                entity.ToTable("cnc_machining_record");
 
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id)

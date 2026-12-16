@@ -122,6 +122,7 @@
         <!-- 内容区域 -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="16,8,16,16">
+                <TextBlock Text="{Binding StationDescription}" FontWeight="Bold" Margin="0,8,0,12"/>
 
                 <!-- ==================== 语言设置卡片 ==================== -->
                 <Border Background="White" CornerRadius="8"

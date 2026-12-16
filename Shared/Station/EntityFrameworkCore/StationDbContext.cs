@@ -6,9 +6,19 @@ namespace Station.EntityFrameworkCore;
 
 public abstract class StationDbContext(DbContextOptions options) : DbContext(options)
 {
+    public virtual long CurrentStationId => 0;
+    public DbSet<UserStationRole> StationRoles => Set<UserStationRole>();
     public DbSet<AppUser> WorkstationUsers => Set<AppUser>();
     public DbSet<OpcNodeGroupEntity> OpcNodeGroups => Set<OpcNodeGroupEntity>();
     public DbSet<OpcNodeEntity> OpcNodes => Set<OpcNodeEntity>();
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken ct = default)
+    {
+        foreach (var entry in ChangeTracker.Entries().Where(e => e.State == EntityState.Added &&
+            e.Metadata.FindProperty("StationId") != null && e.Entity is not UserStationRole))
+            entry.Property("StationId").CurrentValue = CurrentStationId;
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, ct);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -20,13 +30,14 @@ public abstract class StationDbContext(DbContextOptions options) : DbContext(opt
         modelBuilder.Entity<OpcNodeGroupEntity>(entity =>
         {
             entity.ToTable("opc_node_group");
+            entity.HasQueryFilter(e => e.StationId == CurrentStationId);
 
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Id)
                 .ValueGeneratedOnAdd();
 
-            // 分组名称唯一，避免出现同名分组
-            entity.HasIndex(e => e.Name)
+            // 同站分组名称唯一
+            entity.HasIndex(e => new { e.StationId, e.Name })
                 .IsUnique()
                 .HasDatabaseName("UX_OpcNodeGroup_Name");
 
@@ -42,13 +53,14 @@ public abstract class StationDbContext(DbContextOptions options) : DbContext(opt
         modelBuilder.Entity<OpcNodeEntity>(entity =>
         {
             entity.ToTable("opc_node");
+            entity.HasQueryFilter(e => e.StationId == CurrentStationId);
 
             entity.HasKey(e => e.Id);
             entity.Property(e => e.Id)
                 .ValueGeneratedOnAdd();
 
             // NodeId 为订阅唯一键
-            entity.HasIndex(e => e.NodeId)
+            entity.HasIndex(e => new { e.StationId, e.NodeId })
                 .IsUnique()
                 .HasDatabaseName("UX_OpcNode_NodeId");
             entity.HasIndex(e => e.GroupId).HasDatabaseName("IX_OpcNode_GroupId");
