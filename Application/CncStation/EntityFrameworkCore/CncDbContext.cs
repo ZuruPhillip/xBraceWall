@@ -267,6 +267,7 @@ namespace CncStation.EntityFrameworkCore
                     .HasForeignKey(e => e.WallId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
+        Station.Database.ColumnNaming.Apply(modelBuilder);
         }
     }
 }

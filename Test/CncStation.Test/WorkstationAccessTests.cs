@@ -56,11 +56,11 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         await using var db = _factory.CreateDbContext();
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE workstation_user (
-                Id INTEGER PRIMARY KEY AUTOINCREMENT,
-                Username TEXT NOT NULL, NormalizedUsername TEXT NOT NULL UNIQUE, DisplayName TEXT NOT NULL,
-                PasswordHash TEXT NOT NULL, Enabled INTEGER NOT NULL,
-                MustChangePassword INTEGER NOT NULL, FailedAttempts INTEGER NOT NULL,
-                LockedUntilUtc TEXT, SessionVersion INTEGER NOT NULL, Revision INTEGER NOT NULL
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL, normalized_username TEXT NOT NULL UNIQUE, display_name TEXT NOT NULL,
+                password_hash TEXT NOT NULL, enabled INTEGER NOT NULL,
+                must_change_password INTEGER NOT NULL, failed_attempts INTEGER NOT NULL,
+                locked_until_utc TEXT, session_version INTEGER NOT NULL, revision INTEGER NOT NULL
             );
             CREATE TABLE user_station_role(user_id INTEGER,station_id INTEGER,role_id INTEGER,PRIMARY KEY(user_id,station_id));
             CREATE TABLE station(id INTEGER PRIMARY KEY,enabled INTEGER);

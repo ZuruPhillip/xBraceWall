@@ -1,7 +1,7 @@
 namespace Station.Services.OpcUa;
 
 /// <summary>
-/// OPC UA 连接配置模型，与 appsettings.json 中的 OpcUa 节对应
+/// OPC UA 连接配置模型，对应当前工站的 opc_server 记录
 /// </summary>
 public class OpcUaConfig
 {
@@ -42,8 +42,11 @@ public class OpcUaConfig
     public bool AcceptUntrustedCertificates { get; set; }
 
     /// <summary>
-    /// 获取 OPC UA 连接 URL
+    /// 创建独立的编辑副本
     /// </summary>
+    public OpcUaConfig Copy() => (OpcUaConfig)MemberwiseClone();
+
+    /// <summary>获取 OPC UA 连接 URL</summary>
     public string GetEndpointUrl()
     {
         return $"opc.tcp://{IpAddress}:{Port}";

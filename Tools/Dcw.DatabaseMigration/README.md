@@ -63,3 +63,31 @@ python Tools/Dcw.DatabaseMigration/rehearse.py
 ```
 
 现场数据及测试结果见 [本次部署记录](Deployment-20261216.md)。
+
+
+## OPC 连接字段与数据库 v2 升级
+
+所有工站通过「系统设置 → OPC UA 连接设置」读取和保存本环境当前工站的配置。每个工站在 `opc_server` 中有一行，以 `station_id` 为主键。新工站使用以下默认值。升级时保留旧 JSON 中的已配置值，仅为空或缺失的键使用默认值。
+
+| 字段 | 默认值 |
+|---|---|
+| `ip_address` | `192.168.95.182` |
+| `port` | 4840 |
+| `reconnect_interval_ms` | 1000 |
+| `max_reconnect_interval_ms` | 30000 |
+| `session_timeout_ms` | 30000 |
+| `keep_alive_interval_ms` | 5000 |
+| `security_policy` | `None` |
+| `auto_connect` | false |
+| `publishing_interval_ms` | 1000 |
+| `sampling_interval_ms` | 500 |
+| `notify_throttle_ms` | 200 |
+| `accept_untrusted_certificates` | false |
+
+保存后会断开本工站现有连接，下次连接使用新配置。本地证书及私钥位置保持不变。开发和测试环境仍需显式指定 `OpcUa:SimulationEndpoint` 才允许连接匹配的模拟端点。
+
+本版将所有表的物理列名统一为小写 snake_case。`opc_node` 第一列为 `id`，第二列为 `station_id`。`Database/V1` 中的原始脚本仅供旧版校验和升级，不能用于创建新版数据库。
+
+部署前停止所有旧客户端和写入服务，为每个环境分别备份并核验 SHA-256、记录逐表行数。使用对应环境的账号和连接串执行新版工具的 `--initialize`，按开发、测试、生产顺序核对每个库后再继续。核对范围包含业务表行数、配置值、工站覆盖、列名、列顺序及工序约束。旧客户端与新结构不兼容。需要回退时先停写，将该环境升级前的备份恢复到隔离实例并验证，确认无升级后增量或完成增量核对后，再切回旧版本及对应数据库。
+
+2026-12-16 已对 Dcw_Dev、Dcw_Test、Dcw_Pro 完成备份和 v2 升级。三个环境各核对 29 张表和 3 条工站配置，业务表行数符合预期。备份及各库的 SHA-256、行数清单保存在部署机的 `%LOCALAPPDATA%/xBraceWall/database-backups/opc-columns-20261216-142005`。本次未连接现场 PLC。

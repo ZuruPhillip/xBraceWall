@@ -113,7 +113,7 @@ public class ProductionDbContext(DbContextOptions<ProductionDbContext> options) 
             entity.HasIndex(task => new { task.ProcessCode, task.Status })
                 .HasDatabaseName("IX_ProcessTask_ProcessCode_Status");
             entity.ToTable("process_task", t => t.HasCheckConstraint("CK_ProcessTask_Unit",
-                "(`MouldBatchId` IS NULL) <> (`WallVersionId` IS NULL)"));
+                "(`mould_batch_id` IS NULL) <> (`wall_version_id` IS NULL)"));
             entity.HasOne<ProcessStep>().WithMany().HasForeignKey(t => t.ProcessCode).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne(task => task.MouldBatch).WithMany()
                 .HasForeignKey(task => task.MouldBatchId).OnDelete(DeleteBehavior.Restrict);
@@ -126,6 +126,7 @@ public class ProductionDbContext(DbContextOptions<ProductionDbContext> options) 
             entity.Property(info => info.Id).ValueGeneratedNever();
             entity.HasData(new SchemaInfo { Id = 1, Version = SchemaVersion });
         });
+        Station.Database.ColumnNaming.Apply(modelBuilder);
     }
 
     private static ProcessStep Step(ProcessCode code, ProcessLine line, int sequence, FlowUnit unit) =>

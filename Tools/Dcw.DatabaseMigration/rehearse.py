@@ -53,20 +53,32 @@ with tempfile.TemporaryDirectory(prefix='dcw-rehearsal-') as directory:
                 if subprocess.run(cli,input=b'SELECT 1;',capture_output=True).returncode == 0:
                     break
                 time.sleep(.1)
+            # Start with a fully recorded v1 schema and a partially populated OPC JSON document.
+            sql("CREATE DATABASE Dcw_Test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci")
+            sql("USE Dcw_Test; CREATE TABLE schema_migration_history(module_name VARCHAR(80) PRIMARY KEY,version INT NOT NULL,checksum CHAR(64) NOT NULL,executed_at DATETIME(6) NOT NULL,succeeded BOOLEAN NOT NULL)")
+            for source in sorted((root / 'Shared/Station/Database/V1').glob('*.sql')):
+                original = source.read_text(encoding='utf-8-sig')
+                digest = hashlib.sha256(original.encode()).hexdigest().upper()
+                sql('USE Dcw_Test;'+original)
+                sql(f"INSERT INTO Dcw_Test.schema_migration_history VALUES ('Unified.{source.name}',1,'{digest}',UTC_TIMESTAMP(),1)")
+            sql("""USE Dcw_Test; INSERT INTO opc_server SELECT id,JSON_OBJECT('Port',4849,'AutoConnect',false) FROM station WHERE station_code='CNC_01';
+                INSERT INTO opc_node(station_id,NodeId) SELECT id,'upgrade-test' FROM station WHERE station_code='CNC_01'""")
             with ThreadPoolExecutor(max_workers=2) as pool:
                 list(pool.map(lambda _: run('--initialize','Dcw_Test'), range(2)))
             assert sql('SELECT COUNT(*) FROM Dcw_Test.user_station_role') == '2'
-            sql('ALTER TABLE Dcw_Test.opc_server RENAME COLUMN config_json TO wrong_config')
+            assert sql("SELECT COUNT(*) FROM information_schema.columns WHERE table_schema='Dcw_Test' AND BINARY column_name<>BINARY LOWER(column_name)") == '0'
+            assert sql("SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema='Dcw_Test' AND table_name='opc_node' AND ordinal_position<=2")=='id,station_id'
+            assert sql("SELECT COUNT(*) FROM Dcw_Test.opc_server WHERE port=4849 AND keep_alive_interval_ms=5000 AND auto_connect=0")=='1'
+            assert sql("SELECT COUNT(*) FROM Dcw_Test.opc_node WHERE node_id='upgrade-test'")=='1'
+            sql("DELETE FROM Dcw_Test.opc_node WHERE node_id='upgrade-test'")
+            sql('ALTER TABLE Dcw_Test.opc_server RENAME COLUMN security_policy TO wrong_config')
             run('--initialize','Dcw_Test',expect=1)
-            sql('ALTER TABLE Dcw_Test.opc_server RENAME COLUMN wrong_config TO config_json')
+            sql('ALTER TABLE Dcw_Test.opc_server RENAME COLUMN wrong_config TO security_policy')
             sql('DROP TABLE Dcw_Test.opc_server')
             run('--initialize','Dcw_Test')
             for name in ['AACWallProduction','DcwCncStation','SpliceStation']:
                 sql('CREATE DATABASE '+name+' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
-            for name in ['project','wall','wall_version','wall_slice','mould_batch','mould_batch_slice','import_batch','schema_info','process_step','process_task']:
-                sql(f'CREATE TABLE AACWallProduction.{name} LIKE Dcw_Test.{name}')
-            for name in ['process_step','schema_info']:
-                sql(f'INSERT INTO AACWallProduction.{name} SELECT * FROM Dcw_Test.{name}')
+            sql('USE AACWallProduction; CREATE TABLE station(id BIGINT PRIMARY KEY); CREATE TABLE production_line(id BIGINT PRIMARY KEY); CREATE TABLE workstation_user(Id BIGINT PRIMARY KEY);'+script('Shared/Station/Database/V1/003_production.sql'))
             for name in ['DcwCncStation','SpliceStation']:
                 sql('USE '+name+';'+script('Shared/Station/Database/Sql/09_upgrade_workstation_users.sql')+
                     script('Shared/Station/Database/Sql/10_seed_workstation_admin.sql')+
@@ -94,8 +106,8 @@ with tempfile.TemporaryDirectory(prefix='dcw-rehearsal-') as directory:
             assert sql('SELECT COUNT(*) FROM Dcw_Dev.opc_node') == '2'
             assert sql('SELECT COUNT(*) FROM Dcw_Dev.user_station_role') == '2'
             assert sql('SELECT COUNT(*) FROM Dcw_Dev.project') == '2'
-            assert sql('SELECT COUNT(*) FROM Dcw_Dev.cnc_wall c JOIN Dcw_Dev.production_order_item i ON i.id=c.production_order_item_id WHERE c.CentralVersionId=i.wall_version_id') == '1'
-            assert sql('SELECT COUNT(*) FROM Dcw_Dev.process_task WHERE ProcessCode=7 AND Status=2') == '1'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.cnc_wall c JOIN Dcw_Dev.production_order_item i ON i.id=c.production_order_item_id WHERE c.central_version_id=i.wall_version_id') == '1'
+            assert sql('SELECT COUNT(*) FROM Dcw_Dev.process_task WHERE process_code=7 AND Status=2') == '1'
             assert sql('SELECT COUNT(*) FROM Dcw_Dev.cnc_machining_record') == '1'
             assert sql('SELECT COUNT(*) FROM DcwCncStation.workstation_user') == '1'
             workflow_env = dict(os.environ, DOTNET_ENVIRONMENT='Test',

@@ -21,7 +21,7 @@ public static class ProductionServices
         {
             if (string.IsNullOrWhiteSpace(connection))
                 return;
-            builder.UseMySql(connection, new MySqlServerVersion(new Version(8, 0, 32)),
+            builder.ReplaceService<Microsoft.EntityFrameworkCore.Migrations.IHistoryRepository, Station.Database.SnakeCaseHistoryRepository>().UseMySql(connection, new MySqlServerVersion(new Version(8, 0, 32)),
                 mysql => mysql.MigrationsHistoryTable("ef_migrations_history"));
         });
         services.AddSingleton<ProductionSchemaGuard>();

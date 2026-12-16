@@ -316,7 +316,7 @@ public sealed class ProductionTests : IAsyncLifetime
         Assert.Equal(8, steps.Count);
         foreach (var step in steps)
             Assert.Contains($"({(int)step.Code}, '{step.Name}', {(int)step.Line}, {step.Sequence}, {(int)step.Unit})", schema);
-        Assert.Contains($"INSERT INTO schema_info (Id, Version) VALUES (1, {ProductionDbContext.SchemaVersion})", schema);
+        Assert.Contains($"INSERT INTO schema_info (id, version) VALUES (1, {ProductionDbContext.SchemaVersion})", schema);
     }
 
     [Theory]

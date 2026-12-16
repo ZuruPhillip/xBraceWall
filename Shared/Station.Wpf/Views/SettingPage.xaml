@@ -171,7 +171,7 @@
                 <Border Background="White" CornerRadius="8"
                         BorderBrush="#E8E8E8" BorderThickness="1"
                         Padding="24,20" Margin="0,0,0,12">
-                    <StackPanel>
+                    <StackPanel Validation.Error="OnOpcValidationError">
                         <TextBlock Text="{l:Loc Settings_OpcConnection}"
                                    FontSize="16" FontWeight="Bold"
                                    Foreground="#1A1A1A" Margin="0,0,0,4"/>
@@ -188,7 +188,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{l:Loc Settings_OpcIpAddress}"
                                        Style="{StaticResource FormLabelStyle}"/>
-                            <TextBox Grid.Column="1" Text="{Binding OpcIpAddress, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Grid.Column="1" Text="{Binding ConnectionSettings.IpAddress, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}"
                                      Style="{StaticResource FormTextBoxStyle}"/>
                         </Grid>
 
@@ -201,7 +201,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{l:Loc Settings_OpcPort}"
                                        Style="{StaticResource FormLabelStyle}"/>
-                            <TextBox Grid.Column="1" Text="{Binding OpcPort, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Grid.Column="1" Text="{Binding ConnectionSettings.Port, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}"
                                      Style="{StaticResource FormTextBoxStyle}"/>
                         </Grid>
 
@@ -214,13 +214,22 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{l:Loc Settings_OpcAutoConnect}"
                                        Style="{StaticResource FormLabelStyle}"/>
-                            <CheckBox Grid.Column="1" IsChecked="{Binding OpcAutoConnect}"
+                            <CheckBox Grid.Column="1" IsChecked="{Binding ConnectionSettings.AutoConnect}"
                                       VerticalAlignment="Center"/>
                         </Grid>
 
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcReconnectIntervalMs}" Style="{StaticResource FormLabelStyle}"/><TextBox Width="250" Text="{Binding ConnectionSettings.ReconnectIntervalMs, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Style="{StaticResource FormTextBoxStyle}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcMaxReconnectIntervalMs}" Style="{StaticResource FormLabelStyle}"/><TextBox Width="250" Text="{Binding ConnectionSettings.MaxReconnectIntervalMs, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Style="{StaticResource FormTextBoxStyle}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcSessionTimeoutMs}" Style="{StaticResource FormLabelStyle}"/><TextBox Width="250" Text="{Binding ConnectionSettings.SessionTimeoutMs, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Style="{StaticResource FormTextBoxStyle}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcKeepAliveIntervalMs}" Style="{StaticResource FormLabelStyle}"/><TextBox Width="250" Text="{Binding ConnectionSettings.KeepAliveIntervalMs, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Style="{StaticResource FormTextBoxStyle}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcSecurityPolicy}" Style="{StaticResource FormLabelStyle}"/><TextBox Width="250" Text="{Binding ConnectionSettings.SecurityPolicy, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Style="{StaticResource FormTextBoxStyle}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcPublishingIntervalMs}" Style="{StaticResource FormLabelStyle}"/><TextBox Width="250" Text="{Binding ConnectionSettings.PublishingIntervalMs, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Style="{StaticResource FormTextBoxStyle}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcSamplingIntervalMs}" Style="{StaticResource FormLabelStyle}"/><TextBox Width="250" Text="{Binding ConnectionSettings.SamplingIntervalMs, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Style="{StaticResource FormTextBoxStyle}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcNotifyThrottleMs}" Style="{StaticResource FormLabelStyle}"/><TextBox Width="250" Text="{Binding ConnectionSettings.NotifyThrottleMs, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Style="{StaticResource FormTextBoxStyle}"/></StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10"><TextBlock Width="180" Text="{l:Loc Settings_OpcAcceptUntrustedCertificates}" Style="{StaticResource FormLabelStyle}"/><CheckBox IsChecked="{Binding ConnectionSettings.AcceptUntrustedCertificates}"/></StackPanel>
                         <!-- 操作按钮 -->
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="{l:Loc Settings_SaveOpcConfig}"
+                            <Button x:Name="SaveOpcSettings" Content="{l:Loc Settings_SaveOpcConfig}"
                                     Style="{StaticResource ActionButtonStyle}"
                                     Command="{Binding SaveOpcConfigCommand}"/>
                             <Button Content="{l:Loc Settings_ConnectOpc}"

@@ -18,7 +18,7 @@ public static class StationServices
     {
         var connection = configuration.GetConnectionString("Default")
             ?? throw new InvalidOperationException("缺少 ConnectionStrings:Default 配置。");
-        services.AddDbContextFactory<TDbContext>(builder => builder.UseMySql(connection,
+        services.AddDbContextFactory<TDbContext>(builder => builder.ReplaceService<Microsoft.EntityFrameworkCore.Migrations.IHistoryRepository, Station.Database.SnakeCaseHistoryRepository>().UseMySql(connection,
             new MySqlServerVersion(new Version(8, 0, 32)),
             mysql => mysql.MigrationsHistoryTable("ef_migrations_history").EnableRetryOnFailure(3, TimeSpan.FromSeconds(10), null)));
         services.AddSingleton<IDbContextFactory<StationDbContext>, StationDbContextFactory<TDbContext>>();

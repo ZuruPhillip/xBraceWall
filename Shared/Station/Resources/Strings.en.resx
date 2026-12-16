@@ -399,4 +399,13 @@
   <data name="OpcStatus_Connecting" xml:space="preserve"><value>OPC: Connecting...</value></data>
   <data name="OpcStatus_Error" xml:space="preserve"><value>OPC: Error</value></data>
   <data name="OpcStatus_Disconnected" xml:space="preserve"><value>OPC: Disconnected</value></data>
+<data name="Settings_OpcReconnectIntervalMs" xml:space="preserve"><value>Reconnect interval ms</value></data>
+<data name="Settings_OpcMaxReconnectIntervalMs" xml:space="preserve"><value>Max reconnect interval ms</value></data>
+<data name="Settings_OpcSessionTimeoutMs" xml:space="preserve"><value>Session timeout ms</value></data>
+<data name="Settings_OpcKeepAliveIntervalMs" xml:space="preserve"><value>Keep alive interval ms</value></data>
+<data name="Settings_OpcSecurityPolicy" xml:space="preserve"><value>Security policy</value></data>
+<data name="Settings_OpcPublishingIntervalMs" xml:space="preserve"><value>Publishing interval ms</value></data>
+<data name="Settings_OpcSamplingIntervalMs" xml:space="preserve"><value>Sampling interval ms</value></data>
+<data name="Settings_OpcNotifyThrottleMs" xml:space="preserve"><value>Notify throttle ms</value></data>
+<data name="Settings_OpcAcceptUntrustedCertificates" xml:space="preserve"><value>Accept untrusted certificates</value></data>
 </root>

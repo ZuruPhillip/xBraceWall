@@ -81,5 +81,6 @@ public abstract class StationDbContext(DbContextOptions options) : DbContext(opt
                 .HasForeignKey(e => e.GroupId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
+        Station.Database.ColumnNaming.Apply(modelBuilder);
     }
 }

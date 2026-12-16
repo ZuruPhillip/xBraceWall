@@ -137,7 +137,7 @@ static async Task<int> RunAsync(string[] args)
             var from = common.IndexOf("-- Accounts", StringComparison.Ordinal);
             var to = common.IndexOf("-- CNC nodes", StringComparison.Ordinal);
             common = common[..from] + """
-                INSERT INTO workstation_user(Username,NormalizedUsername,DisplayName,PasswordHash,Enabled,MustChangePassword,FailedAttempts,LockedUntilUtc,SessionVersion,Revision)
+                INSERT INTO workstation_user(username,normalized_username,display_name,password_hash,enabled,must_change_password,failed_attempts,locked_until_utc,session_version,revision)
                 SELECT Username,NormalizedUsername,DisplayName,PasswordHash,Enabled,MustChangePassword,FailedAttempts,LockedUntilUtc,SessionVersion,Revision
                 FROM DcwCncStation.workstation_user;
                 """ + "\n" + common[to..];
@@ -154,11 +154,11 @@ static async Task<int> RunAsync(string[] args)
             if (path == null) continue;
             var config = System.Text.Json.Nodes.JsonNode.Parse(await File.ReadAllTextAsync(path))?["OpcUa"]?.AsObject()
                 ?? throw new InvalidDataException($"缺少 {code} 的 OpcUa 配置。");
-            config["AutoConnect"] = false;
-            cmd.Parameters.AddWithValue("@config", config.ToJsonString());
-            cmd.Parameters.AddWithValue("@code", code);
-            await Execute("INSERT INTO opc_server(station_id,config_json) SELECT id,@config FROM station WHERE station_code=@code");
-            cmd.Parameters.RemoveAt("@config");
+            var settingsRow = config.Deserialize<Station.Services.OpcUa.OpcUaConfig>()!;
+            settingsRow.AutoConnect = false;
+            cmd.Parameters.AddWithValue("@code",code);
+            var stationId = await Count("SELECT id FROM station WHERE station_code=@code");
+            await Station.Database.OpcSettingsColumns.SaveAsync(db,stationId,settingsRow,tx);
             cmd.Parameters.RemoveAt("@code");
         }
         foreach (var (name, count) in counts)
@@ -182,7 +182,7 @@ static async Task<int> RunAsync(string[] args)
                 throw new InvalidOperationException($"合库记录数不符 {target}");
         }
         if (await Count("SELECT COUNT(*) FROM cnc_wall WHERE production_order_item_id IS NULL") != 0 ||
-            await Count("SELECT COUNT(*) FROM process_task WHERE WallVersionId IS NOT NULL AND production_order_item_id IS NULL") != 0)
+            await Count("SELECT COUNT(*) FROM process_task WHERE wall_version_id IS NOT NULL AND production_order_item_id IS NULL") != 0)
             throw new InvalidOperationException("迁移后存在未关联任务单的墙体或任务。");
         var firstSpliceAdmin = Environment.GetEnvironmentVariable("DCW_FIRST_SPLICE_ADMIN");
         if (!string.IsNullOrWhiteSpace(firstSpliceAdmin))
@@ -193,13 +193,13 @@ static async Task<int> RunAsync(string[] args)
                 INSERT INTO user_station_role(user_id,station_id,role_id)
                 SELECT u.Id,@splice,1 FROM workstation_user u
                 JOIN user_station_role r ON r.user_id=u.Id AND r.station_id=@cnc AND r.role_id=1
-                WHERE u.Enabled AND u.NormalizedUsername=@firstAdmin
+                WHERE u.Enabled AND u.normalized_username=@firstAdmin
                 """);
             if (await Count("SELECT ROW_COUNT()") != 1)
                 throw new InvalidOperationException("指定账号不是启用的 CNC 管理员。");
         }
         if (await Count("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='DcwCncStation' AND table_name='ef_migrations_history'")==1)
-            await Execute("INSERT INTO ef_migrations_history SELECT * FROM DcwCncStation.ef_migrations_history ON DUPLICATE KEY UPDATE ef_migrations_history.ProductVersion=DcwCncStation.ef_migrations_history.ProductVersion");
+            await Execute("INSERT INTO ef_migrations_history(migration_id,product_version) SELECT legacy.MigrationId,legacy.ProductVersion FROM DcwCncStation.ef_migrations_history legacy ON DUPLICATE KEY UPDATE product_version=legacy.ProductVersion");
         await Execute("INSERT INTO schema_migration_history VALUES ('legacy_data',1,SHA2('legacy_data_v1',256),UTC_TIMESTAMP(6),1)");
     }
     await tx.CommitAsync();
@@ -225,12 +225,12 @@ static async Task<int> RunAsync(string[] args)
             else if (table=="project")
                 await Collect(source,table,$"SELECT s.Id,p.Id FROM {source}.project s JOIN project p ON p.Code=s.ProjectName");
             else if (table=="workstation_user")
-                await Collect(source,table,$"SELECT s.Id,u.Id FROM {source}.{table} s JOIN workstation_user u ON u.NormalizedUsername=s.NormalizedUsername");
+                await Collect(source,table,$"SELECT s.Id,u.Id FROM {source}.{table} s JOIN workstation_user u ON u.normalized_username=s.NormalizedUsername");
             else if (table is "opc_node" or "opc_node_group")
             {
                 var code = source=="DcwCncStation" ? "CNC_01" : "SPLICE_01";
                 var key = table=="opc_node" ? "NodeId" : "Name";
-                await Collect(source,table,$"SELECT s.Id,n.Id FROM {source}.{table} s JOIN {table} n ON s.{key}=n.{key} JOIN station st ON st.id=n.station_id AND st.station_code='{code}'");
+                await Collect(source,table,$"SELECT s.Id,n.Id FROM {source}.{table} s JOIN {table} n ON s.{key}=n.{ColumnNaming.Snake(key)} JOIN station st ON st.id=n.station_id AND st.station_code='{code}'");
             }
             else await Collect(source,table,$"SELECT Id,Id FROM {source}.{table}");
         }

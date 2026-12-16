@@ -30,13 +30,7 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
     // ══════════════════════════════════════════
 
     [ObservableProperty]
-    private string _opcIpAddress = "127.0.0.1";
-
-    [ObservableProperty]
-    private int _opcPort = 4840;
-
-    [ObservableProperty]
-    private bool _opcAutoConnect;
+    private OpcUaConfig _connectionSettings = new();
 
     public string StationDescription { get; private set; } = "";
 
@@ -65,11 +59,8 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
     {
         try
         {
-            var config = _opcUaService.GetCurrentConfig();
-            OpcIpAddress = config.IpAddress;
-            OpcPort = config.Port;
-            OpcAutoConnect = config.AutoConnect;
-
+            _opcUaService.ReloadConfig();
+            ConnectionSettings = _opcUaService.GetCurrentConfig();
             _logger.LogInformation("OPC 连接配置已加载");
         }
         catch (Exception ex)
@@ -79,14 +70,14 @@ public partial class SettingPageViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
-    /// 保存连接配置到 appsettings.json
+    /// 保存连接配置到当前工站数据库
     /// </summary>
     [RelayCommand]
     private async Task SaveOpcConfigAsync()
     {
         try
         {
-            await _settings.SaveAsync(OpcIpAddress, OpcPort, OpcAutoConnect);
+            await _settings.SaveAsync(ConnectionSettings);
 
             MessageBox.Show("OPC 连接配置已保存", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
         }

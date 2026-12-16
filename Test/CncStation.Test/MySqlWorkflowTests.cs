@@ -54,6 +54,15 @@ public sealed class MySqlWorkflowTests
         await CheckWorkstationPagesAsync(sp);
         var opc = sp.GetRequiredService<IOpcUaService>();
         await Assert.ThrowsAsync<InvalidOperationException>(() => opc.ConnectAsync());
+        var initial = opc.GetCurrentConfig();
+        Assert.Equal(4840,initial.Port);
+        Assert.False(initial.AutoConnect);
+        var changed = initial.Copy();
+        changed.Port = 4848;
+        changed.KeepAliveIntervalMs = 6123;
+        await sp.GetRequiredService<OpcSettingsAppService>().SaveAsync(changed);
+        Assert.Equal(4848,opc.GetCurrentConfig().Port);
+        Assert.Equal(6123,opc.GetCurrentConfig().KeepAliveIntervalMs);
         var nodes = sp.GetRequiredService<IOpcNodeAppService>();
         var cncGroup = await nodes.CreateGroupAsync("shared", null);
         await nodes.CreateNodeAsync(new() { NodeId="ns=2;s=test", GroupId=cncGroup.Id });
@@ -67,6 +76,7 @@ public sealed class MySqlWorkflowTests
         var spliceIdentity = await otherAccounts.AuthenticateAsync("admin","integration-test-only");
         Assert.NotNull(spliceIdentity);
         second.ServiceProvider.GetRequiredService<WorkstationSession>().Start(spliceIdentity);
+        Assert.Equal(4840,second.ServiceProvider.GetRequiredService<IOpcUaService>().GetCurrentConfig().Port);
         var otherNodes = second.ServiceProvider.GetRequiredService<IOpcNodeAppService>();
         Assert.Empty(await otherNodes.GetNodesAsync());
         await Assert.ThrowsAsync<InvalidOperationException>(() => otherNodes.CreateNodeAsync(new() { NodeId="bad",GroupId=cncGroup.Id }));
@@ -85,6 +95,7 @@ public sealed class MySqlWorkflowTests
         Assert.Empty(result.Errors);
         var data = sp.GetRequiredService<IDbContextFactory<ProductionDbContext>>();
         await using var db = await data.CreateDbContextAsync();
+        Assert.Equal(3,(await db.Database.GetAppliedMigrationsAsync()).Count());
         var order = await db.Orders.SingleAsync(o => o.OrderNo==result.OrderNo);
         await sp.GetRequiredService<IProductionOrderService>().ReleaseAsync(order.Id, default);
         var cnc = sp.GetRequiredService<IDbContextFactory<CncDbContext>>();

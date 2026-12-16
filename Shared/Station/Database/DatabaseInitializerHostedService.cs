@@ -77,26 +77,47 @@ public static class UnifiedDatabase
         }
         var assembly = typeof(UnifiedDatabase).Assembly;
         var scripts = assembly.GetManifestResourceNames().Where(n => n.StartsWith("Unified.")).Order().ToArray();
-        var columns = new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
-        await using (var catalog = new MySqlCommand("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=DATABASE()",server))
-        await using (var rows = await catalog.ExecuteReaderAsync(ct))
-            while (await rows.ReadAsync(ct))
-            {
-                var table = rows.GetString(0);
-                if (!columns.TryGetValue(table, out var names)) columns[table] = names = new(StringComparer.OrdinalIgnoreCase);
-                names.Add(rows.GetString(1));
-            }
         await using (var manifest = new MySqlCommand("SELECT module_name FROM schema_migration_history",server))
         await using (var rows = await manifest.ExecuteReaderAsync(ct))
             while (await rows.ReadAsync(ct))
-                if (rows.GetString(0) != "legacy_data" && !scripts.Contains(rows.GetString(0)))
+                if (rows.GetString(0) != "legacy_data" && !scripts.Contains(rows.GetString(0)) && !scripts.Any(n => "v2."+n == rows.GetString(0)) && rows.GetString(0)!="column_upgrade")
                     throw new InvalidOperationException("数据库结构版本高于客户端。");
+        foreach (var script in scripts)
+        {
+            foreach (var legacy in new[] { true, false })
+            {
+                var resource = legacy ? script.Replace("Unified.","V1.") : script;
+                using var reader = new StreamReader(assembly.GetManifestResourceStream(resource)!);
+                var sql = (await reader.ReadToEndAsync(ct)).Replace("\r\n", "\n");
+                var existing = await Execute("SELECT checksum FROM schema_migration_history WHERE module_name=@name", ("@name", legacy ? script : "v2."+script));
+                var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
+                if (existing != null && !Equals(existing, hash)) throw new InvalidOperationException($"结构版本不兼容 {resource}");
+            }
+        }
+        if (Convert.ToInt32(await Execute("SELECT COUNT(*) FROM schema_migration_history WHERE version<>1")) != 0)
+            throw new InvalidOperationException("数据库版本不兼容。");
         // Check the complete version manifest before running any DDL.
         if (Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='schema_info'")) > 0)
         {
             var version = await Execute("SELECT Version FROM schema_info WHERE Id=1");
             if (version != null && Convert.ToInt32(version) != 1) throw new InvalidOperationException("生产模型结构版本不兼容。");
         }
+        var legacyCount = Convert.ToInt32(await Execute("SELECT COUNT(*) FROM schema_migration_history WHERE module_name LIKE 'Unified.%'"));
+        if (legacyCount > 0 && Convert.ToInt32(await Execute("SELECT COUNT(*) FROM schema_migration_history WHERE module_name='column_upgrade' AND succeeded")) == 0)
+        {
+            if (!initialize) throw new InvalidOperationException("旧库需要升级为 snake_case 列名。");
+            await ColumnUpgrade.RunAsync(server,ct);
+            await Execute("INSERT INTO schema_migration_history VALUES ('column_upgrade',1,SHA2('column_upgrade_v1',256),UTC_TIMESTAMP(6),1)");
+        }
+        var columns = new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
+        await using (var catalog = new MySqlCommand("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema=DATABASE()",server))
+        await using (var rows = await catalog.ExecuteReaderAsync(ct))
+            while (await rows.ReadAsync(ct))
+            {
+                var table = rows.GetString(0);
+                if (!columns.TryGetValue(table, out var names)) columns[table] = names = new(StringComparer.Ordinal);
+                names.Add(rows.GetString(1));
+            }
         foreach (var script in scripts)
         {
             using var reader = new StreamReader(assembly.GetManifestResourceStream(script)!);
@@ -110,18 +131,13 @@ public static class UnifiedDatabase
                     if (!names.Contains(column.Groups["name"].Value))
                         throw new InvalidOperationException($"表 {definition.Groups["table"]} 缺少列 {column.Groups["name"]}，请核对数据库版本。");
             }
-            var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
-            var existing = await Execute("SELECT checksum FROM schema_migration_history WHERE module_name=@name AND version=1", ("@name", script));
-            if (existing != null && !Equals(existing, hash)) throw new InvalidOperationException($"结构版本不兼容 {script}");
         }
-        if (Convert.ToInt32(await Execute("SELECT COUNT(*) FROM schema_migration_history WHERE version<>1")) != 0)
-            throw new InvalidOperationException("数据库版本不兼容。");
         foreach (var script in scripts)
         {
             if (!seedAdmin && script.EndsWith("_seed.sql")) continue;
             using var reader = new StreamReader(assembly.GetManifestResourceStream(script)!);
             var sql = (await reader.ReadToEndAsync(ct)).Replace("\r\n", "\n");
-            var recorded = Convert.ToInt32(await Execute("SELECT COUNT(*) FROM schema_migration_history WHERE module_name=@name AND succeeded", ("@name", script))) == 1;
+            var recorded = Convert.ToInt32(await Execute("SELECT COUNT(*) FROM schema_migration_history WHERE module_name=@name AND succeeded", ("@name", "v2."+script))) == 1;
             var missing = false;
             foreach (Match match in Regex.Matches(sql, @"CREATE TABLE IF NOT EXISTS `?(?<table>[a-z][a-z_]+)`? \("))
                 missing |= Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name=@name", ("@name", match.Groups["table"].Value))) == 0;
@@ -129,9 +145,9 @@ public static class UnifiedDatabase
             if (!initialize) throw new InvalidOperationException($"缺少数据库结构或版本 {script}");
             var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
             await Execute("INSERT INTO schema_migration_history VALUES (@name,1,@hash,UTC_TIMESTAMP(6),0) ON DUPLICATE KEY UPDATE succeeded=0",
-                ("@name", script), ("@hash", hash));
+                ("@name", "v2."+script), ("@hash", hash));
             await Execute(sql);
-            await Execute("UPDATE schema_migration_history SET succeeded=1,executed_at=UTC_TIMESTAMP(6) WHERE module_name=@name", ("@name", script));
+            await Execute("UPDATE schema_migration_history SET succeeded=1,executed_at=UTC_TIMESTAMP(6) WHERE module_name=@name", ("@name", "v2."+script));
         }
     }
 }

@@ -17,6 +17,15 @@ public partial class SettingPage : Page
         Loaded += OnPageLoaded;
     }
 
+    private readonly HashSet<ValidationError> _inputErrors = new();
+
+    private void OnOpcValidationError(object sender, ValidationErrorEventArgs e)
+    {
+        if (e.Action == ValidationErrorEventAction.Added) _inputErrors.Add(e.Error);
+        else _inputErrors.Remove(e.Error);
+        SaveOpcSettings.IsEnabled = _inputErrors.Count == 0;
+    }
+
     private void OnPageLoaded(object sender, System.Windows.RoutedEventArgs e)
     {
         _viewModel.LoadConfig();

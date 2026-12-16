@@ -25,7 +25,7 @@ internal static class LegacyWalls
                 COALESCE(c.UpdatedBy,old.ImportedBy,'migration'),c.ImportTime
             FROM DcwCncStation.wall c JOIN project p ON p.Code=c.ProjectName
             JOIN DcwCncStation.project old ON old.Id=c.ProjectId
-            LEFT JOIN wall w ON w.ProjectId=p.Id AND w.WallCode=c.WallId WHERE w.Id IS NULL ORDER BY c.Id
+            LEFT JOIN wall w ON w.project_id=p.Id AND w.wall_code=c.WallId WHERE w.Id IS NULL ORDER BY c.Id
             """;
         var rows = new List<Wall>();
         await using (var reader = await cmd.ExecuteReaderAsync())

@@ -32,7 +32,7 @@ namespace CncStation.EntityFrameworkCore
             var connectionString = ResolveConnectionString();
 
             var optionsBuilder = new DbContextOptionsBuilder<CncDbContext>();
-            optionsBuilder.UseMySql(
+            optionsBuilder.ReplaceService<Microsoft.EntityFrameworkCore.Migrations.IHistoryRepository, Station.Database.SnakeCaseHistoryRepository>().UseMySql(
                 connectionString,
                 // 写死版本号：与 App.xaml.cs 保持一致，同时避免 AutoDetect 在网络不通时长时间阻塞
                 new MySqlServerVersion(new Version(8, 0, 32)),

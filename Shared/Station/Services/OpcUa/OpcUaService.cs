@@ -89,7 +89,7 @@ public class OpcUaService : IOpcUaService, IDisposable, IAsyncDisposable
     }
 
     /// <inheritdoc />
-    public OpcUaConfig GetCurrentConfig() => _config;
+    public OpcUaConfig GetCurrentConfig() => _config.Copy();
 
     /// <inheritdoc />
     public async Task ConnectAsync(CancellationToken ct = default)
@@ -115,16 +115,21 @@ public class OpcUaService : IOpcUaService, IDisposable, IAsyncDisposable
             Status = OpcConnectionStatus.Connecting;
             _logger.LogDebug("开始连接 OPC UA 服务器: {Endpoint}", _config.GetEndpointUrl());
 
-            if (_appConfig == null)
-            {
-                _appConfig = CreateApplicationConfiguration();
-                await _appConfig.Validate(ApplicationType.Client).ConfigureAwait(false);
-                if (_appConfig.CertificateValidator != null)
-                    _appConfig.CertificateValidator.CertificateValidation += OnCertificateValidation;
-            }
+            if (_appConfig?.CertificateValidator != null)
+                _appConfig.CertificateValidator.CertificateValidation -= OnCertificateValidation;
+            _appConfig = CreateApplicationConfiguration();
+            await _appConfig.Validate(ApplicationType.Client).ConfigureAwait(false);
+            _appConfig.CertificateValidator.CertificateValidation += OnCertificateValidation;
 
-            var endpointDescription = CoreClientUtils.SelectEndpoint(
-                _config.GetEndpointUrl(), useSecurity: _config.SecurityPolicy != "None");
+            var uri = new Uri(_config.GetEndpointUrl());
+            var policy = SecurityPolicies.GetUri(_config.SecurityPolicy);
+            using var discovery = DiscoveryClient.Create(uri);
+            var candidates = new EndpointDescriptionCollection(discovery.GetEndpoints(null)
+                .Where(e => e.SecurityPolicyUri == policy &&
+                    Uri.TryCreate(e.EndpointUrl, UriKind.Absolute, out var endpoint) && endpoint.Scheme == uri.Scheme));
+            if (candidates.Count == 0)
+                throw new InvalidOperationException($"OPC UA 服务器未提供安全策略 {_config.SecurityPolicy}。");
+            var endpointDescription = CoreClientUtils.SelectEndpoint(uri, candidates, policy != SecurityPolicies.None);
 
             var endpointConfig = EndpointConfiguration.Create(_appConfig);
             var configuredEndpoint = new ConfiguredEndpoint(null, endpointDescription, endpointConfig);
@@ -703,7 +708,7 @@ public class OpcUaService : IOpcUaService, IDisposable, IAsyncDisposable
     /// </summary>
     private void OnCertificateValidation(CertificateValidator validator, CertificateValidationEventArgs e)
     {
-        if (_config.AcceptUntrustedCertificates)
+        if (_config.AcceptUntrustedCertificates && e.Error.StatusCode == StatusCodes.BadCertificateUntrusted)
         {
             e.Accept = true;
             _logger.LogWarning("OPC 证书验证: Accept（已配置接受未信任证书，请勿用于生产）");
@@ -771,15 +776,9 @@ public class OpcUaService : IOpcUaService, IDisposable, IAsyncDisposable
 
     private OpcUaConfig BindConfig()
     {
-        var config = new OpcUaConfig();
-        _configuration.GetSection("OpcUa").Bind(config);
         using var connection = new MySqlConnector.MySqlConnection(_station.EnvironmentInfo.Validate(_configuration.GetConnectionString("Default")));
         connection.Open();
-        using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT config_json FROM opc_server WHERE station_id=@station";
-        cmd.Parameters.AddWithValue("@station", _station.Id);
-        if (cmd.ExecuteScalar() is string json)
-            config = System.Text.Json.JsonSerializer.Deserialize<OpcUaConfig>(json) ?? throw new InvalidDataException("OPC 配置无效。");
+        var config = Station.Database.OpcSettingsColumns.Read(connection,_station.Id);
         if (!_station.EnvironmentInfo.AllowsEndpoint(config.GetEndpointUrl(), _configuration["OpcUa:SimulationEndpoint"]))
             config.AutoConnect = false;
         return config;

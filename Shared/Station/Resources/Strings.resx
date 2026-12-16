@@ -171,4 +171,13 @@
   <data name="OpcStatus_Connecting" xml:space="preserve"><value>OPC: 连接中...</value></data>
   <data name="OpcStatus_Error" xml:space="preserve"><value>OPC: 异常</value></data>
   <data name="OpcStatus_Disconnected" xml:space="preserve"><value>OPC: 未连接</value></data>
+<data name="Settings_OpcReconnectIntervalMs" xml:space="preserve"><value>初始重连间隔 (ms)</value></data>
+<data name="Settings_OpcMaxReconnectIntervalMs" xml:space="preserve"><value>最大重连间隔 (ms)</value></data>
+<data name="Settings_OpcSessionTimeoutMs" xml:space="preserve"><value>会话超时 (ms)</value></data>
+<data name="Settings_OpcKeepAliveIntervalMs" xml:space="preserve"><value>保活间隔 (ms)</value></data>
+<data name="Settings_OpcSecurityPolicy" xml:space="preserve"><value>安全策略</value></data>
+<data name="Settings_OpcPublishingIntervalMs" xml:space="preserve"><value>发布间隔 (ms)</value></data>
+<data name="Settings_OpcSamplingIntervalMs" xml:space="preserve"><value>采样间隔 (ms)</value></data>
+<data name="Settings_OpcNotifyThrottleMs" xml:space="preserve"><value>通知节流间隔 (ms)</value></data>
+<data name="Settings_OpcAcceptUntrustedCertificates" xml:space="preserve"><value>接受未信任证书</value></data>
 </root>
