@@ -1,0 +1,6 @@
+<Page x:Class="SpliceStation.Views.HomePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:l="clr-namespace:Station.Wpf.Localization;assembly=Station.Wpf">
+    <TextBlock Margin="24" Text="{l:Loc Home_Welcome}" FontSize="24" />
+</Page>

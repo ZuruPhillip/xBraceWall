@@ -1,5 +1,30 @@
 # 搭建 XBrace 工站
 
+## 已有数据库升级到小写表名
+
+所有表名使用无前缀的 `snake_case`，例如 `import_batch`、`process_task`、`workstation_user` 和 `ef_migrations_history`。字段名、数据库名和既有索引名保持不变。新建空库直接使用新版建表脚本。
+
+1. 升级已有库时，先停止所有工站写入，完整备份中央库和每个工站库，核对当前表名和行数。**必须在运行新版建表、账号初始化、工站改名脚本或启动新版程序之前完成表名迁移。**
+2. 从仓库根目录在 Windows cmd 中执行以下命令。按现场配置替换登录路径及库名，其他工站库也各执行一次。使用 MySQL 8、InnoDB 和独立会话，不使用 `--force`。
+
+   ```bat
+   mysql --login-path=production AACWallProduction < Shared\rename_tables_snake_case.sql
+   mysql --login-path=production DcwCncStation < Shared\rename_tables_snake_case.sql
+   ```
+
+3. [改名脚本](rename_tables_snake_case.sql) 仅处理当前库中匹配清单的旧表，兼容 Windows 自动小写的旧名称。每库用一条原子 `RENAME TABLE` 完成。若新旧表并存，停止升级，核对两表数据后再处理冲突，切勿直接删表。
+4. 核对表名、行数、外键、迁移历史及账号数据，重跑脚本应显示 `tables_to_rename` 为 0。全部库通过检查后再启动新版。DDL 会隐式提交，如需回退，在恢复写入前恢复所有升级前备份及旧版程序。
+
+## CNC 工站改名与升级
+
+新版入口为 `CncStation.exe`。新任务和导入批次写入 `CncStation`，新版也能处理归属 `CncWallStation` 的历史任务。OPC UA 客户端身份、证书、信任目录和本地偏好继续使用原名称。其他工站无需调整。
+
+1. 停止旧 CNC 客户端，暂停中央库写入。检查连接目标为 `AACWallProduction`，确认 `process_task` 和 `import_batch` 均为 InnoDB。按 `StationName` 分组记录两表行数，确认新旧名称属于同一工站。
+2. 在受控备份目录中执行 `mysqldump --login-path=production --single-transaction --no-tablespaces --result-file=before-cnc-rename.sql AACWallProduction`。将 `production` 换成已配置的登录路径。验证备份可以恢复到隔离实例，再继续。
+3. 部署新版并更新启动快捷方式，暂不启动。用 MySQL 8 的批处理模式运行[改名脚本](ProductionManager/Database/Sql/03_rename_cnc_station.sql)。在脚本目录的 cmd 中执行 `mysql --login-path=production < 03_rename_cnc_station.sql`。禁止使用 `--force`，出错时让客户端退出并回滚未提交的事务。
+4. 确认退出码为 0，两项 `RemainingLegacyRows` 都为 0，新名称行数为原两项之和，其他工站行数不变。重复执行应匹配 0 行。启动新版，确认在制任务、OPC UA 连接和本地偏好后恢复写入。
+5. 如需回滚，在恢复写入前将备份导入隔离库，按两表各自的 `Id` 对照备份，仅将原值为 `CncWallStation` 且当前值为 `CncStation` 的记录在同一事务内改回。核对计数后提交并恢复旧客户端。若已恢复写入，先停写并单独核对新增任务，避免全库覆盖或批量反向改名。
+
 在 Windows 上安装 .NET 8 桌面运行时，使用支持 `.slnx` 的 .NET SDK（9.0.200 或更新）。以下命令从仓库根目录执行。
 
 ## 生成工站
@@ -11,15 +36,15 @@ dotnet sln xBraceWall.slnx add ./AssemblyStation/AssemblyStation.csproj
 dotnet build ./AssemblyStation/AssemblyStation.slnx
 ```
 
-生成目录应与 `DCW`、`Shared` 同级。模板通过相对路径引用共用工程。BIM 模型及版本识别位于 `BimWallData`。各工站的 UI 引用 `XBrace.Station.Wpf`，通过它取得核心服务和 BIM 类型。
+生成目录应与 `DCW`、`Shared` 同级。模板通过相对路径引用共用工程。BIM 模型及版本识别位于 `BimWallData`。各工站的 UI 引用 `Station.Wpf`，通过它取得核心服务和 BIM 类型。
 
 ## 首次登录
 
 在新工程的 `appsettings.json` 中把 `ConnectionStrings:Default` 改为该工站的独立 MySQL 8 数据库连接串，也可以通过环境变量 `ConnectionStrings__Default` 配置。按现场配置填写 `OpcUa` 的地址、端口、安全策略和证书信任选项。
 
-首次正常启动时，`Database:AutoInitialize=true` 会在建表后为空用户表创建管理员 `admin`。使用部署时约定的初始密码登录，末位为全角感叹号 `！`，按提示设置个人密码。已有用户的工站继续使用现有账号。
+首次正常启动时，`Database:AutoInitialize=true` 会在建表后为空用户表创建管理员 `admin`。使用部署时约定的初始密码登录，末位为半角感叹号 `!`，按提示设置个人密码。已有用户的工站继续使用现有账号。
 
-手工建库时，在工站数据库依次执行 [账号表脚本](XBrace.Station/Database/Sql/09_upgrade_workstation_users.sql) 和 [管理员种子脚本](XBrace.Station/Database/Sql/10_seed_workstation_admin.sql)。
+手工建库时，在工站数据库依次执行 [账号表脚本](Station/Database/Sql/09_upgrade_workstation_users.sql) 和 [管理员种子脚本](Station/Database/Sql/10_seed_workstation_admin.sql)。
 
 ```powershell
 dotnet run --project ./AssemblyStation
@@ -45,13 +70,15 @@ services.AddStationPage<InspectionPage>("Inspection", Permission.Preview);
 
 在工站的 `AppDbContext : StationDbContext` 添加业务实体、`DbSet` 和 EF 配置。覆盖 `OnModelCreating` 时先调用 `base.OnModelCreating(modelBuilder)`，以保留账号和节点的共用映射。
 
-为已有部署升级业务表时实现 `IStationSchema`，在注册回调中调用 `services.AddSingleton<IStationSchema, InspectionSchema>()`。`CreateOrUpgradeAsync` 在自动初始化开启时运行，使用幂等 DDL，并在需要时调用自身的兼容检查。`EnsureCompatibilityAsync` 在自动初始化关闭时运行，只处理应用必需的兼容步骤。初始化器负责连接错误重试。手工维护共用表时可使用 `XBrace.Station/Database/Sql/` 中的脚本。
+为已有部署升级业务表时实现 `IStationSchema`，在注册回调中调用 `services.AddSingleton<IStationSchema, InspectionSchema>()`。`CreateOrUpgradeAsync` 在自动初始化开启时运行，使用幂等 DDL，并在需要时调用自身的兼容检查。`EnsureCompatibilityAsync` 在自动初始化关闭时运行，只处理应用必需的兼容步骤。初始化器负责连接错误重试。手工维护共用表时可使用 `Station/Database/Sql/` 中的脚本。
 
 ## 中央生产库 AACWallProduction
 
-在同一台 MySQL 8.0 服务器上按顺序执行 [建库脚本](XBrace.Production/Database/Sql/01_create_production_database.sql) 和 [建表脚本](XBrace.Production/Database/Sql/02_production_schema.sql)。建表脚本包含八道工序和结构版本 1。部署账号需要中央库的读写权限。工站启动时读取 `SchemaInfo`，核对通过后开放生产服务。
+`Database:AutoInitialize=true` 时，CNC 和 Splice 启动时会按 `ConnectionStrings:Production` 自动创建缺失的中央库、表和初始工序。首次初始化需要对应的建库、建表和写入权限。已完整初始化的库只检查结构和工序，不重复执行建表脚本。旧表名需先迁移，程序不会覆盖不兼容的结构版本。请为中央库指定独立于工站库的数据库名。
 
-CNC 和 Splice 已配置 `ConnectionStrings:Production` 为 `Database=AACWallProduction`，服务器地址和登录信息取自各自的 `ConnectionStrings:Default`。独立配置中央库账号时，使用完整连接串或环境变量 `ConnectionStrings__Production`。新工站引用 `XBrace.Production.csproj`，在带配置的工站注册回调中声明所属工序。
+`Database:AutoInitialize=false` 时只检查中央库，不自动建库建表。请在目标 MySQL 8.0 服务器上按顺序执行 [建库脚本](ProductionManager/Database/Sql/01_create_production_database.sql) 和 [建表脚本](ProductionManager/Database/Sql/02_production_schema.sql)。建表脚本包含八道工序和结构版本 1。部署账号需要中央库的读写权限。工站启动时读取 `schema_info`，核对通过后开放生产服务。
+
+CNC 和 Splice 已配置 `ConnectionStrings:Production` 为 `Database=AACWallProduction`，服务器地址和登录信息取自各自的 `ConnectionStrings:Default`。独立配置中央库账号时，使用完整连接串或环境变量 `ConnectionStrings__Production`。新工站引用 `ProductionManager.csproj`，在带配置的工站注册回调中声明所属工序。
 
 ```csharp
 services.AddXBraceProduction(configuration, ProcessCode.Splice);
@@ -65,7 +92,7 @@ CNC 墙体清单保留正在生产的已发布版本，有新稿时显示“新�
 
 ### 迁移已有 CNC 作业
 
-确认本地 Wall 表具有 `CentralWallId`、`CentralVersionId` 及唯一索引。工站启动时会补齐。手工升级可在 CNC 库中运行 [10_upgrade_central_wall_links.sql](../DCW/documents/sql/10_upgrade_central_wall_links.sql)。首次部署应先迁移已有记录，再开放新数据导入。
+确认本地 wall 表具有 `CentralWallId`、`CentralVersionId` 及唯一索引。工站启动时会补齐。手工升级可在 CNC 库中运行 [10_upgrade_central_wall_links.sql](../DCW/documents/sql/10_upgrade_central_wall_links.sql)。首次部署应先迁移已有记录，再开放新数据导入。
 
 启动已部署的 CNC 程序时加上 `--migrate-to-production` 参数。
 

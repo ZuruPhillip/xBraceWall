@@ -1,5 +1,5 @@
 -- ============================================================================
--- 升级脚本：PlcInstruction 表补充「描述」列
+-- 升级脚本：plc_instruction 表补充「描述」列
 -- 适用场景：已有数据库升级到 PLC 指令页面展示特征描述（表格 Z1 列之后）的版本
 -- 说明：
 --   1) 程序启动时会自动检查并补充该列（即使 Database:AutoInitialize = false），
@@ -12,13 +12,13 @@ SET @col_exists = (
     SELECT COUNT(*)
     FROM INFORMATION_SCHEMA.COLUMNS
     WHERE TABLE_SCHEMA = DATABASE()
-      AND TABLE_NAME = 'PlcInstruction'
+      AND TABLE_NAME = 'plc_instruction'
       AND COLUMN_NAME = 'Description'
 );
 
 SET @ddl = IF(@col_exists = 0,
-    'ALTER TABLE `PlcInstruction` ADD COLUMN `Description` VARCHAR(128) NOT NULL DEFAULT '''' COMMENT ''来源特征描述'' AFTER `FeatureName`',
-    'SELECT ''PlcInstruction.Description 已存在，跳过'' AS Result');
+    'ALTER TABLE `plc_instruction` ADD COLUMN `Description` VARCHAR(128) NOT NULL DEFAULT '''' COMMENT ''来源特征描述'' AFTER `FeatureName`',
+    'SELECT ''plc_instruction.Description 已存在，跳过'' AS Result');
 
 PREPARE stmt FROM @ddl;
 EXECUTE stmt;

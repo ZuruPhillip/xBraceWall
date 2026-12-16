@@ -1,14 +1,14 @@
 ﻿-- ============================================================================
 -- 02_schema_full.sql
--- 用途：创建 CncWallStation（DCW）系统全部业务表（8 张）
--- 生成依据：CncWallStation/Migrations/AppDbContextModelSnapshot.cs
---           + CncWallStation/EntityFrameworkCore/AppDbContext.OnModelCreating
+-- 用途：创建 CncStation（DCW）系统全部业务表（8 张）
+-- 生成依据：Application/CncStation/Migrations/AppDbContextModelSnapshot.cs
+--           + Application/CncStation/EntityFrameworkCore/AppDbContext.OnModelCreating
 -- 生成方式：dotnet ef dbcontext script（EF Core 8.0.10 / Pomelo 8.0.2）
 -- 目标库：DcwCncStation（执行前请先执行 01_create_database.sql）
 -- 字符集：utf8mb4 / utf8mb4_0900_ai_ci（与服务器同级库一致）
 -- 幂等性：全部 CREATE TABLE IF NOT EXISTS + 索引内联定义，可重复执行
 --         已存在的表不会被修改，不会清空任何数据
--- 表创建顺序：按外键依赖排列（Project → Wall → DataCheckRecord → 其余业务表）
+-- 表创建顺序：按外键依赖排列（project → wall → data_check_record → 其余业务表）
 -- ----------------------------------------------------------------------------
 -- 执行方式：
 --   mysql -h 10.33.120.30 -P 3306 -u root -p DcwCncStation < 02_schema_full.sql
@@ -17,9 +17,9 @@
 SET NAMES utf8mb4;
 
 -- ----------------------------------------------------------------------------
--- 1. Project —— 项目（一次 BIM 数据导入对应一个项目）
+-- 1. project —— 项目（一次 BIM 数据导入对应一个项目）
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `Project` (
+CREATE TABLE IF NOT EXISTS `project` (
     `Id`               int          NOT NULL AUTO_INCREMENT,
     `ProjectName`      varchar(256) CHARACTER SET utf8mb4 NOT NULL,
     `SourceFolderPath` varchar(1024) CHARACTER SET utf8mb4 NULL,
@@ -33,9 +33,9 @@ CREATE TABLE IF NOT EXISTS `Project` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
--- 2. Wall —— 墙体主数据（BIM/MOM JSON 原文 + 生产状态）
+-- 2. wall —— 墙体主数据（BIM/MOM JSON 原文 + 生产状态）
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `Wall` (
+CREATE TABLE IF NOT EXISTS `wall` (
     `Id`                  bigint       NOT NULL AUTO_INCREMENT,
     `ProjectId`           int          NOT NULL,
     `WallId`              varchar(256) CHARACTER SET utf8mb4 NOT NULL,
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS `Wall` (
     `UpdatedAt`           timestamp    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `UpdatedBy`           varchar(256) CHARACTER SET utf8mb4 NULL,
     CONSTRAINT `PK_Wall` PRIMARY KEY (`Id`),
-    CONSTRAINT `FK_Wall_Project_ProjectId` FOREIGN KEY (`ProjectId`) REFERENCES `Project` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_Wall_Project_ProjectId` FOREIGN KEY (`ProjectId`) REFERENCES `project` (`Id`) ON DELETE CASCADE,
     UNIQUE KEY `IX_Wall_ProjectId_WallId` (`ProjectId`, `WallId`),
     KEY `IX_Wall_ProjectName` (`ProjectName`),
     KEY `IX_Wall_Floor` (`Floor`),
@@ -78,9 +78,9 @@ CREATE TABLE IF NOT EXISTS `Wall` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
--- 3. DataCheckRecord —— 加工前数据核对记录（主键由应用生成的字符串 GroupId）
+-- 3. data_check_record —— 加工前数据核对记录（主键由应用生成的字符串 GroupId）
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `DataCheckRecord` (
+CREATE TABLE IF NOT EXISTS `data_check_record` (
     `Id`            varchar(64) CHARACTER SET utf8mb4 NOT NULL,
     `WallId`        bigint      NOT NULL,
     `Version`       varchar(32) CHARACTER SET utf8mb4 NOT NULL,
@@ -93,16 +93,16 @@ CREATE TABLE IF NOT EXISTS `DataCheckRecord` (
     `DurationMs`    bigint      NOT NULL,
     `Result`        int         NOT NULL,
     CONSTRAINT `PK_DataCheckRecord` PRIMARY KEY (`Id`),
-    CONSTRAINT `FK_DataCheckRecord_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `Wall` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_DataCheckRecord_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `wall` (`Id`) ON DELETE CASCADE,
     KEY `IX_DataCheckRecord_WallId` (`WallId`),
     KEY `IX_DataCheckRecord_CheckTime` (`CheckTime`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
--- 4. ValidationError —— 数据校验错误明细
+-- 4. validation_error —— 数据校验错误明细
 --    注意：WallId 可空（数据核对场景允许脱离具体墙体），DataCheckGroupId 关联核对记录
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `ValidationError` (
+CREATE TABLE IF NOT EXISTS `validation_error` (
     `Id`              bigint       NOT NULL AUTO_INCREMENT,
     `WallId`          bigint       NULL,
     `GroupId`         varchar(64)  CHARACTER SET utf8mb4 NOT NULL,
@@ -116,17 +116,17 @@ CREATE TABLE IF NOT EXISTS `ValidationError` (
     `FeatureCategory` varchar(128) CHARACTER SET utf8mb4 NULL,
     `CreatedAt`       timestamp    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT `PK_ValidationError` PRIMARY KEY (`Id`),
-    CONSTRAINT `FK_ValidationError_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `Wall` (`Id`) ON DELETE CASCADE,
-    CONSTRAINT `FK_ValidationError_DataCheckRecord_DataCheckGroupId` FOREIGN KEY (`DataCheckGroupId`) REFERENCES `DataCheckRecord` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_ValidationError_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `wall` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_ValidationError_DataCheckRecord_DataCheckGroupId` FOREIGN KEY (`DataCheckGroupId`) REFERENCES `data_check_record` (`Id`) ON DELETE CASCADE,
     KEY `IX_ValidationError_WallId` (`WallId`),
     KEY `IX_ValidationError_GroupId` (`GroupId`),
     KEY `IX_ValidationError_DataCheckGroupId` (`DataCheckGroupId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
--- 5. PlcInstruction —— PLC 加工指令（按墙体 + 排序序号组织）
+-- 5. plc_instruction —— PLC 加工指令（按墙体 + 排序序号组织）
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `PlcInstruction` (
+CREATE TABLE IF NOT EXISTS `plc_instruction` (
     `Id`          bigint      NOT NULL AUTO_INCREMENT,
     `WallId`      bigint      NOT NULL,
     `T`           int         NOT NULL,
@@ -146,16 +146,16 @@ CREATE TABLE IF NOT EXISTS `PlcInstruction` (
     `UpdatedBy`   varchar(64) CHARACTER SET utf8mb4 NULL,
     `UpdatedAt`   timestamp   NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT `PK_PlcInstruction` PRIMARY KEY (`Id`),
-    CONSTRAINT `FK_PlcInstruction_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `Wall` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_PlcInstruction_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `wall` (`Id`) ON DELETE CASCADE,
     KEY `IX_PlcInstruction_WallId` (`WallId`),
     KEY `IX_PlcInstruction_WallId_SortOrder` (`WallId`, `SortOrder`),
     KEY `IX_PlcInstruction_WallId_Side` (`WallId`, `Side`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
--- 6. Opc —— OPC UA 写入记录（历史日志表，按模型定义无外键，便于保留已删除墙体的日志）
+-- 6. opc —— OPC UA 写入记录（历史日志表，按模型定义无外键，便于保留已删除墙体的日志）
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `Opc` (
+CREATE TABLE IF NOT EXISTS `opc` (
     `Id`        bigint       NOT NULL AUTO_INCREMENT,
     `WallId`    bigint       NOT NULL,
     `GroupId`   varchar(64)  CHARACTER SET utf8mb4 NOT NULL,
@@ -168,9 +168,9 @@ CREATE TABLE IF NOT EXISTS `Opc` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
--- 7. MachiningException —— 加工异常报告
+-- 7. machining_exception —— 加工异常报告
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `MachiningException` (
+CREATE TABLE IF NOT EXISTS `machining_exception` (
     `Id`                    bigint        NOT NULL AUTO_INCREMENT,
     `WallId`                bigint        NOT NULL,
     `ExceptionType`         int           NOT NULL,
@@ -189,14 +189,14 @@ CREATE TABLE IF NOT EXISTS `MachiningException` (
     `ImprovementSuggestion` TEXT          CHARACTER SET utf8mb4 NULL,
     `Remarks`               TEXT          CHARACTER SET utf8mb4 NULL,
     CONSTRAINT `PK_MachiningException` PRIMARY KEY (`Id`),
-    CONSTRAINT `FK_MachiningException_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `Wall` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_MachiningException_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `wall` (`Id`) ON DELETE CASCADE,
     KEY `IX_MachiningException_WallId` (`WallId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- ----------------------------------------------------------------------------
--- 8. MachiningRecord —— 加工记录（开始/结束时间、耗时、状态）
+-- 8. machining_record —— 加工记录（开始/结束时间、耗时、状态）
 -- ----------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS `MachiningRecord` (
+CREATE TABLE IF NOT EXISTS `machining_record` (
     `Id`                   bigint     NOT NULL AUTO_INCREMENT,
     `WallId`               bigint     NOT NULL,
     `Operator`             VARCHAR(64) CHARACTER SET utf8mb4 NOT NULL,
@@ -205,7 +205,7 @@ CREATE TABLE IF NOT EXISTS `MachiningRecord` (
     `TotalDurationSeconds` bigint     NULL,
     `Status`               int        NOT NULL,
     CONSTRAINT `PK_MachiningRecord` PRIMARY KEY (`Id`),
-    CONSTRAINT `FK_MachiningRecord_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `Wall` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_MachiningRecord_Wall_WallId` FOREIGN KEY (`WallId`) REFERENCES `wall` (`Id`) ON DELETE CASCADE,
     KEY `IX_MachiningRecord_WallId` (`WallId`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 

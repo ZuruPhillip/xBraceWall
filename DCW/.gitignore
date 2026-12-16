@@ -11,8 +11,8 @@
 **/obj/
 
 # CNC Station
-CncWallStation/bin/
-CncWallStation/obj/
+CncStation/bin/
+CncStation/obj/
 
 
 # Build results

@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using XBrace.Station.EntityFrameworkCore;
+using Station.EntityFrameworkCore;
 
 namespace XBraceStation;
 

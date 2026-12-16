@@ -5,7 +5,7 @@
     "WPF",
     "Station"
   ],
-  "identity": "XBrace.Station.Template",
+  "identity": "Station.Template",
   "name": "XBrace 工站",
   "shortName": "xbrace-station",
   "sourceName": "XBraceStation",

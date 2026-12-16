@@ -1,9 +1,9 @@
-# CncWallStation (DCW) Database Setup Manual
+# CncStation (DCW) Database Setup Manual
 
 | Item | Value |
 | --- | --- |
-| Document | CncWallStation (DCW) Database Setup Manual |
-| Applies to | CncWallStation wall-panel CNC host application (.NET 8 / WPF) |
+| Document | CncStation (DCW) Database Setup Manual |
+| Applies to | CncStation wall-panel CNC host application (.NET 8 / WPF) |
 | Database | MySQL 8.0 (target version 8.0.46) |
 | Database name | `DcwCncStation` |
 | Target server | `10.33.120.30:3306` |
@@ -33,7 +33,7 @@
 
 ### 1.1 Purpose
 
-This manual explains how to create the MySQL database `DcwCncStation` required by CncWallStation from scratch. It covers the database itself, all 8 business tables, every index and foreign key, the EF Core migration baseline, plus executable verification and troubleshooting procedures.
+This manual explains how to create the MySQL database `DcwCncStation` required by CncStation from scratch. It covers the database itself, all 8 business tables, every index and foreign key, the EF Core migration baseline, plus executable verification and troubleshooting procedures.
 
 ### 1.2 Where the Schema Comes From
 
@@ -41,11 +41,11 @@ The schema is not hand-written. It is derived from the application code so that 
 
 | Source | Purpose |
 | --- | --- |
-| `CncWallStation/appsettings.json` → `ConnectionStrings:Default` | Single source of truth for connection settings (server, port, database, account) |
-| `CncWallStation/Migrations/AppDbContextModelSnapshot.cs` | Final state of the EF Core model; basis for the full DDL |
-| `CncWallStation/EntityFrameworkCore/AppDbContext.cs` | Index names, default values, cascade deletes, `MEDIUMTEXT` column types |
-| `CncWallStation/Migrations/2026*_*.cs` | Three existing incremental migrations, used to create the migration baseline |
-| `CncWallStation/Services/Application/DatabaseInitializerHostedService.cs` | Fallback table creation at startup, controlled by the `Database:AutoInitialize` switch (see Chapter 7) |
+| `Application/CncStation/appsettings.json` → `ConnectionStrings:Default` | Single source of truth for connection settings (server, port, database, account) |
+| `Application/CncStation/Migrations/AppDbContextModelSnapshot.cs` | Final state of the EF Core model; basis for the full DDL |
+| `Application/CncStation/EntityFrameworkCore/AppDbContext.cs` | Index names, default values, cascade deletes, `MEDIUMTEXT` column types |
+| `Application/CncStation/Migrations/2026*_*.cs` | Three existing incremental migrations, used to create the migration baseline |
+| `Application/CncStation/Services/Application/DatabaseInitializerHostedService.cs` | Fallback table creation at startup, controlled by the `Database:AutoInitialize` switch (see Chapter 7) |
 
 ### 1.3 Scope and Limitations
 
@@ -69,7 +69,7 @@ The schema is not hand-written. It is derived from the application code so that 
 | Storage engine | `InnoDB` | Required for foreign keys and transactions |
 | Account | `root` (current configuration) | A dedicated account is recommended for production, see 2.4 |
 
-> **Security note**: the password is deliberately not recorded in this manual. Obtain it from `ConnectionStrings:Default` in `CncWallStation/appsettings.json`, or from the on-site DBA. Never write the password into text files on the station PC, chat history, or ticket screenshots.
+> **Security note**: the password is deliberately not recorded in this manual. Obtain it from `ConnectionStrings:Default` in `Application/CncStation/appsettings.json`, or from the on-site DBA. Never write the password into text files on the station PC, chat history, or ticket screenshots.
 
 ### 2.2 Client Tools and Versions
 
@@ -131,7 +131,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES, CREATE T
 FLUSH PRIVILEGES;
 ```
 
-After switching accounts, update `ConnectionStrings:Default` in `CncWallStation/appsettings.json` accordingly.
+After switching accounts, update `ConnectionStrings:Default` in `Application/CncStation/appsettings.json` accordingly.
 
 > Note the difference between two privilege sets: the table above is the minimum for the **setup account** that runs this manual's SQL. The **runtime account** does **not** need `CREATE` / `ALTER` / `INDEX` / `REFERENCES` when `Database:AutoInitialize=false` (the shipped value); `SELECT` / `INSERT` / `UPDATE` / `DELETE` are sufficient (see 7.3).
 
@@ -145,7 +145,7 @@ All scripts live in `documents/sql/` and **must be executed in numeric order**.
 | --- | --- | --- | --- | --- |
 | 01 | `01_create_database.sql` | Creates the `DcwCncStation` database (utf8mb4 / utf8mb4_0900_ai_ci) | Yes | Yes |
 | 02 | `02_schema_full.sql` | Creates the 8 business tables (indexes, foreign keys, defaults) | Yes | Yes |
-| 03 | `03_migration_history_baseline.sql` | Creates `__EFMigrationsHistory` and records the 3 existing migrations | Yes | Yes |
+| 03 | `03_migration_history_baseline.sql` | Creates `ef_migrations_history` and records the 3 existing migrations | Yes | Yes |
 | 04 | `04_verify.sql` | Structural verification (database charset, table count, indexes, foreign keys, defaults, baseline) | Read-only | Yes |
 | 05 | `05_drop_database.sql` | Drops the whole database (**dangerous; rollback reference only, do not execute**) | Yes | No (do not run casually) |
 
@@ -225,7 +225,7 @@ mysql -h 10.33.120.30 -P 3306 -u root --default-character-set=utf8mb4 DcwCncStat
 
 ---
 
-After provisioning the CNC schema, run the [workstation account schema](../../Shared/XBrace.Station/Database/Sql/09_upgrade_workstation_users.sql) followed by the [initial administrator seed](../../Shared/XBrace.Station/Database/Sql/10_seed_workstation_admin.sql) against `DcwCncStation`. The seed creates `admin` in an empty user table. The first sign-in prompts for a new password. Apply these same two scripts when provisioning with the GUI below.
+After provisioning the CNC schema, run the [workstation account schema](../../Shared/Station/Database/Sql/09_upgrade_workstation_users.sql) followed by the [initial administrator seed](../../Shared/Station/Database/Sql/10_seed_workstation_admin.sql) against `DcwCncStation`. The seed creates `admin` in an empty user table. The first sign-in prompts for a new password. Apply these same two scripts when provisioning with the GUI below.
 
 ## 5 Method 2: GUI Client Setup
 
@@ -251,7 +251,7 @@ Use this method when DDL must be re-derived from the code (development or hand-o
 
 ### 6.1 Where the Design-Time Connection String Comes From
 
-`CncWallStation/EntityFrameworkCore/AppDbContextFactory.cs` now reads `ConnectionStrings:Default` from the project's `appsettings.json`, exactly like the runtime:
+`Application/CncStation/EntityFrameworkCore/AppDbContextFactory.cs` now reads `ConnectionStrings:Default` from the project's `appsettings.json`, exactly like the runtime:
 
 - Lookup order: current working directory → assembly output directory, walking up the directory tree;
 - Temporary override without touching code:
@@ -265,7 +265,7 @@ $env:DCW_DB_CONNECTION = "Server=10.33.120.30;Port=3306;Database=DcwCncStation;U
 ### 6.2 Generating the Full DDL
 
 ```powershell
-cd d:/Works/workspace/projects/WorkStations/xBraceWall/DCW/CncWallStation
+cd d:/Works/workspace/projects/WorkStations/xBraceWall/Application/CncStation
 
 # Install or upgrade the design-time tool (first time, or when versions mismatch)
 dotnet tool install --global dotnet-ef
@@ -278,11 +278,11 @@ Review the generated output against `AppDbContext.OnModelCreating`:
 
 | Check | Expectation |
 | --- | --- |
-| Table count | 8 (`Project`, `Wall`, `ValidationError`, `DataCheckRecord`, `PlcInstruction`, `Opc`, `MachiningException`, `MachiningRecord`) |
-| `Wall` indexes | 15 including the primary key; names identical to `HasDatabaseName` in code |
-| Large text columns | `Wall.BimJsonData`, `Wall.MomJsonData`, `MachiningException.Description` are `MEDIUMTEXT` |
+| Table count | 8 (`project`, `wall`, `validation_error`, `data_check_record`, `plc_instruction`, `opc`, `machining_exception`, `machining_record`) |
+| `wall` indexes | 15 including the primary key; names identical to `HasDatabaseName` in code |
+| Large text columns | `wall.BimJsonData`, `wall.MomJsonData`, `machining_exception.Description` are `MEDIUMTEXT` |
 | `timestamp` columns | Must carry `DEFAULT CURRENT_TIMESTAMP` |
-| Foreign keys | 7, all `ON DELETE CASCADE` (`Opc` has no foreign key by model design) |
+| Foreign keys | 7, all `ON DELETE CASCADE` (`opc` has no foreign key by model design) |
 
 > Note: `dotnet ef dbcontext script` emits plain `CREATE TABLE` (no `IF NOT EXISTS`), standalone `CREATE INDEX` statements, and a leading `ALTER DATABASE CHARACTER SET utf8mb4;`. The `02_schema_full.sql` in this repository is that output rewritten idempotently (`CREATE TABLE IF NOT EXISTS` + inline indexes + explicit collation); the structure is equivalent.
 
@@ -290,11 +290,11 @@ Review the generated output against `AppDbContext.OnModelCreating`:
 
 The `Migrations/` folder contains only three **incremental** migrations and **no initial create-table migration**:
 
-- `20260519083754_AddDataCheckSupport` (adds columns to `ValidationError`, creates `DataCheckRecord`)
-- `20260713022100_AddPlcInstructionSide` (adds the `Side` column and index to `PlcInstruction`)
-- `20260727022215_AddPerformanceIndexes` (adds two composite indexes on `Wall`)
+- `20260519083754_AddDataCheckSupport` (adds columns to `validation_error`, creates `data_check_record`)
+- `20260713022100_AddPlcInstructionSide` (adds the `Side` column and index to `plc_instruction`)
+- `20260727022215_AddPerformanceIndexes` (adds two composite indexes on `wall`)
 
-On an empty database, `dotnet ef database update` replays the first migration, which tries to `ALTER` the non-existent `ValidationError` table and fails. Therefore: build the full structure with `02_schema_full.sql`, then register the existing migrations with `03_migration_history_baseline.sql`.
+On an empty database, `dotnet ef database update` replays the first migration, which tries to `ALTER` the non-existent `validation_error` table and fails. Therefore: build the full structure with `02_schema_full.sql`, then register the existing migrations with `03_migration_history_baseline.sql`.
 
 ### 6.4 Standard Workflow for Future Migrations
 
@@ -305,7 +305,7 @@ dotnet ef migrations add <MigrationName>            # create the incremental mig
 dotnet ef migrations script <Previous> <Current>    # generate the reviewed upgrade SQL for the site
 ```
 
-The site executes the reviewed upgrade SQL and updates `__EFMigrationsHistory` accordingly (or runs `database update` only after DBA approval). **Never run `database update` directly against production.**
+The site executes the reviewed upgrade SQL and updates `ef_migrations_history` accordingly (or runs `database update` only after DBA approval). **Never run `database update` directly against production.**
 
 ---
 
@@ -338,10 +338,10 @@ Understanding this mechanism avoids duplicate setup work and misdiagnosis of "th
 
 ### 7.2 Behaviour When the Switch Is `true`
 
-`CncWallStation/Services/Application/DatabaseInitializerHostedService.cs` runs during startup (`IHostedService.StartAsync`):
+`Application/CncStation/Services/Application/DatabaseInitializerHostedService.cs` runs during startup (`IHostedService.StartAsync`):
 
 1. `db.Database.EnsureCreatedAsync()` — if the database does not exist, it **creates the database and tables**; if it already exists, it **does nothing** (no schema comparison, no schema change).
-2. It then runs a set of hand-written `CREATE TABLE IF NOT EXISTS` statements (`PlcInstruction`, `Opc`, `MachiningException`, `MachiningRecord`) and several `ALTER TABLE` statements (adding the `Side` column, renaming `Operator` to `Registrant`, adding new columns to the exception table, etc.).
+2. It then runs a set of hand-written `CREATE TABLE IF NOT EXISTS` statements (`plc_instruction`, `opc`, `machining_exception`, `machining_record`) and several `ALTER TABLE` statements (adding the `Side` column, renaming `Operator` to `Registrant`, adding new columns to the exception table, etc.).
 3. Connection-class errors (timeouts, network hiccups) are retried after 2 s and 5 s (3 attempts total); privilege errors (`AccessDenied` / `UnknownDatabase`) are not retried and surface immediately.
 
 ### 7.3 Consequences and Log Interpretation
@@ -365,10 +365,10 @@ Run `04_verify.sql` and compare each result with the table below (values measure
 | Check | Expected | Measured |
 | --- | --- | --- |
 | Database charset | `utf8mb4` / `utf8mb4_0900_ai_ci` | OK |
-| Table count | 9 (8 business tables + `__EFMigrationsHistory`) | 9 → OK |
-| `Wall` index count | 15 (including primary key) | 15 → OK |
+| Table count | 9 (8 business tables + `ef_migrations_history`) | 9 → OK |
+| `wall` index count | 15 (including primary key) | 15 → OK |
 | Foreign keys | 7, all `CASCADE` | 7 / 7 → OK |
-| `MEDIUMTEXT` columns | `Wall.BimJsonData`, `Wall.MomJsonData`, `MachiningException.Description` | 3/3 → OK |
+| `MEDIUMTEXT` columns | `wall.BimJsonData`, `wall.MomJsonData`, `machining_exception.Description` | 3/3 → OK |
 | `timestamp` defaults | All 8 `timestamp` columns use `CURRENT_TIMESTAMP` | 8/8 → OK |
 | Migration baseline | 3 rows | 3 → OK |
 
@@ -376,32 +376,32 @@ Column and index counts per table (indexes include the primary key):
 
 | Table | Columns | Indexes |
 | --- | --- | --- |
-| `Project` | 8 | 2 |
-| `Wall` | 19 | 15 |
-| `DataCheckRecord` | 11 | 3 |
-| `ValidationError` | 12 | 4 |
-| `PlcInstruction` | 17 | 4 |
-| `Opc` | 6 | 3 |
-| `MachiningException` | 17 | 2 |
-| `MachiningRecord` | 7 | 2 |
+| `project` | 8 | 2 |
+| `wall` | 19 | 15 |
+| `data_check_record` | 11 | 3 |
+| `validation_error` | 12 | 4 |
+| `plc_instruction` | 17 | 4 |
+| `opc` | 6 | 3 |
+| `machining_exception` | 17 | 2 |
+| `machining_record` | 7 | 2 |
 
 ### 8.2 Manual Spot Checks
 
 ```sql
 SHOW TABLES;                           -- expect 9 rows
-SHOW CREATE TABLE `Wall`\G             -- check MEDIUMTEXT, defaults, indexes, cascades
-SELECT * FROM `__EFMigrationsHistory`; -- expect 3 rows
+SHOW CREATE TABLE `wall`\G             -- check MEDIUMTEXT, defaults, indexes, cascades
+SELECT * FROM `ef_migrations_history`; -- expect 3 rows
 ```
 
 ### 8.3 Application-Level Verification
 
-1. Confirm `ConnectionStrings:Default` in `CncWallStation/appsettings.json` points to the new database;
-2. Start `CncWallStation.exe` and look for `数据库自动初始化已禁用（Database:AutoInitialize = false）` in `logs/log-YYYYMMDD.txt` (or `数据库初始化完成` when the switch is `true`);
+1. Confirm `ConnectionStrings:Default` in `Application/CncStation/appsettings.json` points to the new database;
+2. Start `CncStation.exe` and look for `数据库自动初始化已禁用（Database:AutoInitialize = false）` in `logs/log-YYYYMMDD.txt` (or `数据库初始化完成` when the switch is `true`);
 3. Import a BIM data set in the application, then query:
 
 ```sql
-SELECT COUNT(*) FROM `Project`;
-SELECT COUNT(*) FROM `Wall`;
+SELECT COUNT(*) FROM `project`;
+SELECT COUNT(*) FROM `wall`;
 ```
 
 Rows present proves that read/write paths, character set and foreign keys are all correct.
@@ -462,7 +462,7 @@ DROP DATABASE IF EXISTS `DcwCncStation`;
 Before executing it:
 
 1. Complete the backup in 10.1 and verify the dump is readable;
-2. Stop all CncWallStation clients and related services;
+2. Stop all CncStation clients and related services;
 3. Obtain written approval from the site owner.
 
 After dropping, rebuild following Chapter 4. Historical business data can only be recovered from the backup.
@@ -475,18 +475,18 @@ After dropping, rebuild following Chapter 4. Historical business data can only b
 
 | Table | Purpose | Key characteristics |
 | --- | --- | --- |
-| `Project` | A BIM import batch (project) | Auto-increment int key; stores source path, importer, total wall count |
-| `Wall` | Wall master data | Auto-increment bigint key; unique on `ProjectId + WallId`; BIM/MOM JSON stored as `MEDIUMTEXT`; soft delete via `IsDeleted` |
-| `ValidationError` | Data validation error details | `WallId` nullable; optionally linked to a check record via `DataCheckGroupId` |
-| `DataCheckRecord` | Pre-machining data check record | `varchar(64)` key generated by the application; stores BIM/MOM scores, duration, result |
-| `PlcInstruction` | PLC machining instructions | Ordered by `WallId + SortOrder`; `Side` distinguishes front/back face |
-| `Opc` | OPC UA write log | No foreign key (keeps logs of deleted walls) |
-| `MachiningException` | Machining exception report | Occurred time, frequency, repair method, duration, completion time |
-| `MachiningRecord` | Machining record | Start/end time, total duration, status |
+| `project` | A BIM import batch (project) | Auto-increment int key; stores source path, importer, total wall count |
+| `wall` | wall master data | Auto-increment bigint key; unique on `ProjectId + WallId`; BIM/MOM JSON stored as `MEDIUMTEXT`; soft delete via `IsDeleted` |
+| `validation_error` | Data validation error details | `WallId` nullable; optionally linked to a check record via `DataCheckGroupId` |
+| `data_check_record` | Pre-machining data check record | `varchar(64)` key generated by the application; stores BIM/MOM scores, duration, result |
+| `plc_instruction` | PLC machining instructions | Ordered by `WallId + SortOrder`; `Side` distinguishes front/back face |
+| `opc` | OPC UA write log | No foreign key (keeps logs of deleted walls) |
+| `machining_exception` | Machining exception report | Occurred time, frequency, repair method, duration, completion time |
+| `machining_record` | Machining record | Start/end time, total duration, status |
 
 ### Appendix B Indexes
 
-`Wall` table (15 indexes including the primary key):
+`wall` table (15 indexes including the primary key):
 
 | Index | Columns | Type |
 | --- | --- | --- |
@@ -510,29 +510,29 @@ Other tables:
 
 | Table | Indexes |
 | --- | --- |
-| `Project` | `IX_Project_ProjectName` |
-| `DataCheckRecord` | `IX_DataCheckRecord_WallId`, `IX_DataCheckRecord_CheckTime` |
-| `ValidationError` | `IX_ValidationError_WallId`, `IX_ValidationError_GroupId`, `IX_ValidationError_DataCheckGroupId` |
-| `PlcInstruction` | `IX_PlcInstruction_WallId`, `IX_PlcInstruction_WallId_SortOrder`, `IX_PlcInstruction_WallId_Side` |
-| `Opc` | `IX_Opc_GroupId`, `IX_Opc_WallId` |
-| `MachiningException` | `IX_MachiningException_WallId` |
-| `MachiningRecord` | `IX_MachiningRecord_WallId` |
+| `project` | `IX_Project_ProjectName` |
+| `data_check_record` | `IX_DataCheckRecord_WallId`, `IX_DataCheckRecord_CheckTime` |
+| `validation_error` | `IX_ValidationError_WallId`, `IX_ValidationError_GroupId`, `IX_ValidationError_DataCheckGroupId` |
+| `plc_instruction` | `IX_PlcInstruction_WallId`, `IX_PlcInstruction_WallId_SortOrder`, `IX_PlcInstruction_WallId_Side` |
+| `opc` | `IX_Opc_GroupId`, `IX_Opc_WallId` |
+| `machining_exception` | `IX_MachiningException_WallId` |
+| `machining_record` | `IX_MachiningRecord_WallId` |
 
 ### Appendix C Foreign Keys (All `ON DELETE CASCADE`)
 
 | Foreign key | Child column → parent column |
 | --- | --- |
-| `FK_Wall_Project_ProjectId` | `Wall.ProjectId` → `Project.Id` |
-| `FK_DataCheckRecord_Wall_WallId` | `DataCheckRecord.WallId` → `Wall.Id` |
-| `FK_ValidationError_Wall_WallId` | `ValidationError.WallId` → `Wall.Id` |
-| `FK_ValidationError_DataCheckRecord_DataCheckGroupId` | `ValidationError.DataCheckGroupId` → `DataCheckRecord.Id` |
-| `FK_PlcInstruction_Wall_WallId` | `PlcInstruction.WallId` → `Wall.Id` |
-| `FK_MachiningException_Wall_WallId` | `MachiningException.WallId` → `Wall.Id` |
-| `FK_MachiningRecord_Wall_WallId` | `MachiningRecord.WallId` → `Wall.Id` |
+| `FK_Wall_Project_ProjectId` | `wall.ProjectId` → `project.Id` |
+| `FK_DataCheckRecord_Wall_WallId` | `data_check_record.WallId` → `wall.Id` |
+| `FK_ValidationError_Wall_WallId` | `validation_error.WallId` → `wall.Id` |
+| `FK_ValidationError_DataCheckRecord_DataCheckGroupId` | `validation_error.DataCheckGroupId` → `data_check_record.Id` |
+| `FK_PlcInstruction_Wall_WallId` | `plc_instruction.WallId` → `wall.Id` |
+| `FK_MachiningException_Wall_WallId` | `machining_exception.WallId` → `wall.Id` |
+| `FK_MachiningRecord_Wall_WallId` | `machining_record.WallId` → `wall.Id` |
 
 ### Appendix D Connection String Template
 
-`CncWallStation/appsettings.json`:
+`Application/CncStation/appsettings.json`:
 
 ```json
 {

@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../Shared/XBrace.Station.Wpf/XBrace.Station.Wpf.csproj" />
+    <ProjectReference Include="../Shared/Station.Wpf/Station.Wpf.csproj" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -1,12 +1,18 @@
 <Solution>
-  <Project Path="DCW/CncWallStation/CncWallStation.csproj" />
-  <Project Path="DCW/CncWallStation.Tests/CncWallStation.Tests.csproj" />
-  <Project Path="Shared/BimWallData/BimWallData.csproj" />
-  <Project Path="Shared/Infrastructure/Infrastructure.csproj" />
-  <Project Path="Shared/XBrace.Station/XBrace.Station.csproj" />
-  <Project Path="Shared/XBrace.Station.Wpf/XBrace.Station.Wpf.csproj" />
-  <Project Path="Shared/XBrace.Station.Tests/XBrace.Station.Tests.csproj" />
-  <Project Path="SpliceStation/SpliceStation.csproj" />
-  <Project Path="Shared/XBrace.Production/XBrace.Production.csproj" />
-  <Project Path="Shared/XBrace.Production.Tests/XBrace.Production.Tests.csproj" />
+  <Folder Name="/Application/">
+    <Project Path="Application/CncStation/CncStation.csproj" />
+    <Project Path="Application/SpliceStation/SpliceStation.csproj" />
+  </Folder>
+  <Folder Name="/Shared/">
+    <Project Path="Shared/BimWallData/BimWallData.csproj" />
+    <Project Path="Shared/Infrastructure/Infrastructure.csproj" />
+    <Project Path="Shared/ProductionManager/ProductionManager.csproj" />
+    <Project Path="Shared/Station/Station.csproj" />
+    <Project Path="Shared/Station.Wpf/Station.Wpf.csproj" />
+  </Folder>
+  <Folder Name="/Test/">
+    <Project Path="Test/CncStation.Test/CncStation.Test.csproj" />
+    <Project Path="Test/ProductionManager.Tests/ProductionManager.Tests.csproj" />
+    <Project Path="Test/Station.Tests/Station.Tests.csproj" />
+  </Folder>
 </Solution>

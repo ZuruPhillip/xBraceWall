@@ -1,11 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
-using XBrace.Station.Extensions;
-using XBrace.Station.Security;
+using Station.Extensions;
+using Station.Security;
 using XBraceStation.Views;
 using System.Resources;
 using System.Windows;
-using XBrace.Station;
-using XBrace.Station.Wpf;
+using Station;
+using Station.Wpf;
 
 namespace XBraceStation;
 
