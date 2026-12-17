@@ -6,6 +6,6 @@ namespace BimWallData.V000
     public class BimAacWallElevationDtoV000
     {
         [JsonProperty("contour")]
-        public List<PointXyDto> Contour { get; set; }
+        public List<PointXyDto> Contour { get; set; } = [];
     }
 }

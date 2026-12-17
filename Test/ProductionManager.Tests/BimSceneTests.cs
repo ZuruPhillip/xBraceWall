@@ -35,4 +35,26 @@ public class BimSceneTests
         Assert.ThrowsAny<ArgumentException>(() => BimScene.Build("""{"schema":"v0.0.0","id":"W"}"""));
         Assert.ThrowsAny<Newtonsoft.Json.JsonException>(() => BimScene.Build("{"));
     }
+
+    [Theory]
+    [InlineData("0.0.0")]
+    [InlineData("0.0.1")]
+    [InlineData("0.0.2")]
+    public void RejectsMissingGlueAndRebarEndpoints(string version)
+    {
+        var wall = JObject.Parse("""
+            {"id":"W","coreThickness":200,"aacWallElevation":{"contour":[{"x":0,"y":0},{"x":5,"y":0},{"x":5,"y":3}]}}
+            """);
+        wall["schema"] = $"v{version}";
+        wall["rebars"] = JObject.Parse("""{"rods":[{"startPoint":{"x":0,"y":0,"z":0}}]}""");
+        Assert.ThrowsAny<Newtonsoft.Json.JsonException>(() => BimScene.Build(wall.ToString()));
+
+        wall.Remove("rebars");
+        wall["aacSlices"] = new JArray(new JObject
+        {
+            ["contour"] = wall["aacWallElevation"]!["contour"]!.DeepClone(),
+            ["glueSegments"] = JArray.Parse("""[{"endPoint":{"x":0,"y":0}}]""")
+        });
+        Assert.ThrowsAny<Newtonsoft.Json.JsonException>(() => BimScene.Build(wall.ToString()));
+    }
 }

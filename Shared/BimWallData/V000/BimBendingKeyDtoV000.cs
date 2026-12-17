@@ -6,8 +6,8 @@ namespace BimWallData.V000
     public class BimBendingKeyDtoV000
     {
         [JsonProperty("pn")]
-        public string Pn { get; set; }
+        public string? Pn { get; set; }
         [JsonProperty("points")]
-        public List<PointXyDto> Points { get; set; }
+        public List<PointXyDto> Points { get; set; } = [];
     }
 }

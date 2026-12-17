@@ -6,9 +6,9 @@ namespace BimWallData.V001
     public class BimRodDtoV001
     {
         [JsonProperty("startPoint")]
-        public PointXyzDto StartPoint { get; set; }
+        public PointXyzDto? StartPoint { get; set; }
         [JsonProperty("endPoint")]
-        public PointXyzDto EndPoint { get; set; }
+        public PointXyzDto? EndPoint { get; set; }
         [JsonProperty("startThreading")]
         public bool StartThreading { get; set; }
         [JsonProperty("endThreading")]

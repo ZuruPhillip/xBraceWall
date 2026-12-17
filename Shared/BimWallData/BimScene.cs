@@ -25,15 +25,20 @@ public static class BimScene
         wall.Validate();
         var slices = new List<object>();
         var slots = new List<object>();
-        static object Point(PointXyDto p) => new { x = p.X, y = p.Y };
+        static object Point(PointXyDto? p) => p is null
+            ? throw new JsonException("Missing BIM contour or glue segment point")
+            : new { x = p.X, y = p.Y };
         void Slice(List<PointXyDto> contour, int col, string? pn, string? gluePn, IEnumerable<object>? glueSegs)
         {
             if (contour == null || contour.Count < 3) throw new JsonException("Invalid slice contour");
             slices.Add(new { contour = contour.Select(Point), col, pn, gluePn, glueSegs });
         }
-        void Rod(PointXyzDto a, PointXyzDto b, float horizontalDepth, float verticalDepth, string? pn) =>
+        void Rod(PointXyzDto? a, PointXyzDto? b, float horizontalDepth, float verticalDepth, string? pn)
+        {
+            if (a is null || b is null) throw new JsonException("Missing rebar endpoint");
             slots.Add(new { startX = a.X, startY = a.Y, startZ = a.Z, endX = b.X, endY = b.Y, endZ = b.Z,
                 diameter = 8, horizontalDepth, verticalDepth, pn });
+        }
 
         switch (wall)
         {
@@ -59,7 +64,7 @@ public static class BimScene
                     Rod(r.StartPoint, r.EndPoint, w.Rebars!.HorizontalDepth, w.Rebars.VerticalDepth, w.Rebars.Pn);
                 break;
         }
-        return JsonConvert.SerializeObject(new { wallContour = wall.AacWallElevation!.Contour.Select(Point),
+        return JsonConvert.SerializeObject(new { wallContour = wall.AacWallElevation.Contour.Select(Point),
             thickness = wall.CoreThickness, slices, rebarSlots = slots });
     }
 }

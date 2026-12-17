@@ -105,8 +105,9 @@ namespace Station.Wpf.ViewModels
             LocalizationService.Instance.CultureChanged -= OnCultureChanged;
         }
 
-        private void NavigateToPage(string pageName)
+        private void NavigateToPage(string? pageName)
         {
+            if (string.IsNullOrWhiteSpace(pageName)) return;
             _mainPageViewModel.AddOrActivateTab(pageName);
         }
     }

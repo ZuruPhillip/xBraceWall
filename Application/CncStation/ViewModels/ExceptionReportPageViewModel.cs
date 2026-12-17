@@ -206,7 +206,8 @@ namespace CncStation.ViewModels
         {
             if (item == null) return;
 
-            await Application.Current?.Dispatcher.BeginInvoke(new Action(() =>
+            if (Application.Current is not { } application) return;
+            await application.Dispatcher.InvokeAsync(new Action(() =>
             {
                 try
                 {

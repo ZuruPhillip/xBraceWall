@@ -269,8 +269,7 @@ namespace WallInspection.Wpf.ViewModels
         {
             var latest = LocalizationService.Instance["BatchFilter_LatestVersion"];
             var all = LocalizationService.Instance["BatchFilter_AllVersion"];
-            _batchFilterVersionOptions = new ObservableCollection<string> { latest, all };
-            OnPropertyChanged(nameof(BatchFilterVersionOptions));
+            BatchFilterVersionOptions = new ObservableCollection<string> { latest, all };
 
             if (string.IsNullOrEmpty(BatchFilterSelectedVersion))
                 BatchFilterSelectedVersion = latest;

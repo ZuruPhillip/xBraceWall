@@ -452,9 +452,10 @@ namespace CncStation.VersionMappers
             {
                 if (mepCable?.Points == null || mepCable.Points.Count < 2) continue;
 
-                var pts = mepCable.Points
-                    .Where(p => p.Position != null)
-                    .ToList();
+                var pts = new List<(int Sn, Vec2 Position)>();
+                foreach (var point in mepCable.Points)
+                    if (point?.Position is { } position)
+                        pts.Add((point.Sn, new Vec2((float)position.X, (float)position.Z)));
 
                 if (pts.Count < 2) continue;
 
@@ -474,8 +475,8 @@ namespace CncStation.VersionMappers
 
                 for (int i = 0; i < pts.Count - 1; i++)
                 {
-                    var startPos = new Vec2((float)pts[i].Position.X, (float)pts[i].Position.Z);
-                    var endPos = new Vec2((float)pts[i + 1].Position.X, (float)pts[i + 1].Position.Z);
+                    var startPos = pts[i].Position;
+                    var endPos = pts[i + 1].Position;
 
                     if (first)
                     {

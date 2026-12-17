@@ -446,7 +446,7 @@ namespace CncStation.VersionMappers
         /// 将 Mep Device DTO 列表批量转换为 Pocket Feature 并添加到 MomWall
         /// </summary>
         private static void ConvertDeviceToFeature(
-            List<BimMepDeviceDtoV000?>? devices, MomWall momWallData)
+            List<BimMepDeviceDtoV000>? devices, MomWall momWallData)
         {
             if (devices == null || devices.Count == 0) return;
 
@@ -458,7 +458,7 @@ namespace CncStation.VersionMappers
         /// 将多条 MepCable DTO 批量转换为 MepSlot Feature 并添加到 MomWall
         /// 
         private static void ConvertMepCableToFeature(
-            List<BimMepCableDtoV000?> mepCables,
+            List<BimMepCableDtoV000>? mepCables,
             MomWall momWallData)
         {
             if (mepCables == null || mepCables.Count == 0) return;
@@ -821,8 +821,8 @@ namespace CncStation.VersionMappers
 
             foreach (var col in dto.SteelFrameColumns)
             {
-                if (col == null) continue;
-                float cx = col.StartPoint.X;   // ← 取钢柱中心 X
+                if (col?.StartPoint is not { } startPoint) continue;
+                float cx = startPoint.X;   // ← 取钢柱中心 X
                 if (cx < leftColumnX) leftColumnX = cx;
                 if (cx > rightColumnX) rightColumnX = cx;
             }

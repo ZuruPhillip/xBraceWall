@@ -17,9 +17,9 @@ static async Task<int> RunAsync(string[] args)
 {
     if (args.Except(new[] { "--apply", "--initialize", "--check" }).Any() || args.Length > 1)
         throw new ArgumentException("使用 --check（默认）、--apply 或 --initialize");
-    var settings = new MySqlConnectionStringBuilder(Environment.GetEnvironmentVariable("DCW_MIGRATION_CONNECTION"));
     var environment = StationEnvironment.Current;
-    environment.Validate(settings.ConnectionString);
+    var settings = new MySqlConnectionStringBuilder(
+        environment.Validate(Environment.GetEnvironmentVariable("DCW_MIGRATION_CONNECTION")));
     settings.AllowUserVariables = true;
     Console.OutputEncoding = System.Text.Encoding.UTF8;
     if (args.Contains("--initialize"))

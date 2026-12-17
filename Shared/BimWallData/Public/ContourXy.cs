@@ -4,6 +4,6 @@ namespace BimWallData.Public
 {
     public class ContourXy
     {
-        public PointXyDto Point { get; set; }
+        public PointXyDto? Point { get; set; }
     }
 }

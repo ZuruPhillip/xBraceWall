@@ -209,7 +209,7 @@ namespace CncStation.MomWallData
             RecalculateDimensions();
         }
 
-        public MomWall() { }
+        public MomWall() : this(string.Empty, [], 0f) { }
 
 
         // ══════════════════════════════════════════════
@@ -1089,24 +1089,6 @@ namespace CncStation.MomWallData
                 // 需要补右侧空格使总内容宽度 = IW
                 string padded = rowContent.PadRight(IW);
                 return $"║{padded}║";
-            }
-
-            // 子表分隔线（╠...╣，总宽 = IW + 2）
-            // 传入各列宽数组，自动构造内部 ╦/╬ 分隔
-            string SubLine(char left, char mid, char right, int[] colWidths)
-            {
-                var parts = new System.Text.StringBuilder();
-                parts.Append(left);
-                for (int ci = 0; ci < colWidths.Length; ci++)
-                {
-                    parts.Append(new string('═', colWidths[ci] + 2));
-                    parts.Append(ci < colWidths.Length - 1 ? mid : right);
-                }
-                // 补足到 IW + 2（含左右边界字符各1）
-                int built = 1 + colWidths.Sum(w => w + 2 + 1); // left + cols + 右边界
-                                                               // 右边界已含在上面循环末尾，不需额外处理
-                return parts.ToString().PadRight(IW + 2)
-                       .TrimEnd().PadRight(IW + 2); // 确保宽度
             }
 
             // 更可靠的子表分隔线构造（显式补足 ═ 到 IW+2）

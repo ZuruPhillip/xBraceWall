@@ -1,5 +1,4 @@
 using ProductionManager.ManualWall;
-using ProductionManager.ManualWall;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 

@@ -123,7 +123,7 @@ public partial class ProductionOrdersPage : Page
             await _actor.RequireAsync(Permission.Walls);
             await using var db = await _factory.CreateDbContextAsync();
             var count = await db.OrderItems.CountAsync(i=>i.ProductionOrderId==row.Order.Id);
-            if (request != itemRequest || Orders.SelectedItem != row) return;
+            if (request != itemRequest || !ReferenceEquals(Orders.SelectedItem, row)) return;
             detailPages=Math.Max(1,(count+size-1)/size);
             ItemCount.Text = $"共 {count} 条记录";
             detailPage=Math.Clamp(detailPage,1,detailPages);DetailNumber.Text=count == 0 ? "0 / 0" : $"{detailPage} / {detailPages}";
@@ -131,7 +131,7 @@ public partial class ProductionOrdersPage : Page
             ItemLast.IsEnabled = ItemNextButton.IsEnabled = detailPage < detailPages;
             var details = await (from i in db.OrderItems join v in db.WallVersions on i.WallVersionId equals v.Id
                 where i.ProductionOrderId == row.Order.Id orderby i.SortOrder,i.Id select new Detail(i,v.Wall.WallCode,v.VersionNo)).Skip((detailPage-1)*size).Take(size).ToListAsync();
-            if (request != itemRequest || Orders.SelectedItem != row) return;
+            if (request != itemRequest || !ReferenceEquals(Orders.SelectedItem, row)) return;
             Items.ItemsSource = details;
             itemChecks.Reset(details);
         });

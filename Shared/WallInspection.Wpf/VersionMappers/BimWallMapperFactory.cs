@@ -23,7 +23,8 @@ namespace CncStation.VersionMappers
 
             foreach (var type in mapperTypes)
             {
-                var instance = (IBimWallMapper)Activator.CreateInstance(type);
+                var instance = Activator.CreateInstance(type) as IBimWallMapper
+                    ?? throw new InvalidOperationException($"无法创建 BIM 映射器 {type.FullName}");
                 _mappers[instance.SupportedVersion] = instance;
             }
 

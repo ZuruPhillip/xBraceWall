@@ -28,6 +28,6 @@ namespace BimWallData.V000
         [JsonProperty("topBracket")]
         public BimTopBracketDtoV000? TopBracket { get; set; }
         [JsonProperty("xpsPn")]
-        public string XpsPn { get; set; }
+        public string? XpsPn { get; set; }
     }
 }

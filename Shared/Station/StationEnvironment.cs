@@ -17,7 +17,7 @@ public sealed record StationEnvironment(string Name, string Database)
 
     public string Validate(string? connection)
     {
-        var settings = new MySqlConnectionStringBuilder(connection);
+        var settings = new MySqlConnectionStringBuilder(connection ?? string.Empty);
         if (settings.Database != Database)
             throw new InvalidOperationException($"{Name} 环境要求 ConnectionStrings:Default 使用 {Database}。");
         return settings.ConnectionString;

@@ -219,7 +219,7 @@ public partial class LoginWindow : Window
         {
             SetError(ex.Message);
             if (_pending != null && ex.Message == "Auth_AccountChanged" && !_closed)
-                Dispatcher.BeginInvoke(() => Close());
+                await Dispatcher.InvokeAsync(Close);
         }
         catch (Exception ex)
         {

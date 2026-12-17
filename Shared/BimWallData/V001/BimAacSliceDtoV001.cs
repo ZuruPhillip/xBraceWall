@@ -6,7 +6,7 @@ namespace BimWallData.V001
     public class BimAacSliceDtoV001
     {
         [JsonProperty("id")]
-        public string Id { get; set; }
+        public string? Id { get; set; }
         [JsonProperty("pn")]
         public string? Pn { get; set; }
         [JsonProperty("gluePn")]
@@ -14,7 +14,7 @@ namespace BimWallData.V001
         [JsonProperty("sliceColumn")]
         public int SliceColumn { get; set; }
         [JsonProperty("contour")]
-        public List<PointXyDto> Contour { get; set; }
+        public List<PointXyDto> Contour { get; set; } = [];
         [JsonProperty("glueSegments")]
         public List<BimGlueSegmentDtoV001>? GlueSegments { get; set; }
     }

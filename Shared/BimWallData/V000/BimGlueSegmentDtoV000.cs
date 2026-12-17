@@ -6,9 +6,9 @@ namespace BimWallData.V000
     public sealed class BimGlueSegmentDtoV000
     {
         [JsonProperty("startPoint")]
-        public PointXyDto StartPoint { get; set; }
+        public PointXyDto? StartPoint { get; set; }
 
         [JsonProperty("endPoint")]
-        public PointXyDto EndPoint { get; set; }
+        public PointXyDto? EndPoint { get; set; }
     }
 }

@@ -6,7 +6,7 @@ namespace BimWallData
     public abstract class BimWallDtoBase
     {
         [JsonProperty("schema")]
-        public string Schema { get; set; }
+        public string? Schema { get; set; }
 
         [JsonProperty("id")]
         public string? Id { get; set; }
@@ -23,7 +23,7 @@ namespace BimWallData
         [JsonIgnore]
         public string Version => ParseVersion(Schema);
 
-        private static string ParseVersion(string schema)
+        private static string ParseVersion(string? schema)
         {
             if (string.IsNullOrEmpty(schema)) return "0.0.0";
             // schema = ".../schemas/v0.0.0/wall_aac.json"
@@ -37,6 +37,7 @@ namespace BimWallData
         /// <returns>校验通过的 BimWallDtoBase 实例</returns>
         /// <exception cref="ArgumentNullException">必填字段为空时抛出</exception>
         /// <exception cref="ArgumentOutOfRangeException">字段值不在合法范围时抛出</exception>
+        [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(Id), nameof(Schema), nameof(AacWallElevation))]
         public BimWallDtoBase Validate()
         {
             // ── Id ──────────────────────────────────────────────
