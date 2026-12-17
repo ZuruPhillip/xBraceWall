@@ -33,6 +33,7 @@ public static class ProductionServices
         services.AddTransient<IMouldBatchService, MouldBatchService>();
         services.AddTransient<IProcessTaskService, ProcessTaskService>();
         services.AddTransient<BimWallReader>();
+        services.AddTransient<TaskRevisionService>();
         services.AddTransient<IWallDataReader, WallDataReader>();
         return services;
     }

@@ -326,7 +326,7 @@ namespace CncStation.Services.Application
             wall.SetProductionTime(start, end, user);
             wall.UpdateStatus((int)ProcessStatus.待质检, user);
             db.MachiningRecords.Add(new MachiningRecordEntity(wall.Id, user, start, end,
-                (long)(end - start).TotalSeconds, (int)ProcessStatus.待质检));
+                (long)(end - start).TotalSeconds, (int)ProcessStatus.待质检){RevisionId=task.EffectiveRevisionId});
         }
 
         /// <inheritdoc/>

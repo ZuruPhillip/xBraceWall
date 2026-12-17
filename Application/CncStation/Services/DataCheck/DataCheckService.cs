@@ -171,6 +171,7 @@ namespace CncStation.Services.DataCheck
             foreach (var err in allErrors)
             {
                 err.BindToCheckRecord(groupId, wallId);
+                err.RevisionId=wall.EffectiveRevisionId;
             }
 
             // 7. 判断结果
@@ -183,13 +184,14 @@ namespace CncStation.Services.DataCheck
                 groupId, wallId, version, bimScore, momScore,
                 totalErrors, criticalCount, @operator, checkResult, sw.ElapsedMilliseconds);
 
+            record.RevisionId=wall.EffectiveRevisionId;
             saveDb.Set<DataCheckRecordEntity>().Add(record);
             foreach (var err in allErrors)
                 saveDb.Set<ValidationErrorEntity>().Add(err);
 
             // 9. PipelineStage 联动
             var wallToUpdate = await saveDb.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
-            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId)
+            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId || wallToUpdate?.EffectiveRevisionId!=wall.EffectiveRevisionId)
                 throw new InvalidOperationException("校验期间墙体版本已变更，请重新执行。");
             if (wallToUpdate != null)
             {
@@ -386,6 +388,7 @@ namespace CncStation.Services.DataCheck
             foreach (var err in allErrors)
             {
                 err.BindToCheckRecord(groupId, wallId);
+                err.RevisionId=wall.EffectiveRevisionId;
             }
 
             // 保存到数据库
@@ -395,12 +398,13 @@ namespace CncStation.Services.DataCheck
                 allErrors.Count, criticalCount, @operator,
                 isPassed ? CheckResult.Pass : CheckResult.Fail, sw.ElapsedMilliseconds);
 
+            record.RevisionId=wall.EffectiveRevisionId;
             saveDb.Set<DataCheckRecordEntity>().Add(record);
             foreach (var err in allErrors)
                 saveDb.Set<ValidationErrorEntity>().Add(err);
 
             var wallToUpdate = await saveDb.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
-            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId)
+            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId || wallToUpdate?.EffectiveRevisionId!=wall.EffectiveRevisionId)
                 throw new InvalidOperationException("校验期间墙体版本已变更，请重新执行。");
             if (wallToUpdate != null)
             {

@@ -11,6 +11,7 @@ namespace CncStation.Models.Entities
     [Table("cnc_validation_error")]
     public class ValidationErrorEntity : Entity<long>
     {
+        public long? RevisionId { get; set; }
         // ==================== 构造函数 ====================
 
         /// <summary>EF Core 专用无参构造函数</summary>

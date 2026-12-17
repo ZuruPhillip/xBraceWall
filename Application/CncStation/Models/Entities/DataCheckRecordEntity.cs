@@ -11,6 +11,7 @@ namespace CncStation.Models.Entities
     [Table("cnc_data_check_record")]
     public class DataCheckRecordEntity : Entity<string>
     {
+        public long? RevisionId { get; set; }
         // ==================== 构造函数 ====================
 
         /// <summary>EF Core 专用无参构造函数</summary>

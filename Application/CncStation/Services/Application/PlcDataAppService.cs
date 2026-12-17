@@ -20,15 +20,16 @@ namespace CncStation.Services.Application
     {
         private readonly IDbContextFactory<CncDbContext> _dbFactory;
         private readonly WorkstationAuthorization _authorization;
+        private readonly ProductionManager.Services.TaskRevisionService _revisions;
         private readonly CncProductionJobs _jobs;
         private readonly IOpcUaService _opcUaService;
         private readonly ILogger<PlcDataAppService> _logger;
 
         public PlcDataAppService(
             IDbContextFactory<CncDbContext> dbFactory,
-            WorkstationAuthorization authorization, IOpcUaService opcUaService, ILogger<PlcDataAppService> logger, CncProductionJobs jobs)
+            WorkstationAuthorization authorization, IOpcUaService opcUaService, ILogger<PlcDataAppService> logger, CncProductionJobs jobs, ProductionManager.Services.TaskRevisionService revisions)
         {
-            _jobs = jobs;
+            _jobs = jobs; _revisions=revisions;
             _authorization = authorization;
             _opcUaService = opcUaService;
             _dbFactory = dbFactory;
@@ -51,7 +52,7 @@ namespace CncStation.Services.Application
             return new WallInfoDto
             {
                 Id = wall.Id,
-                CentralVersionId = wall.CentralVersionId,
+                CentralVersionId = wall.CentralVersionId, EffectiveRevisionId=wall.EffectiveRevisionId,
                 WallId = wall.WallId,
                 WallName = wall.WallName,
                 SchemaVersion = wall.SchemaVersion,
@@ -163,28 +164,30 @@ namespace CncStation.Services.Application
 
             return await db.Set<PlcInstructionEntity>()
                 .AsNoTracking()
-                .Where(i => i.WallId == wallId)
+                .Where(i => i.WallId == wallId && db.Walls.Any(w=>w.Id==wallId && w.EffectiveRevisionId==i.RevisionId))
                 .OrderBy(i => i.SortOrder)
                 .ToListAsync();
         }
 
-        public async Task<int> SendAsync(long wallId, IReadOnlyList<PlcInstructionDto> instructions, long? expectedVersion)
+        public async Task<int> SendAsync(long wallId, IReadOnlyList<PlcInstructionDto> instructions, long? expectedVersion, long? expectedRevision=null, int? startInstruction=null)
         {
             var actor = await _authorization.RequireAsync(Permission.PlcSend);
             if (instructions.Count == 0) throw new InvalidOperationException("没有可下发的 PLC 指令。");
 
             await using var db = await _dbFactory.CreateDbContextAsync();
             var job = await db.Walls.SingleAsync(w => w.Id == wallId && !w.IsDeleted);
-            if (job.CentralVersionId != expectedVersion || expectedVersion == null)
+            if (job.CentralVersionId != expectedVersion || job.EffectiveRevisionId!=expectedRevision || expectedVersion == null)
                 throw new InvalidOperationException("墙体版本已变更，请重新加载指令。");
             var task = await _jobs.TaskForAsync(job);
             if (task.Status != ProductionManager.ProcessTaskStatus.Ready &&
                 !(task.Status == ProductionManager.ProcessTaskStatus.InProgress && ProductionManager.CncStationIdentity.Matches(task.StationName)))
                 throw new InvalidOperationException("CNC 任务尚未到达或已结束。");
 
+            if (expectedRevision!=null && job.PipelineStage!=PipelineStage.Ready) throw new InvalidOperationException("修订后须重新预检并生成指令。");
+            if(startInstruction is int start && (start<1 || start>instructions.Count))throw new ArgumentOutOfRangeException(nameof(startInstruction));
             const string prefix = "ns=2;s=unit/MCCUnit_35.InDATA_CNC_P.Line_Def";
             var nodeValues = new Dictionary<string, object>();
-            for (var index = 0; index < instructions.Count; index++)
+            for (var index = (startInstruction??1)-1; index < instructions.Count; index++)
             {
                 var instruction = instructions[index];
                 var row = $"{prefix}[{index}]";
@@ -199,18 +202,21 @@ namespace CncStation.Services.Application
                 nodeValues.Add($"{row}.Z1", instruction.Z1);
             }
 
-            await _opcUaService.WriteNodesAsync(nodeValues, _authorization.SessionCancellation);
-
             var groupId = Guid.NewGuid().ToString();
+            await using var lease=await _revisions.AcquireDispatchLeaseAsync(task.Id);
+            var dispatch=await _revisions.BeginDispatchAsync(task.Id,expectedVersion.Value,expectedRevision,groupId,startInstruction);
+            try { await _opcUaService.WriteNodesAsync(nodeValues, _authorization.SessionCancellation); }
+            catch { await _revisions.FinishDispatchAsync(dispatch,false); throw; }
             _logger.LogInformation(
                 "PLC 写入已确认: WallId={WallId}, NodeCount={NodeCount}, GroupId={GroupId}, UserId={UserId}, Username={Username}",
                 wallId, nodeValues.Count, groupId, actor.Id, actor.Username);
 
             db.OpcWriteRecords.AddRange(nodeValues.Select(node =>
-                new OpcWriteRecordEntity(wallId, groupId, node.Key, node.Value.ToString() ?? string.Empty) { ProcessTaskId = task.Id, OperatorId = actor.Id }));
+                new OpcWriteRecordEntity(wallId, groupId, node.Key, node.Value.ToString() ?? string.Empty) { DispatchId=dispatch, ProcessTaskId = task.Id, OperatorId = actor.Id }));
             try
             {
                 await db.SaveChangesAsync();
+                await _revisions.FinishDispatchAsync(dispatch,true);
             }
             catch (Exception ex)
             {
@@ -220,7 +226,7 @@ namespace CncStation.Services.Application
         }
 
         /// <inheritdoc/>
-        public async Task SaveDraftAsync(long wallId, List<PlcInstructionEntity> instructions, string updatedBy, long? expectedVersion)
+        public async Task SaveDraftAsync(long wallId, List<PlcInstructionEntity> instructions, string updatedBy, long? expectedVersion, long? expectedRevision=null)
         {
             updatedBy = (await _authorization.RequireAsync(Permission.PlcDraft)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -228,7 +234,7 @@ namespace CncStation.Services.Application
             var now = DateTime.Now;
 
             var wall = await db.Walls.SingleAsync(w => w.Id == wallId);
-            if (wall.CentralVersionId != expectedVersion) throw new InvalidOperationException("墙体版本已变更，请重新加载。");
+            if (wall.CentralVersionId != expectedVersion || wall.EffectiveRevisionId!=expectedRevision) throw new InvalidOperationException("墙体版本已变更，请重新加载。");
             // 1. 删除该墙体所有旧指令
             db.PlcInstructions.RemoveRange(await db.PlcInstructions.Where(i => i.WallId == wallId).ToListAsync());
             db.Entry(wall).Property(w => w.CentralVersionId).IsModified = true;
@@ -239,7 +245,7 @@ namespace CncStation.Services.Application
             {
                 db.Set<PlcInstructionEntity>().Add(new PlcInstructionEntity
                 {
-                    WallId = wallId,
+                    WallId = wallId, RevisionId=expectedRevision,
                     T = item.T,
                     F = item.F,
                     D = item.D,

@@ -1,0 +1,83 @@
+<Page x:Class="Station.Wpf.ProjectManagement.ProductionOrdersPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/Station.Wpf;component/Styles/SharedStyles.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <Style x:Key="PageArrow" TargetType="Button" BasedOn="{StaticResource BaseButtonStyle}">
+                <Setter Property="Width" Value="42"/><Setter Property="MinWidth" Value="42"/>
+                <Setter Property="Height" Value="28"/><Setter Property="Padding" Value="0"/>
+                <Setter Property="Margin" Value="2,0"/>
+            </Style>
+        </ResourceDictionary>
+    </Page.Resources>
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/><RowDefinition Height="3*"/><RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/><RowDefinition Height="2*"/><RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <WrapPanel Margin="0,0,0,8" VerticalAlignment="Center">
+            <TextBlock Text="项目 / 单号" VerticalAlignment="Center"/>
+            <TextBox x:Name="Search" Width="170" Margin="4,0,12,0"/>
+            <TextBlock Text="状态" VerticalAlignment="Center"/><ComboBox x:Name="Statuses" Width="130" Margin="4,0,12,0"/>
+            <TextBlock Text="来源" VerticalAlignment="Center"/><ComboBox x:Name="Sources" Width="90" Margin="4,0,12,0"/>
+            <Button Content="查询" Click="Refresh_Click" Padding="10,3"/>
+        </WrapPanel>
+        <DataGrid Grid.Row="1" x:Name="Orders" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single" SelectionChanged="SelectOrder">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="任务单号" Binding="{Binding Order.OrderNo}" Width="*"/>
+                <DataGridTextColumn Header="项目" Binding="{Binding Project}" Width="*"/>
+                <DataGridTextColumn Header="来源" Binding="{Binding Order.SourceType}" Width="*"/>
+                <DataGridTextColumn Header="状态" Binding="{Binding Order.Status}" Width="*"/>
+                <DataGridTextColumn Header="创建人" Binding="{Binding Order.CreatedBy}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <Grid Grid.Row="2" Margin="12,8">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="OrderCount" VerticalAlignment="Center"/>
+                <TextBlock Text="每页" Margin="14,0,4,0" VerticalAlignment="Center"/>
+                <ComboBox x:Name="OrderSize" Width="65" SelectionChanged="SizeChangedHandler"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="OrderFirst" Content="◀◀" ToolTip="首页" Click="Boundary" Style="{StaticResource PageArrow}"/>
+                <Button x:Name="OrderPrev" Content="◀" ToolTip="上一页" Click="Previous" Style="{StaticResource PageArrow}"/>
+                <TextBlock x:Name="PageNumber" Margin="10,0" VerticalAlignment="Center"/>
+                <Button x:Name="OrderNext" Content="▶" ToolTip="下一页" Click="Next" Style="{StaticResource PageArrow}"/>
+                <Button x:Name="OrderLast" Content="▶▶" ToolTip="末页" Click="Boundary" Style="{StaticResource PageArrow}"/>
+            </StackPanel>
+        </Grid>
+        <Border Grid.Row="3" BorderThickness="0,1,0,0" BorderBrush="#E4E4E6" Padding="0,8">
+            <WrapPanel>
+                <TextBlock Text="任务单明细" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <Button Content="下发整单" Click="ReleaseOrder" Margin="0,0,6,0"/>
+                <Button Content="下发所选墙体" Click="ReleaseItem" Margin="0,0,6,0"/>
+                <Button Content="修正历史" Click="History" Margin="0,0,6,0"/>
+                <Button Content="取消任务单" Click="CancelOrder"/>
+            </WrapPanel>
+        </Border>
+        <DataGrid Grid.Row="4" x:Name="Items" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False" SelectionMode="Single">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="墙体" Binding="{Binding Wall}" Width="*"/>
+                <DataGridTextColumn Header="版本" Width="*" Binding="{Binding Version}"/>
+                <DataGridTextColumn Header="顺序" Width="*" Binding="{Binding Item.SortOrder}"/>
+                <DataGridTextColumn Header="状态" Width="*" Binding="{Binding Item.Status}"/>
+            </DataGrid.Columns>
+        </DataGrid>
+        <Grid Grid.Row="5" Margin="12,8">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="ItemCount" VerticalAlignment="Center"/>
+                <TextBlock Text="每页" Margin="14,0,4,0" VerticalAlignment="Center"/>
+                <ComboBox x:Name="ItemSize" Width="65" SelectionChanged="SizeChangedHandler"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="ItemFirst" Content="◀◀" ToolTip="首页" Click="Boundary" Style="{StaticResource PageArrow}"/>
+                <Button x:Name="ItemPrev" Content="◀" ToolTip="明细上一页" Click="ItemPrevious" Style="{StaticResource PageArrow}"/>
+                <TextBlock x:Name="DetailNumber" Margin="10,0" VerticalAlignment="Center"/>
+                <Button x:Name="ItemNextButton" Content="▶" ToolTip="明细下一页" Click="ItemNext" Style="{StaticResource PageArrow}"/>
+                <Button x:Name="ItemLast" Content="▶▶" ToolTip="末页" Click="Boundary" Style="{StaticResource PageArrow}"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>

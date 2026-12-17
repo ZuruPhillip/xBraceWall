@@ -70,6 +70,8 @@ public class BimNavigationTests
                 Assert.Equal("2026-12-16 10:43", ((TextBlock)preview.FindName("DetailImportTime")).Text);
                 Assert.Null(((Microsoft.Web.WebView2.Wpf.WebView2)preview.FindName("Browser")).CoreWebView2);
                 Assert.Single(tabs.Tabs);
+                var form = new Station.Wpf.ManualWall.TaskWallFormView();
+                Assert.NotNull(form.FindName("ColumnGrid"));
                 var capture = Environment.GetEnvironmentVariable("XBRACE_BIM_LAYOUT_CAPTURE");
                 if (capture != null)
                 {

@@ -25,7 +25,7 @@ internal static class CncWallProjection
                 cnc_wall.mom_json_data=IF(cnc_wall.central_version_id=v.id,cnc_wall.mom_json_data,NULL),
                 cnc_wall.pipeline_stage=IF(cnc_wall.central_version_id=v.id,cnc_wall.pipeline_stage,0),
                 cnc_wall.status=IF(cnc_wall.central_version_id=v.id,cnc_wall.status,0),
-                cnc_wall.bim_json_data=v.bim_json,cnc_wall.schema_version=v.schema_version,cnc_wall.floor=w.floor,
+                cnc_wall.bim_json_data=IF(cnc_wall.central_version_id=v.id AND cnc_wall.effective_revision_id IS NOT NULL,cnc_wall.bim_json_data,v.bim_json),cnc_wall.effective_revision_id=IF(cnc_wall.central_version_id=v.id,cnc_wall.effective_revision_id,NULL),cnc_wall.schema_version=v.schema_version,cnc_wall.floor=w.floor,
                 cnc_wall.wall_name=w.wall_name,cnc_wall.audit_status=(w.released_version_id IS NOT NULL),
                 cnc_wall.central_version_id=v.id,cnc_wall.production_order_item_id=i.id,cnc_wall.updated_at=UTC_TIMESTAMP()
             """);

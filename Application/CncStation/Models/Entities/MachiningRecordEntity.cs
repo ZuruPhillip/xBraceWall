@@ -9,6 +9,7 @@ namespace CncStation.Models.Entities
     [Table("cnc_machining_record")]
     public class MachiningRecordEntity : Entity<long>
     {
+        public long? RevisionId { get; set; }
         /// <summary>关联墙体数据库主键</summary>
         public long WallId { get; set; }
 

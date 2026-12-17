@@ -1,5 +1,5 @@
 using BimWallData.V002;
-using CncStation.Consts;
+using ProductionManager.ManualWall;
 using CncStation.Features;
 using CncStation.Features.Grooves;
 using CncStation.Features.MepSlots;

@@ -1,7 +1,7 @@
 using CncStation.Models.Dtos;
 using CncStation.Models.Enums;
-using CncStation.Services.ManualWall;
-using CncStation.Services.ManualWall.Versions;
+using ProductionManager.ManualWall;
+using ProductionManager.ManualWall.Versions;
 
 namespace CncStation.Services.Application
 {

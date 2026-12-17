@@ -151,7 +151,7 @@ public partial class BimDataRenderPage : Page, IDisposable
         Status.Text = LocalizationService.Instance["Bim_Loading"];
         try
         {
-            var raw = await _reader.ReadAsync(row.VersionId, _lifetime.Token);
+            var raw = await _reader.ReadAsync(row, _lifetime.Token);
             var scene = await Task.Run(() => BimScene.Build(raw), _lifetime.Token);
             if (id != _request) return;
             await (_ready ??= InitializeAsync());

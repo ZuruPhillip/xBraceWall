@@ -15,7 +15,7 @@ namespace Station.Wpf.ViewModels
     {
         private readonly MainPageViewModel _mainPageViewModel;
         private readonly ILogger<MainViewModel> _logger;
-        private readonly IOpcUaService _opcUaService;
+        private readonly IOpcUaService? _opcUaService;
         private readonly DispatcherTimer _timer;
 
         [ObservableProperty]
@@ -30,7 +30,7 @@ namespace Station.Wpf.ViewModels
         public MainViewModel(
             MainPageViewModel mainPageViewModel,
             ILogger<MainViewModel> logger,
-            IOpcUaService opcUaService, WorkstationSession session, PageRegistry registry)
+            IOpcUaService? opcUaService, WorkstationSession session, PageRegistry registry)
         {
             _mainPageViewModel = mainPageViewModel;
             _logger = logger;
@@ -49,6 +49,8 @@ namespace Station.Wpf.ViewModels
 
         internal IReadOnlyList<WorkstationPage> Pages { get; }
 
+        public bool HasOpcStatus => _opcUaService != null;
+
         public ICommand NavigateCommand { get; }
 
         public void Initialize()
@@ -58,10 +60,12 @@ namespace Station.Wpf.ViewModels
             _timer.Start();
 
             // 订阅 OPC 连接状态变更
-            _opcUaService.StatusChanged += OnOpcStatusChanged;
-            LocalizationService.Instance.CultureChanged += OnCultureChanged;
-            // 初始状态同步
-            UpdateOpcStatus(_opcUaService.Status);
+            if (_opcUaService != null)
+            {
+                _opcUaService.StatusChanged += OnOpcStatusChanged;
+                LocalizationService.Instance.CultureChanged += OnCultureChanged;
+                UpdateOpcStatus(_opcUaService.Status);
+            }
 
             // 打开第一个有权访问的页面
             if (Pages.FirstOrDefault() is { } firstPage) NavigateToPage(firstPage.Key);
@@ -74,7 +78,7 @@ namespace Station.Wpf.ViewModels
             Application.Current.Dispatcher.BeginInvoke(() => UpdateOpcStatus(status));
         }
 
-        private void OnCultureChanged(object? sender, string culture) => UpdateOpcStatus(_opcUaService.Status);
+        private void OnCultureChanged(object? sender, string culture) { if (_opcUaService != null) UpdateOpcStatus(_opcUaService.Status); }
 
         private void UpdateOpcStatus(OpcConnectionStatus status)
         {
@@ -97,7 +101,7 @@ namespace Station.Wpf.ViewModels
         public void Dispose()
         {
             _timer.Stop();
-            _opcUaService.StatusChanged -= OnOpcStatusChanged;
+            if (_opcUaService != null) _opcUaService.StatusChanged -= OnOpcStatusChanged;
             LocalizationService.Instance.CultureChanged -= OnCultureChanged;
         }
 

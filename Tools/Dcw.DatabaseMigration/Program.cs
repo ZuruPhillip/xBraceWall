@@ -148,6 +148,7 @@ static async Task<int> RunAsync(string[] args)
         await Execute(common);
         await LegacyWalls.CreateMissingAsync(db, tx);
         await Execute(sections[1]);
+        await Execute("UPDATE process_task SET legacy_review_required=1 WHERE wall_version_id IS NOT NULL AND (status=2 OR (status=1 AND started_at IS NOT NULL))");
         foreach (var (variable,code) in new[] { ("DCW_CNC_SETTINGS","CNC_01"), ("DCW_SPLICE_SETTINGS","SPLICE_01") })
         {
             var path = Environment.GetEnvironmentVariable(variable);

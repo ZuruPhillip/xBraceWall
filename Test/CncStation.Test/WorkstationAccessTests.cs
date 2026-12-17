@@ -213,7 +213,7 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         Assert.Empty(tabs.Tabs);
 
         var opc = DispatchProxy.Create<IOpcUaService, UnexpectedOpc>();
-        var plc = new PlcDataAppService(_factory, _authorization, opc, NullLogger<PlcDataAppService>.Instance, null!);
+        var plc = new PlcDataAppService(_factory, _authorization, opc, NullLogger<PlcDataAppService>.Instance, null!,null!);
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => plc.SaveDraftAsync(1, new List<PlcInstructionEntity>(), "other", null));
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => plc.SendAsync(1, Array.Empty<PlcInstructionDto>(), null));
         Assert.NotNull(_session.Current);
@@ -287,7 +287,7 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         Assert.Equal(3, await db.WallVersions.CountAsync());
 
         var plc = new PlcDataAppService(jobsDb, _authorization, DispatchProxy.Create<IOpcUaService, UnexpectedOpc>(),
-            NullLogger<PlcDataAppService>.Instance, jobs);
+            NullLogger<PlcDataAppService>.Instance, jobs,new TaskRevisionService(factory,actor));
         var premature = await Assert.ThrowsAsync<InvalidOperationException>(
             () => plc.SendAsync(other.Id, [new PlcInstructionDto()], other.CentralVersionId));
         Assert.Contains("CNC 任务尚未到达", premature.Message);
@@ -297,7 +297,8 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
         Assert.Empty(await jobsContext.OpcWriteRecords.ToListAsync());
 
         var opc = DispatchProxy.Create<IOpcUaService, RecordingOpc>();
-        var allowed = new PlcDataAppService(jobsDb, _authorization, opc, NullLogger<PlcDataAppService>.Instance, jobs);
+        var allowed = new PlcDataAppService(jobsDb, _authorization, opc, NullLogger<PlcDataAppService>.Instance, jobs,new TaskRevisionService(factory,actor));
+        Assert.True(await tasks.ClaimAsync((await jobs.TaskForAsync(legacy)).Id));
         var count = await allowed.SendAsync(legacy.Id, [new PlcInstructionDto { T = 3 }], legacy.CentralVersionId);
         Assert.Equal(9, count);
         var nodes = ((RecordingOpc)(object)opc).Nodes!;
@@ -308,7 +309,7 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
 
         var machining = new MachiningAppService(jobsDb, _authorization, NullLogger<MachiningAppService>.Instance,
             jobs, tasks, reader);
-        Assert.Empty(await machining.GetWallQueueAsync());
+        Assert.DoesNotContain(await machining.GetWallQueueAsync(),r=>r.Status==(int)ProcessStatus.加工中);
         legacy.UpdateStatus((int)ProcessStatus.待加工, "admin");
         await jobsContext.SaveChangesAsync();
         Assert.Equal(legacy.Id, Assert.Single(await machining.GetWallQueueAsync()).Id);

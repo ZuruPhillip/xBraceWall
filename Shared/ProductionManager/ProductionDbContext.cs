@@ -12,6 +12,8 @@ public class ProductionDbContext(DbContextOptions<ProductionDbContext> options) 
     /// <summary>本程序要求的 SchemaInfo.Version。</summary>
     public const int SchemaVersion = 1;
 
+    public DbSet<ProductionItemRevision> Revisions => Set<ProductionItemRevision>();
+    public DbSet<ProcessTaskDispatch> Dispatches => Set<ProcessTaskDispatch>();
     public DbSet<ProductionOrder> Orders => Set<ProductionOrder>();
     public DbSet<ProductionOrderItem> OrderItems => Set<ProductionOrderItem>();
     public DbSet<ProductionProject> Projects => Set<ProductionProject>();
@@ -28,6 +30,11 @@ public class ProductionDbContext(DbContextOptions<ProductionDbContext> options) 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<ProductionItemRevision>().HasIndex(r => new { r.ProductionOrderItemId, r.RevisionNo }).IsUnique();
+        modelBuilder.Entity<ProcessTaskDispatch>().HasIndex(d => d.RequestId).IsUnique();
+        modelBuilder.Entity<ProcessTaskDispatch>().HasIndex(d => new { d.ProcessTaskId,d.RequestedAt,d.Id });
+        modelBuilder.Entity<ProductionOrderItem>().HasIndex(i => new { i.ProductionOrderId,i.SortOrder,i.Id });
+        modelBuilder.Entity<ProcessTask>().HasIndex(t => new { t.ProcessCode,t.Status,t.StationId,t.OrderItemId });
         modelBuilder.Entity<ProductionOrder>().HasIndex(o => o.OrderNo).IsUnique();
         modelBuilder.Entity<ProductionOrder>().HasIndex(o => o.ImportBatchId).IsUnique();
         modelBuilder.Entity<ProductionOrder>().HasIndex(o => new { o.SourceSystem, o.ExternalOrderId }).IsUnique();

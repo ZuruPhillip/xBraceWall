@@ -143,6 +143,13 @@ public class ProcessStep
 [Table("process_task")]
 public class ProcessTask
 {
+    public long? EffectiveRevisionId { get; set; }
+    public bool PhysicalReviewRequired { get; set; }
+    public string? PhysicalReviewReason { get; set; }
+    public bool LegacyReviewRequired { get; set; }
+    public string? LegacyVerification { get; set; }
+    public long? LegacyVerifiedBy { get; set; }
+    public DateTime? LegacyVerifiedAt { get; set; }
     [Column("station_id")] public long? StationId { get; set; }
     [Column("operator_id")] public long? OperatorId { get; set; }
     [Column("production_order_item_id")] public long? OrderItemId { get; set; }

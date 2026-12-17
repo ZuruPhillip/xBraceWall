@@ -114,6 +114,21 @@ with tempfile.TemporaryDirectory(prefix='dcw-rehearsal-') as directory:
                 DCW_REHEARSAL_PIPE=f'Server=.;Protocol=Pipe;PipeName={pipe};SslMode=None;Database=Dcw_Test;User ID=root;Pooling=false')
             subprocess.run(['dotnet','test',root/'Test/CncStation.Test','-c','Release','--no-build','--filter',
                 'FullyQualifiedName~IsolatedMySqlImportAndRelease'],env=workflow_env,check=True)
+            # This fixture runs only inside the disposable named-pipe instance.
+            sql("""USE Dcw_Test;
+                INSERT INTO production_item_revision(production_order_item_id,revision_no,parent_revision_id,
+                   source_process_task_id,station_id,operator_id,reason,schema_version,content_hash,bim_json,created_at)
+                WITH RECURSIVE seq(n) AS (SELECT 2 UNION ALL SELECT n+1 FROM seq WHERE n<1000)
+                SELECT r.production_order_item_id,seq.n,r.id,r.source_process_task_id,r.station_id,r.operator_id,
+                   'fixture',r.schema_version,r.content_hash,r.bim_json,UTC_TIMESTAMP(6)
+                FROM production_item_revision r CROSS JOIN seq WHERE r.revision_no=1;
+                ANALYZE TABLE production_item_revision""")
+            item = int(sql("SELECT MIN(production_order_item_id) FROM Dcw_Test.production_item_revision"))
+            plan = sql(f"""USE Dcw_Test; EXPLAIN ANALYZE SELECT revision_no,created_at,reason
+                FROM production_item_revision WHERE production_order_item_id={item}
+                AND revision_no<800 ORDER BY revision_no DESC LIMIT 20""")
+            assert 'ux_item_revision' in plan and 'rows=20' in plan, plan
+            print('PASS: 1000-revision history, indexed 20-row page')
             sql("UPDATE Dcw_Test.schema_migration_history SET version=99 LIMIT 1")
             run('--initialize','Dcw_Test',expect=1)
             run('--check',expect=1,empty_splice=True)

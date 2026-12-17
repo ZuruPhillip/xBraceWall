@@ -31,7 +31,7 @@ public sealed class StationRuntime
     }
 
     public static StationRuntime Create<TDbContext>(Application app, StationOptions options,
-        Action<IServiceCollection, IConfiguration> configureStation) where TDbContext : StationDbContext
+        Action<IServiceCollection, IConfiguration> configureStation, bool projectOnly = false) where TDbContext : StationDbContext
     {
         RegisterGlobalExceptionHandlers(app);
         var environment = StationEnvironment.Current;
@@ -78,9 +78,14 @@ public sealed class StationRuntime
                 services.AddTransient<OpcNodeConfigViewModel>();
                 services.AddTransient<MainWindow>();
                 services.AddScoped<MainPageViewModel>();
-                services.AddScoped<MainViewModel>();
+                if (projectOnly)
+                    services.AddScoped(sp => new MainViewModel(sp.GetRequiredService<MainPageViewModel>(),
+                        sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<MainViewModel>>(), null,
+                        sp.GetRequiredService<WorkstationSession>(), sp.GetRequiredService<PageRegistry>()));
+                else services.AddScoped<MainViewModel>();
                 configureStation(services, context.Configuration);
-                services.AddSharedStationPages();
+                if (!projectOnly) services.AddSharedStationPages();
+                else services.AddScoped<ProjectManagement.ProjectWindow>();
             })
             .Build();
         return new StationRuntime(app, host);
@@ -124,7 +129,8 @@ public sealed class StationRuntime
                     session.End();
                     break;
                 }
-                var mainWindow = scope.ServiceProvider.GetRequiredService<MainWindow>();
+                var mainWindow = (MainWindow?)scope.ServiceProvider.GetService<ProjectManagement.ProjectWindow>()
+                    ?? scope.ServiceProvider.GetRequiredService<MainWindow>();
                 mainWindow.Title += $" [{StationEnvironment.Current.Name}]";
                 _app.MainWindow = mainWindow;
                 try

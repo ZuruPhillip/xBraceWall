@@ -21,4 +21,7 @@
     <PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
     <Resource Include="Resources/Images/ZURU_Tech_logo.svg" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CncStation.Test"/>
+  </ItemGroup>
 </Project>

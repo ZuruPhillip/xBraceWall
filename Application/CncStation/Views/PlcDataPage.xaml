@@ -91,14 +91,8 @@
                 Visibility="{Binding IsWallLoaded, Converter={StaticResource BoolToVisibilityConverter}}">
             <StackPanel Orientation="Horizontal">
                 <!-- 审核（已审核时置灰） -->
-                <Button Content="{l:Loc Button_Audit}" Width="100" Height="30" Margin="0,0,6,0"
-                        Command="{Binding AuditCommand}"
-                        IsEnabled="{Binding IsAudited, Converter={StaticResource BoolInverseConverter}}"
-                        Style="{StaticResource ButtonDefault}" />
-                <Button Content="{l:Loc Button_UnauditPlc}" Width="100" Height="30" Margin="0,0,6,0"
-                        Command="{Binding UnauditCommand}"
-                        IsEnabled="{Binding IsAudited}"
-                        Style="{StaticResource ButtonDefault}" />
+
+
 
                 <Rectangle Width="1" Fill="#E0E0E0" Margin="6,4" />
 

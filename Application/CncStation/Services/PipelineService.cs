@@ -144,7 +144,7 @@ namespace CncStation.Services
                 wall.UpdatePipelineStage(PipelineStage.BimInvalid);
 
                 var errorEntities = bimErrors.Select(e => new ValidationErrorEntity(
-                    wallId, groupId, PipelineStage.ValidatingBim, e.ErrorMessage, e.ErrorCode))
+                    wallId, groupId, PipelineStage.ValidatingBim, e.ErrorMessage, e.ErrorCode){RevisionId=wall.EffectiveRevisionId})
                     .ToList();
                 await db.ValidationErrors.AddRangeAsync(errorEntities);
                 await db.SaveChangesAsync();
@@ -170,7 +170,7 @@ namespace CncStation.Services
 
                 await db.ValidationErrors.AddAsync(new ValidationErrorEntity(
                     wallId, groupId, PipelineStage.Converting,
-                    convertResult.ErrorMessage ?? "转换失败", "CONVERT_FAILED"));
+                    convertResult.ErrorMessage ?? "转换失败", "CONVERT_FAILED"){RevisionId=wall.EffectiveRevisionId});
                 await db.SaveChangesAsync();
 
                 result.FinalStage = PipelineStage.ConversionFailed;
@@ -209,7 +209,7 @@ namespace CncStation.Services
                 wall.UpdatePipelineStage(PipelineStage.MomInvalid);
 
                 var errorEntities = momErrors.Select(e => new ValidationErrorEntity(
-                    wallId, groupId, PipelineStage.ValidatingMom, e.ErrorMessage, e.ErrorCode))
+                    wallId, groupId, PipelineStage.ValidatingMom, e.ErrorMessage, e.ErrorCode){RevisionId=wall.EffectiveRevisionId})
                     .ToList();
                 await db.ValidationErrors.AddRangeAsync(errorEntities);
                 await db.SaveChangesAsync();

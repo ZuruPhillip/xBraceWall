@@ -258,52 +258,6 @@ namespace CncStation.ViewModels
             }
         }
 
-        /// <summary>审核</summary>
-        [RelayCommand(CanExecute = nameof(CanAuditWall))]
-        private async Task AuditAsync()
-        {
-            if (WallInfo == null) return;
-
-            try
-            {
-                var updatedBy = _session.Current?.Username ?? string.Empty;
-                await _wallAppService.SetAuditStatusAsync(WallInfo.Id, (int)AuditStatus.已审核, updatedBy);
-
-                WallInfo.AuditStatus = (int)AuditStatus.已审核;
-                IsAudited = true;
-                OnPropertyChanged(nameof(WallInfo));
-
-                _logger.LogInformation("审核通过: WallId={WallId}", WallInfo.WallId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "审核失败: WallId={WallId}", WallInfo?.WallId);
-            }
-        }
-
-        /// <summary>反审核</summary>
-        [RelayCommand(CanExecute = nameof(CanAuditWall))]
-        private async Task UnauditAsync()
-        {
-            if (WallInfo == null) return;
-
-            try
-            {
-                var updatedBy = _session.Current?.Username ?? string.Empty;
-                await _wallAppService.SetAuditStatusAsync(WallInfo.Id, (int)AuditStatus.未审核, updatedBy);
-
-                WallInfo.AuditStatus = (int)AuditStatus.未审核;
-                IsAudited = false;
-                OnPropertyChanged(nameof(WallInfo));
-
-                _logger.LogInformation("反审核: WallId={WallId}", WallInfo.WallId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "反审核失败: WallId={WallId}", WallInfo?.WallId);
-            }
-        }
-
         /// <summary>下发指令：将所有指令按 OPC UA NodeId 格式批量写入 PLC</summary>
         [RelayCommand(CanExecute = nameof(CanSendPlc))]
         private async Task SendAsync()
@@ -345,7 +299,11 @@ namespace CncStation.ViewModels
                     return;
                 }
 
-                var nodeCount = await _plcDataAppService.SendAsync(WallInfo.Id, allInstructions, WallInfo.CentralVersionId);
+                var startText=Microsoft.VisualBasic.Interaction.InputBox("首次下发可留空。重发须先核实现场已执行位置，显式输入本次起始指令序号（从 1 开始）。取消本次发送请关闭随后的确认框。","下发范围");
+                int? start=null;
+                if(startText.Length>0) start=int.Parse(startText);
+                if(System.Windows.MessageBox.Show($"确认发送指令 {start??1} 至 {allInstructions.Count}？","确认下发",System.Windows.MessageBoxButton.OKCancel)!=System.Windows.MessageBoxResult.OK)return;
+                var nodeCount = await _plcDataAppService.SendAsync(WallInfo.Id, allInstructions, WallInfo.CentralVersionId,WallInfo.EffectiveRevisionId,start);
 
                 System.Windows.MessageBox.Show(
                     $"指令下发成功！\n\n共发送 {allInstructions.Count} 条指令，{nodeCount} 个节点。",
@@ -464,7 +422,7 @@ namespace CncStation.ViewModels
                     }
                 }
 
-                await _plcDataAppService.SaveDraftAsync(WallInfo.Id, entities, updatedBy, WallInfo.CentralVersionId);
+                await _plcDataAppService.SaveDraftAsync(WallInfo.Id, entities, updatedBy, WallInfo.CentralVersionId,WallInfo.EffectiveRevisionId);
 
                 // 重新加载以获取数据库生成的 Id
                 var savedEntities = await _plcDataAppService.LoadInstructionsAsync(WallInfo.Id);

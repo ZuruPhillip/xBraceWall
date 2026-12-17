@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/Application/">
+    <Project Path="Application/ProjectManagement/ProjectManagement.csproj" />
     <Project Path="Application/CncStation/CncStation.csproj" />
     <Project Path="Application/SpliceStation/SpliceStation.csproj" />
   </Folder>

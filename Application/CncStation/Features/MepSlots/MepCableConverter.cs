@@ -1,7 +1,7 @@
-﻿using BimWallData.V000;
+using BimWallData.V000;
 using BimWallData.V001;
 using BimWallData.V002;
-using CncStation.Consts;
+using ProductionManager.ManualWall;
 using CncStation.MomWallData;
 using Infrastructure.Maths;
 using static CncStation.Features.MepSlots.MepCableBuilderCmd;

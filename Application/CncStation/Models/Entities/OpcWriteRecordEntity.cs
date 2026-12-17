@@ -9,6 +9,7 @@ namespace CncStation.Models.Entities
     [Table("opc_write_record")]
     public class OpcWriteRecordEntity : Entity<long>
     {
+        public long? DispatchId { get; set; }
         [Column("station_id")] public long StationId { get; set; }
 
         [Column("process_task_id")] public long? ProcessTaskId { get; set; }

@@ -9,6 +9,7 @@ namespace CncStation.Models.Entities
     [Table("cnc_plc_instruction")]
     public class PlcInstructionEntity : Entity<long>
     {
+        public long? RevisionId { get; set; }
         /// <summary>关联墙体 Id（外键 → WallEntity.Id）</summary>
         public long WallId { get; set; }
 

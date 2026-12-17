@@ -379,12 +379,16 @@ public sealed class ProductionTests : IAsyncLifetime
         using var reader = new StreamReader(stream);
         var schema = (await reader.ReadToEndAsync()).Replace(((char)96).ToString(), "");
         await using var db = _factory.CreateDbContext();
+        using var delta=new StreamReader(typeof(Station.StationOptions).Assembly.GetManifestResourceStream("TaskRevisions.sql")!);
+        var changes=await delta.ReadToEndAsync();
         foreach (var table in db.Model.GetRelationalModel().Tables)
         {
             var match = Regex.Match(schema, @"CREATE TABLE IF NOT EXISTS " + table.Name + @" \((.*?)\) ENGINE=InnoDB;", RegexOptions.Singleline);
-            Assert.True(match.Success, table.Name);
+            var body=match.Success ? match.Groups[1].Value : Regex.Match(changes,@"CREATE TABLE "+table.Name+@" \((.*?)\);",RegexOptions.Singleline).Groups[1].Value;
+            Assert.NotEmpty(body);
             foreach (var column in table.Columns)
-                Assert.Matches(@"(?m)^    " + column.Name + @" ", match.Groups[1].Value);
+                Assert.True(Regex.IsMatch(body,@"(?:^|\s|,)"+column.Name+@"\s+",RegexOptions.Multiline) ||
+                    changes.Contains("ALTER TABLE "+table.Name+" ADD "+column.Name+" "), table.Name+"."+column.Name);
         }
         var steps = await db.ProcessSteps.ToListAsync();
         Assert.Equal(8, steps.Count);
@@ -479,6 +483,55 @@ public sealed class ProductionTests : IAsyncLifetime
         Assert.Single(await db.OrderItems.ToListAsync());
     }
 
+    [Fact]
+    public async Task ShopFloorRevisionKeepsDesignAndDispatchHistoryAndPassesToNextStations()
+    {
+        var doc=Newtonsoft.Json.Linq.JObject.Parse(await File.ReadAllTextAsync(Directory.GetFiles(Path.Combine(AppContext.BaseDirectory,"TB006","0","Walls"))[0]));
+        doc.Remove("aacSlices");
+        var original=doc.ToString();
+        await Imports.ImportWallAsync("P","W",1,original);
+        await using var db=_factory.CreateDbContext();
+        var version=await db.WallVersions.SingleAsync();
+        await Releases.ReleaseAsync(version.Id);
+        _actor.Process=ProcessCode.Splice;_actor.StationId=2;
+        var service=new TaskRevisionService(_factory,_actor);
+        var task=(await Tasks.ReadyAsync()).Single(); Assert.True(await Tasks.ClaimAsync(task.Id));
+        var first=await service.OpenAsync(task.Id);
+        _actor.StationId=7;await Assert.ThrowsAsync<InvalidOperationException>(()=>service.OpenAsync(task.Id));_actor.StationId=2;
+        long dispatch=await service.BeginDispatchAsync(task.Id,version.Id,null,Guid.NewGuid().ToString(),null);
+        doc["correctionNote"]="splice adjustment";var changed=doc.ToString();
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>service.ApplyAsync(first,changed,"inspection"));
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>service.VerifyStoppedAsync(task.Id,dispatch,"仍在发送"));
+        await service.FinishDispatchAsync(dispatch,false);
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>Tasks.CompleteAsync(task.Id));
+        await service.VerifyStoppedAsync(task.Id,dispatch,"现场确认停机，第一项已完成");
+        var resized=(Newtonsoft.Json.Linq.JObject)doc.DeepClone();
+        resized["coreThickness"] = (double)doc["coreThickness"]! + 5;
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>service.ApplyAsync(first,resized.ToString(),"现场尺寸不符"));
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>Tasks.CompleteAsync(task.Id));
+        await service.VerifyStoppedAsync(task.Id,dispatch,"实物复测与设计一致");
+        long r=await service.ApplyAsync(first,changed,"inspection");
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>Tasks.CompleteAsync(task.Id));
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>service.ApplyAsync(first,changed,"stale editor"));
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>service.BeginDispatchAsync(task.Id,version.Id,null,Guid.NewGuid().ToString(),2));
+        await Assert.ThrowsAsync<InvalidOperationException>(()=>service.BeginDispatchAsync(task.Id,version.Id,r,Guid.NewGuid().ToString(),null));
+        long second=await service.BeginDispatchAsync(task.Id,version.Id,r,Guid.NewGuid().ToString(),2);
+        await service.FinishDispatchAsync(second,true);
+        await Tasks.CompleteAsync(task.Id);
+        _actor.Process=ProcessCode.Flip;_actor.StationId=4;
+        var flip=(await Tasks.ReadyAsync()).Single();Assert.True(await Tasks.ClaimAsync(flip.Id));await Tasks.CompleteAsync(flip.Id);
+        _actor.Process=ProcessCode.Cnc;_actor.StationId=1;
+        var cnc=(await Tasks.ReadyAsync()).Single();Assert.True(await Tasks.ClaimAsync(cnc.Id));
+        Assert.Equal(changed,(await service.OpenAsync(cnc.Id)).Json);
+        var reader=new BimWallReader(_factory,_actor);
+        var latest=(await reader.PageAsync(false,"P","W",1,20)).Rows.Single();
+        var bound=(await reader.PageAsync(true,"P","W",1,20)).Rows.Single();
+        Assert.Equal(original, await reader.ReadAsync(latest)); Assert.Equal(changed,await reader.ReadAsync(bound));
+        Assert.Equal(new long?[]{null,r},await db.Dispatches.OrderBy(d=>d.Id).Select(d=>d.RevisionId).ToArrayAsync());
+        Assert.Equal(version.Id,(await db.OrderItems.SingleAsync()).WallVersionId);
+        Assert.Single(await db.Orders.ToListAsync());
+    }
+
     private sealed class Factory(DbContextOptions<ProductionDbContext> options) : IDbContextFactory<ProductionDbContext>
     {
         public ProductionDbContext CreateDbContext() => new(options);
@@ -491,6 +544,7 @@ public sealed class ProductionTests : IAsyncLifetime
         public string StationName => NameOverride ?? (Process == ProcessCode.Cnc ? CncStationIdentity.Name : Process.ToString());
         public long? StationId { get; set; }
         public long LineId { get; set; } = 1;
+        public long? OperatorId => 7;
         public Permission? Deny { get; set; }
         public Task<string> RequireAsync(Permission permission) => permission == Deny
             ? throw new UnauthorizedAccessException() : Task.FromResult("test");

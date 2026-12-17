@@ -4,7 +4,7 @@ using Station.Security;
 namespace ProductionManager.Services;
 
 public sealed record BimWallRow(long VersionId, string Project, string WallCode, int Revision,
-    string Schema, WallVersionStatus Audit, int Floor, DateTime ImportedAt, ProcessTaskStatus? Stage);
+    string Schema, WallVersionStatus Audit, int Floor, DateTime ImportedAt, ProcessTaskStatus? Stage, long? TaskId = null, long? RevisionId = null);
 
 public sealed record BimWallPage(List<BimWallRow> Rows, int Total, int Page, int Pages);
 
@@ -56,7 +56,20 @@ public sealed class BimWallReader(IDbContextFactory<ProductionDbContext> factory
                 v.SchemaVersion, v.Status, v.Wall.Floor, v.CreatedAt,
                 db.ProcessTasks.Where(t => t.WallVersionId == v.Id && t.ProcessCode == actor.Process
                     && (t.StationId == null || t.StationId == actor.StationId))
-                    .OrderBy(t => t.Id).Select(t => (ProcessTaskStatus?)t.Status).FirstOrDefault()));
+                    .OrderBy(t => t.Id).Select(t => (ProcessTaskStatus?)t.Status).FirstOrDefault(),
+                stationTasks ? db.ProcessTasks.Where(t=>t.WallVersionId==v.Id && t.ProcessCode==actor.Process).Select(t=>(long?)t.Id).Single() : null,
+                stationTasks ? db.OrderItems.Where(i=>i.WallVersionId==v.Id).Select(i=>i.CurrentRevisionId).Single() : null));
+    }
+
+    public async Task<string> ReadAsync(BimWallRow row,CancellationToken ct=default)
+    {
+        if(row.TaskId==null) return await ReadAsync(row.VersionId,ct);
+        await actor.RequireAsync(Permission.Preview);
+        await using var db=await factory.CreateDbContextAsync(ct);
+        var current=(await Query(db,true,row.Project,row.WallCode).ToListAsync(ct)).Single(r=>r.VersionId==row.VersionId);
+        if(current.RevisionId!=row.RevisionId || current.TaskId!=row.TaskId) throw new InvalidOperationException("任务已更新，请刷新清单。");
+        if(current.RevisionId is long id) return await db.Revisions.Where(r=>r.Id==id).Select(r=>r.BimJson).SingleAsync(ct);
+        return await ReadAsync(row.VersionId,ct);
     }
 
     public async Task<string> ReadAsync(long versionId, CancellationToken ct = default)

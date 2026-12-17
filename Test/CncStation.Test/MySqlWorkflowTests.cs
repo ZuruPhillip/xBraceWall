@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using ProductionManager;
 using ProductionManager.Services;
+using ProductionManager.Entities;
 using Station.Extensions;
 using Station.Security;
 using Station.Services.Application;
@@ -112,6 +113,34 @@ public sealed class MySqlWorkflowTests
         await machining.CompleteMachiningAsync(job.Id,"admin");
         Assert.Equal(ProcessTaskStatus.Completed,(await tasks.SingleAsync(t => t.ProcessCode==ProcessCode.Cnc)).Status);
         Assert.Equal(1,await jobs.MachiningRecords.CountAsync());
+
+        const string design = """{"schema":"v0.0.0","id":"W2","coreThickness":200,"aacWallElevation":{"contour":[{"x":0,"y":0},{"x":100,"y":0},{"x":0,"y":100}]}}""";
+        var secondImport = await importer.ImportWallAsync("integration","W2",1,design);
+        Assert.Empty(secondImport.Errors);
+        var secondOrder = await db.Orders.SingleAsync(o=>o.OrderNo==secondImport.OrderNo);
+        await sp.GetRequiredService<IProductionOrderService>().ReleaseAsync(secondOrder.Id,default);
+        var version = await db.WallVersions.SingleAsync(v=>v.Wall.WallCode=="W2");
+        var queue = db.ProcessTasks.Where(t=>t.WallVersionId==version.Id && t.ProcessCode==ProcessCode.Cnc);
+        await queue.ExecuteUpdateAsync(u=>u.SetProperty(t=>t.Status,ProcessTaskStatus.Ready));
+        var taskId = await queue.Select(t=>t.Id).SingleAsync();
+        Assert.True(await sp.GetRequiredService<IProcessTaskService>().ClaimAsync(taskId));
+        var revisions = sp.GetRequiredService<TaskRevisionService>();
+        var source = await revisions.OpenAsync(taskId);
+        long dispatch;
+        await using (var lease = await revisions.AcquireDispatchLeaseAsync(taskId))
+        {
+            dispatch = await revisions.BeginDispatchAsync(taskId,version.Id,null,Guid.NewGuid().ToString(),null);
+            await Assert.ThrowsAsync<InvalidOperationException>(()=>revisions.VerifyStoppedAsync(taskId,dispatch,"核对孤立请求"));
+        }
+        await revisions.VerifyStoppedAsync(taskId,dispatch,"独立测试，确认发送中断，尚未执行");
+        var json = Newtonsoft.Json.Linq.JObject.Parse(design);
+        json["correctionNote"]="fixture";
+        var revision = await revisions.ApplyAsync(source,json.ToString(),"测试修正");
+        var projection = await jobs.Walls.AsNoTracking().SingleAsync(w=>w.CentralVersionId==version.Id);
+        Assert.Equal(revision,projection.EffectiveRevisionId);
+        Assert.Equal(json.ToString(),projection.BimJsonData);
+        Assert.Equal(design,version.BimJson);
+        Assert.Equal(DispatchStatus.Unknown,(await db.Dispatches.SingleAsync(d=>d.Id==dispatch)).Status);
     }
 
     // WPF constructs controls on an STA thread. No window or equipment connection is needed.
@@ -122,7 +151,7 @@ public sealed class MySqlWorkflowTests
         {
             try
             {
-                var orders = services.GetRequiredService<CncStation.Views.ProductionOrdersPage>();
+                var orders = ActivatorUtilities.CreateInstance<Station.Wpf.ProjectManagement.ProductionOrdersPage>(services);
                 Assert.IsType<System.Windows.Controls.DataGrid>(orders.FindName("Orders"));
                 var accounts = ActivatorUtilities.CreateInstance<Station.Wpf.Views.UserManagementPage>(services);
                 Assert.IsType<System.Windows.Controls.TextBox>(accounts.FindName("StationCode"));
