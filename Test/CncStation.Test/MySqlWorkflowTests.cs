@@ -54,7 +54,7 @@ public sealed class MySqlWorkflowTests
         Assert.NotNull(identity);
         var user = await accounts.ChangePasswordAsync(identity,"integration-test-only");
         sp.GetRequiredService<WorkstationSession>().Start(user);
-        await CheckWorkstationPagesAsync(sp);
+        await CheckPagesAsync(sp, projectClient: false);
         var opc = sp.GetRequiredService<IOpcUaService>();
         await Assert.ThrowsAsync<InvalidOperationException>(() => opc.ConnectAsync());
         var initial = opc.GetCurrentConfig();
@@ -86,13 +86,6 @@ public sealed class MySqlWorkflowTests
         var otherGroup = await otherNodes.CreateGroupAsync("shared",null);
         await otherNodes.CreateNodeAsync(new() { NodeId="ns=2;s=test",GroupId=otherGroup.Id });
         Assert.Single(await nodes.GetNodesAsync());
-        await accounts.CreateAsync(user,"operator","Operator",WorkstationRole.Operator,"temporary-account");
-        Assert.Null(await otherAccounts.AuthenticateAsync("operator","temporary-account"));
-        var operatorId = (await accounts.ListAsync(user)).Single(u => u.Username=="operator").Id;
-        await accounts.SetStationRoleAsync(user,operatorId,"SPLICE_01",WorkstationRole.ReadOnly);
-        Assert.Equal(WorkstationRole.ReadOnly,(await otherAccounts.AuthenticateAsync("operator","temporary-account"))!.Role);
-        await accounts.SetStationRoleAsync(user,operatorId,"SPLICE_01",null);
-        Assert.Null(await otherAccounts.AuthenticateAsync("operator","temporary-account"));
         var importer = sp.GetRequiredService<IMjsonImportService>();
         var result = await importer.ImportWallAsync("integration", "w1",1,"{}");
         Assert.Empty(result.Errors);
@@ -158,6 +151,15 @@ public sealed class MySqlWorkflowTests
         await using var projectScope = projectProvider.CreateAsyncScope();
         var servicesForProject = projectScope.ServiceProvider;
         servicesForProject.GetRequiredService<WorkstationSession>().Start(user);
+        await CheckPagesAsync(servicesForProject, projectClient: true);
+        var projectAccounts = servicesForProject.GetRequiredService<WorkstationAccounts>();
+        await projectAccounts.CreateAsync(user,"operator","Operator",WorkstationRole.Operator,"temporary-account");
+        Assert.Null(await otherAccounts.AuthenticateAsync("operator","temporary-account"));
+        var operatorId = (await projectAccounts.ListAsync(user)).Single(u => u.Username=="operator").Id;
+        await projectAccounts.SetStationRoleAsync(user,operatorId,"SPLICE_01",WorkstationRole.ReadOnly);
+        Assert.Equal(WorkstationRole.ReadOnly,(await otherAccounts.AuthenticateAsync("operator","temporary-account"))!.Role);
+        await projectAccounts.SetStationRoleAsync(user,operatorId,"SPLICE_01",null);
+        Assert.Null(await otherAccounts.AuthenticateAsync("operator","temporary-account"));
         var wall = await servicesForProject.GetRequiredService<IWallAppService>().GetDetailAsync(projection.Id);
         Assert.NotNull(wall);
         var reader = sp.GetRequiredService<BimWallReader>();
@@ -180,25 +182,32 @@ public sealed class MySqlWorkflowTests
     }
 
     // WPF constructs controls on an STA thread. No window or equipment connection is needed.
-    private static Task CheckWorkstationPagesAsync(IServiceProvider services)
+    private static Task CheckPagesAsync(IServiceProvider services, bool projectClient)
     {
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
             try
             {
-                var orders = ActivatorUtilities.CreateInstance<Station.Wpf.ProjectManagement.ProductionOrdersPage>(services);
-                Assert.IsType<System.Windows.Controls.DataGrid>(orders.FindName("Orders"));
-                var accounts = ActivatorUtilities.CreateInstance<Station.Wpf.Views.UserManagementPage>(services);
-                Assert.IsType<System.Windows.Controls.TextBox>(accounts.FindName("StationCode"));
-                using var settings = ActivatorUtilities.CreateInstance<Station.Wpf.ViewModels.SettingPageViewModel>(services);
-                var page = new Station.Wpf.Views.SettingPage(settings);
-                Assert.Same(settings,page.DataContext);
-                Assert.Contains("Dcw_Test",settings.StationDescription);
-                Assert.Contains("CNC_01",settings.StationDescription);
-                var strings = App.CreateStationOptions().Resources;
-                foreach (var culture in new[] { "en-US","zh-CN" })
-                    Assert.False(string.IsNullOrWhiteSpace(strings.GetString("Menu_ProductionOrders",System.Globalization.CultureInfo.GetCultureInfo(culture))));
+                if (projectClient)
+                {
+                    var orders = services.GetRequiredService<ProductionOrdersPage>();
+                    Assert.IsType<System.Windows.Controls.DataGrid>(orders.FindName("Orders"));
+                    var accounts = services.GetRequiredService<Station.Wpf.Views.UserManagementPage>();
+                    Assert.IsType<System.Windows.Controls.TextBox>(accounts.FindName("StationCode"));
+                }
+                else
+                {
+                    Assert.Null(services.GetService<Station.Wpf.Views.UserManagementPage>());
+                    using var settings = ActivatorUtilities.CreateInstance<Station.Wpf.ViewModels.SettingPageViewModel>(services);
+                    var page = new Station.Wpf.Views.SettingPage(settings);
+                    Assert.Same(settings,page.DataContext);
+                    Assert.Contains("Dcw_Test",settings.StationDescription);
+                    Assert.Contains("CNC_01",settings.StationDescription);
+                    var strings = App.CreateStationOptions().Resources;
+                    foreach (var culture in new[] { "en-US","zh-CN" })
+                        Assert.False(string.IsNullOrWhiteSpace(strings.GetString("Menu_ProductionOrders",System.Globalization.CultureInfo.GetCultureInfo(culture))));
+                }
                 completion.SetResult();
             }
             catch (Exception ex) { completion.SetException(ex); }

@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using System.Windows.Controls;
 using Station.Security;
 using Station.Wpf;
+using Station.Wpf.ProjectManagement;
 using Station.Wpf.Views;
 using Xunit;
 
@@ -25,11 +26,33 @@ public sealed class PageRegistryTests
         Assert.Empty(registry.VisibleTo(session));
         session.Start(new WorkstationIdentity(1, "user", "User", role, 1, false));
         string[] expected = administrator
-            ? [nameof(HomePage), nameof(EditPage), nameof(OpcNodeConfigPage), nameof(SettingPage), nameof(UserManagementPage)]
+            ? [nameof(HomePage), nameof(EditPage), nameof(OpcNodeConfigPage), nameof(SettingPage)]
             : [nameof(HomePage)];
         Assert.Equal(expected, registry.VisibleTo(session).Select(page => page.Key));
         Assert.Equal("Menu_Home", registry.Pages[0].MenuKey);
         Assert.Equal("TabHeader_Home", registry.Pages[0].TabKey);
+    }
+
+    [Theory]
+    [InlineData(WorkstationRole.Administrator, true)]
+    [InlineData(WorkstationRole.Engineer, false)]
+    [InlineData(WorkstationRole.Operator, false)]
+    [InlineData(WorkstationRole.ReadOnly, false)]
+    public void OnlyProjectAdministratorsSeeUserManagement(WorkstationRole role, bool visible)
+    {
+        var services = new ServiceCollection();
+        services.AddProjectManagement();
+        services.AddSingleton<PageRegistry>();
+        using var provider = services.BuildServiceProvider();
+        var registry = provider.GetRequiredService<PageRegistry>();
+        var page = Assert.Single(registry.Pages, p => p.PageType == typeof(UserManagementPage));
+        Assert.Equal(Permission.ManageUsers, page.Permission);
+        Assert.Equal("Menu_Users", page.MenuKey);
+        Assert.Equal("TabHeader_Users", page.TabKey);
+        using var session = new WorkstationSession();
+        Assert.DoesNotContain(page, registry.VisibleTo(session));
+        session.Start(new WorkstationIdentity(1, "user", "User", role, 1, false));
+        Assert.Equal(visible, registry.VisibleTo(session).Contains(page));
     }
 
     private sealed class HomePage : Page { }

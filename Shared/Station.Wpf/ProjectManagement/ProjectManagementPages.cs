@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Station.Security;
 using Station.Wpf.Bim;
+using Station.Wpf.Views;
 using ProductionManager.Services;
 using Microsoft.Win32;
 using System.Windows;
@@ -14,7 +15,8 @@ public static class ProjectManagementPages
     {
         services.AddStationPage<ProjectWallsPage>("WallList", Permission.Walls);
         services.AddStationPage<ProductionOrdersPage>("ProductionOrders", Permission.Walls);
-        return services.AddBimPreview();
+        return services.AddBimPreview()
+            .AddStationPage<UserManagementPage>("Users", Permission.ManageUsers);
     }
 }
 
