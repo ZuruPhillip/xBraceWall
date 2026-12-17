@@ -299,20 +299,7 @@
   <data name="PageTitle_JsonEditor" xml:space="preserve"><value>JSON编辑器</value></data>
   <data name="Label_WallIdBtn" xml:space="preserve"><value>墙体 ID:</value></data>
   <data name="Button_Load" xml:space="preserve"><value>加载</value></data>
-  <data name="Button_Format" xml:space="preserve"><value>格式化</value></data>
-  <data name="Button_RefreshTree" xml:space="preserve"><value>刷新树</value></data>
-  <data name="TreeView_Title" xml:space="preserve"><value>JSON 树视图（右键节点操作）</value></data>
-  <data name="TextEditor_Title" xml:space="preserve"><value>原始 JSON（可编辑）</value></data>
-  <data name="Indicator_Modified" xml:space="preserve"><value>● 已修改</value></data>
-  <data name="Error_JsonFormat" xml:space="preserve"><value>JSON 格式错误：</value></data>
   <data name="Error_Position" xml:space="preserve"><value>位置：行 {0}, 列 {1}</value></data>
-  <data name="JsonEdit_MatchCount" xml:space="preserve"><value>匹配 {0} 项</value></data>
-  <data name="JsonEdit_ObjectPropCount" xml:space="preserve"><value>{0} 个属性</value></data>
-  <data name="JsonEdit_ArrayItemCount" xml:space="preserve"><value>{0} 项</value></data>
-  <data name="ContextMenu_EditValue" xml:space="preserve"><value>编辑值</value></data>
-  <data name="ContextMenu_DeleteNode" xml:space="preserve"><value>删除节点</value></data>
-  <data name="ContextMenu_ExpandAll" xml:space="preserve"><value>全部展开</value></data>
-  <data name="ContextMenu_CollapseAll" xml:space="preserve"><value>全部折叠</value></data>
   <data name="StatusBar_JsonSaveHint" xml:space="preserve"><value>保存时 PipelineStage → 待校验</value></data>
 
   <!-- ══════════════════════════════════════════ -->
@@ -443,14 +430,11 @@
   <data name="CheckStatus_Found" xml:space="preserve"><value>已找到墙体，可以执行预检</value></data>
   <data name="CheckStatus_Checking" xml:space="preserve"><value>正在执行数据预检...</value></data>
   <data name="CheckStatus_CheckFailed" xml:space="preserve"><value>预检失败：{0}</value></data>
-  <data name="JsonStatus_Ready" xml:space="preserve"><value>就绪</value></data>
   <data name="JsonStatus_Loading" xml:space="preserve"><value>正在加载...</value></data>
   <data name="JsonStatus_LoadSuccess" xml:space="preserve"><value>加载成功 - {0} / 楼层 {1}</value></data>
   <data name="JsonStatus_Empty" xml:space="preserve"><value>BimJson 为空，请导入或手动输入 JSON 数据</value></data>
   <data name="JsonStatus_NotFound" xml:space="preserve"><value>未找到墙体 '{0}'</value></data>
   <data name="JsonStatus_LoadFailed" xml:space="preserve"><value>加载失败: {0}</value></data>
-  <data name="JsonStatus_SearchFound" xml:space="preserve"><value>找到 {0} 个匹配节点</value></data>
-  <data name="JsonStatus_SearchNotFound" xml:space="preserve"><value>未找到匹配节点</value></data>
   <data name="Msg_Title_Warning" xml:space="preserve"><value>查询失败</value></data>
   <data name="Msg_Title_DataIncomplete" xml:space="preserve"><value>数据不完整</value></data>
   <data name="Msg_NotFound" xml:space="preserve"><value>未找到墙体：{0}</value></data>

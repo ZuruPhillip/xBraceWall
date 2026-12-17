@@ -239,4 +239,20 @@
   <data name="Tooltip_ToggleJoint" xml:space="preserve"><value>切换接缝图层</value></data>
   <data name="Tooltip_ToggleRebar" xml:space="preserve"><value>切换钢筋槽图层</value></data>
   <data name="Tooltip_ToggleWall" xml:space="preserve"><value>切换墙体图层</value></data>
+  <data name="Button_Format" xml:space="preserve"><value>格式化</value></data>
+  <data name="Button_RefreshTree" xml:space="preserve"><value>刷新树</value></data>
+  <data name="ContextMenu_CollapseAll" xml:space="preserve"><value>全部折叠</value></data>
+  <data name="ContextMenu_DeleteNode" xml:space="preserve"><value>删除节点</value></data>
+  <data name="ContextMenu_EditValue" xml:space="preserve"><value>编辑值</value></data>
+  <data name="ContextMenu_ExpandAll" xml:space="preserve"><value>全部展开</value></data>
+  <data name="Error_JsonFormat" xml:space="preserve"><value>JSON 格式错误：</value></data>
+  <data name="Indicator_Modified" xml:space="preserve"><value>● 已修改</value></data>
+  <data name="JsonEdit_ArrayItemCount" xml:space="preserve"><value>{0} 项</value></data>
+  <data name="JsonEdit_MatchCount" xml:space="preserve"><value>匹配 {0} 项</value></data>
+  <data name="JsonEdit_ObjectPropCount" xml:space="preserve"><value>{0} 个属性</value></data>
+  <data name="JsonStatus_Ready" xml:space="preserve"><value>就绪</value></data>
+  <data name="JsonStatus_SearchFound" xml:space="preserve"><value>找到 {0} 个匹配节点</value></data>
+  <data name="JsonStatus_SearchNotFound" xml:space="preserve"><value>未找到匹配节点</value></data>
+  <data name="TextEditor_Title" xml:space="preserve"><value>原始 JSON（可编辑）</value></data>
+  <data name="TreeView_Title" xml:space="preserve"><value>JSON 树视图（右键节点操作）</value></data>
 </root>

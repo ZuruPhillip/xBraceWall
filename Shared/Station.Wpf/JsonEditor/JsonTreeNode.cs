@@ -4,7 +4,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Newtonsoft.Json.Linq;
 
-namespace CncStation.Models;
+namespace Station.Wpf.JsonEditor;
 
 /// <summary>
 /// JSON 树节点类型
