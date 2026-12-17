@@ -69,6 +69,15 @@ public sealed class WorkstationAccessTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task StartingWithExistingOperatorDoesNotCreateDefaultAdministrator()
+    {
+        await SeedAsync(WorkstationRole.Operator);
+        await _accounts.InitializeEmptyUserTableAsync();
+        Assert.Null(await _accounts.AuthenticateAsync("admin", "Zuru123!"));
+        Assert.NotNull(await _accounts.AuthenticateAsync("Test.User", "temporary-sample"));
+    }
+
+    [Fact]
     public async Task LocksOnFifthFailureUntilFifteenMinutesPass()
     {
         await SeedAsync(WorkstationRole.Operator);

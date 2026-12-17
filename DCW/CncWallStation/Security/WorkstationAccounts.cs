@@ -83,6 +83,27 @@ public sealed class WorkstationAccounts(IDbContextFactory<AppDbContext> factory,
         return user.Identity();
     }
 
+    internal async Task InitializeEmptyUserTableAsync()
+    {
+        await using var check = await factory.CreateDbContextAsync();
+        if (await check.WorkstationUsers.AnyAsync()) return;
+
+        await WithAccountLockAsync(async db =>
+        {
+            // Another workstation or an explicit bootstrap may already have created an account.
+            if (await db.WorkstationUsers.AnyAsync()) return;
+            db.WorkstationUsers.Add(new AppUser
+            {
+                Username = "admin", NormalizedUsername = "ADMIN", DisplayName = "admin",
+                Role = WorkstationRole.Administrator, Enabled = true, MustChangePassword = true,
+                SessionVersion = 1, Revision = 1,
+                PasswordHash = "AQAAAAIAAYagAAAAEPbBUuz7rRnNWDMPg4863TAmo7poiFbgekcNZzWk2dYdU2qbDnhco21ESPFieoqNVA=="
+            });
+            await SaveAccountAsync(db);
+            logger.LogInformation("Initialized first administrator in empty workstation user table");
+        });
+    }
+
     internal Task BootstrapAsync(string username, string password) =>
         WithAccountLockAsync(async db =>
         {

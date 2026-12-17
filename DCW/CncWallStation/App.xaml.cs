@@ -161,6 +161,9 @@ namespace CncWallStation
                     return;
                 }
 
+                if (DatabaseInitializerHostedService.IsAutoInitializeEnabled(HostApp.Services.GetRequiredService<IConfiguration>()))
+                    await accounts.InitializeEmptyUserTableAsync();
+
                 while (true)
                 {
                     var login = HostApp.Services.GetRequiredService<LoginWindow>();

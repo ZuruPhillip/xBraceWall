@@ -50,7 +50,7 @@ namespace CncWallStation.Services.Application
 
         public async Task StartAsync(CancellationToken cancellationToken)
         {
-            if (!IsAutoInitializeEnabled())
+            if (!IsAutoInitializeEnabled(_configuration, _logger))
             {
                 _logger.LogInformation(
                     "数据库自动初始化已禁用（{ConfigKey} = false），跳过建库/建表与升级脚本；" +
@@ -77,9 +77,9 @@ namespace CncWallStation.Services.Application
         /// 读取 <see cref="AutoInitializeConfigKey"/> 开关。
         /// 未配置或无法解析为布尔值时按 true 处理，避免历史部署因缺少配置项而行为突变。
         /// </summary>
-        private bool IsAutoInitializeEnabled()
+        internal static bool IsAutoInitializeEnabled(IConfiguration configuration, ILogger? logger = null)
         {
-            var raw = _configuration[AutoInitializeConfigKey];
+            var raw = configuration[AutoInitializeConfigKey];
             if (string.IsNullOrWhiteSpace(raw))
             {
                 return true;
@@ -90,9 +90,7 @@ namespace CncWallStation.Services.Application
                 return enabled;
             }
 
-            _logger.LogWarning(
-                "配置项 {ConfigKey} 的值 \"{Value}\" 无法解析为布尔值，按 true 处理。",
-                AutoInitializeConfigKey, raw);
+            logger?.LogWarning("配置项 {ConfigKey} 的值无效，按 true 处理。", AutoInitializeConfigKey);
             return true;
         }
 
