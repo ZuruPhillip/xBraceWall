@@ -198,8 +198,8 @@
   <span><b data-i18n="hint_hover_rebar">悬停钢筋槽</b><span data-i18n="hint_rebar_info">信息</span></span>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.140.0/build/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.140.0/examples/js/controls/OrbitControls.js"></script>
+<script src="three-0.140.0/three.min.js"></script>
+<script src="three-0.140.0/OrbitControls.js"></script>
 
 <script>
   /* ================================================================
@@ -247,13 +247,16 @@
 
   /* ═══ 对外 API ═══ */
 
+  window.clearWall = clearScene;
   window.loadWallData = function (jsonStr) {
     try {
       var D = JSON.parse(jsonStr);
       rebuildScene(D);
       notifyRaw('status:' + t('status_scene_rebuilt'));
+      return true;
     } catch (e) {
-      notifyRaw('status:' + t('status_parse_fail') + e.message);
+      clearScene();
+      throw e;
     }
   };
 
@@ -585,11 +588,12 @@
     }
     var gnd = new THREE.Mesh(new THREE.PlaneGeometry(16000, 16000), new THREE.MeshStandardMaterial({ color: 0x181828, roughness: 1.0 }));
     gnd.rotation.x = -Math.PI / 2; gnd.position.set(cx, -3, cz); gnd.receiveShadow = true;
-    scene.add(gnd);
+    layers.helpers = new THREE.Group(); scene.add(layers.helpers);
+    layers.helpers.add(gnd);
     var grid = new THREE.GridHelper(14000, 70, 0x222244, 0x1a1a33);
-    grid.position.set(cx, -2, cz); scene.add(grid);
+    grid.position.set(cx, -2, cz); layers.helpers.add(grid);
     var axes = new THREE.AxesHelper(360);
-    axes.position.set(xMinW - 200, yMinW - 200, 0); scene.add(axes);
+    axes.position.set(xMinW - 200, yMinW - 200, 0); layers.helpers.add(axes);
 
     // 边缘列表
     var CR = [
@@ -622,6 +626,7 @@
     document.getElementById('brick-tooltip').style.display = 'none';
     document.getElementById('rebar-tooltip').style.display = 'none';
     hovBrick = null;
+    if (hlLine) hlLine.visible = false;
     function disposeGroup(group) {
       if (!group || !group.children) return;
       while (group.children.length > 0) {

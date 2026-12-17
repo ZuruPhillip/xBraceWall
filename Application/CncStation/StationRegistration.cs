@@ -39,7 +39,8 @@ internal static class StationRegistration
         services.AddStationPage<WallListPage>("WallList", Permission.Walls);
         services.AddStationPage<ProductionOrdersPage>("ProductionOrders", Permission.Walls);
         services.AddStationPage<ManualWallCreatePage>("ManualWallCreate", Permission.EditWall);
-        services.AddStationPage<BimDataRenderPage>("BimRender", Permission.Preview);
+        services.AddStationPage<Station.Wpf.Bim.StationWorkPage>("CncWork", Permission.Walls);
+        Station.Wpf.Bim.BimPreviewRegistration.AddBimPreview(services);
         services.AddStationPage<MomDataRenderPage>("MomRender", Permission.Preview);
         services.AddStationPage<JsonEditPage>("JsonEditor", Permission.EditWall);
         services.AddStationPage<DataCheckPage>("DataCheck", Permission.Precheck);

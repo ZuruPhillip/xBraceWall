@@ -38,9 +38,12 @@ namespace Station.Wpf.ViewModels
         }
 
         private void OnCultureChanged(object? sender, string culture) =>
-            System.Windows.Application.Current.Dispatcher.BeginInvoke(() =>
+            System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
             {
-                if (!_disposed) ClearTabs();
+                if (_disposed) return;
+                // The shared BIM viewer localizes in place so a task keeps its selected revision.
+                foreach (var tab in Tabs.Where(t => t.PageKey != nameof(Bim.BimDataRenderPage)).ToArray())
+                    CloseTab(tab);
             });
 
         private void ClearTabs()

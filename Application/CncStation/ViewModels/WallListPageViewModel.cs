@@ -156,14 +156,17 @@ namespace CncStation.ViewModels
         private bool CanModifyStatus(ProcessStatus _) => CanEditWalls;
         private bool CanAuditWall() => _session.Allows(Permission.AuditWall);
         private bool CanExport() => _session.Allows(Permission.ExportReports);
+        private readonly BimWallReader _bim;
+
         public WallListPageViewModel(
-            ILogger<WallListPageViewModel> logger,
+            ILogger<WallListPageViewModel> logger, BimWallReader bim,
             IWallAppService wallAppService,
             IMjsonImportService imports, CncProductionJobs jobs,
             IPipelineService pipelineService,
             MainPageViewModel mainPageViewModel, WorkstationSession session,
             WorkstationAuthorization authorization)
         {
+            _bim = bim;
             _session = session;
             _authorization = authorization;
             _logger = logger;
@@ -690,18 +693,19 @@ namespace CncStation.ViewModels
 
         // ==================== 命令：查看BIM模型渲染 ====================
         [RelayCommand(CanExecute = nameof(CanPreviewWallItem))]
-        private void ViewDetail(WallListItem? item)
+        private async Task ViewDetail(WallListItem? item)
         {
             if (item == null) return;
 
-            _mainPageViewModel.AddOrActivateTab("BimDataRenderPage", onPageCreated: page =>
+            try
             {
-                if (page is Views.BimDataRenderPage bimPage && bimPage.DataContext is BimDataRenderViewModel vm)
-                {
-                    _ = vm.SearchAndLoadAsync(item.Id, item.WallId);
-                }
-            });
-
+                var matches = await _bim.ListAsync(false, item.ProjectName, item.WallId, preview: true);
+                var row = matches.SingleOrDefault();
+                if (row == null) { MessageBox.Show(LocalizationService.Instance["Bim_NoMatch"]); return; }
+                _mainPageViewModel.AddOrActivateTab(nameof(Station.Wpf.Bim.BimDataRenderPage), page =>
+                    _ = ((Station.Wpf.Bim.BimDataRenderPage)page).ShowAsync(row));
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message); }
             _logger.LogInformation("跳转到BIM模型渲染: WallId={WallId}", item.WallId);
         }
 

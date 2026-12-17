@@ -180,4 +180,63 @@
 <data name="Settings_OpcSamplingIntervalMs" xml:space="preserve"><value>采样间隔 (ms)</value></data>
 <data name="Settings_OpcNotifyThrottleMs" xml:space="preserve"><value>通知节流间隔 (ms)</value></data>
 <data name="Settings_OpcAcceptUntrustedCertificates" xml:space="preserve"><value>接受未信任证书</value></data>
+  <data name="Bim_All" xml:space="preserve"><value>全部墙体</value></data>
+  <data name="Bim_Audit" xml:space="preserve"><value>审核状态</value></data>
+  <data name="Bim_ChooseProject" xml:space="preserve"><value>多个项目包含相同墙号，请填写项目编码。</value></data>
+  <data name="Bim_CncOperations" xml:space="preserve"><value>CNC 作业管理</value></data>
+  <data name="Bim_EnterWall" xml:space="preserve"><value>请输入墙号。</value></data>
+  <data name="Bim_Failed" xml:space="preserve"><value>模型渲染失败，请检查文件及 WebGL 支持。</value></data>
+  <data name="Bim_NoMatch" xml:space="preserve"><value>未找到符合条件的墙体。</value></data>
+  <data name="Bim_Pending" xml:space="preserve"><value>待审核</value></data>
+  <data name="Bim_Released" xml:space="preserve"><value>已下发</value></data>
+  <data name="Bim_Revision" xml:space="preserve"><value>设计版本</value></data>
+  <data name="Bim_Search" xml:space="preserve"><value>查询</value></data>
+  <data name="Bim_Superseded" xml:space="preserve"><value>已替代</value></data>
+  <data name="Bim_Tasks" xml:space="preserve"><value>本站任务</value></data>
+  <data name="Button_ResetView" xml:space="preserve"><value>↻ 重置视角</value></data>
+  <data name="Common_Floor" xml:space="preserve"><value>楼层</value></data>
+  <data name="Common_Project" xml:space="preserve"><value>项目</value></data>
+  <data name="Common_WallId" xml:space="preserve"><value>墙体ID</value></data>
+  <data name="Menu_BimRender" xml:space="preserve"><value>BIM数据渲染</value></data>
+  <data name="Menu_WallList" xml:space="preserve"><value>墙体清单</value></data>
+  <data name="TabHeader_BimRender" xml:space="preserve"><value>BIM模型渲染</value></data>
+  <data name="TabHeader_WallList" xml:space="preserve"><value>墙体清单</value></data>
+  <data name="Toggle_Brick" xml:space="preserve"><value>砖块</value></data>
+  <data name="Toggle_Dim" xml:space="preserve"><value>标注</value></data>
+  <data name="Toggle_Joint" xml:space="preserve"><value>接缝</value></data>
+  <data name="Toggle_Rebar" xml:space="preserve"><value>钢筋</value></data>
+  <data name="Toggle_Wall" xml:space="preserve"><value>墙体</value></data>
+  <data name="Bim_Loading" xml:space="preserve"><value>正在加载模型…</value></data>
+  <data name="Bim_SelectProject" xml:space="preserve"><value>多个项目使用此墙体 ID，请选择项目。</value></data>
+  <data name="Bim_Stage_Cancelled" xml:space="preserve"><value>已取消</value></data>
+  <data name="Bim_Stage_Completed" xml:space="preserve"><value>已完成</value></data>
+  <data name="Bim_Stage_InProgress" xml:space="preserve"><value>加工中</value></data>
+  <data name="Bim_Stage_NotReached" xml:space="preserve"><value>未到站</value></data>
+  <data name="Bim_Stage_Ready" xml:space="preserve"><value>待加工</value></data>
+  <data name="Button_LoadRender" xml:space="preserve"><value>▶ 加载渲染</value></data>
+  <data name="Common_ImportTime" xml:space="preserve"><value>导入时间</value></data>
+  <data name="Common_Search" xml:space="preserve"><value>搜索</value></data>
+  <data name="Common_Stage" xml:space="preserve"><value>阶段</value></data>
+  <data name="Common_Version" xml:space="preserve"><value>版本</value></data>
+  <data name="Menu_CncWork" xml:space="preserve"><value>CNC作业管理</value></data>
+  <data name="Menu_SpliceWork" xml:space="preserve"><value>拼接作业管理</value></data>
+  <data name="PageTitle_BimRender" xml:space="preserve"><value>BIM 数据渲染</value></data>
+  <data name="Pagination_PerPage" xml:space="preserve"><value>每页</value></data>
+  <data name="Pagination_Records" xml:space="preserve"><value> 条记录</value></data>
+  <data name="Pagination_Total" xml:space="preserve"><value>共 </value></data>
+  <data name="Placeholder_BimHint" xml:space="preserve"><value>输入墙体ID搜索 → 点击「加载渲染」启动 3D 场景</value></data>
+  <data name="Placeholder_BimSubtitle" xml:space="preserve"><value>BIM 数据可视化引擎</value></data>
+  <data name="Placeholder_BimTitle" xml:space="preserve"><value>AAC 墙体三维渲染</value></data>
+  <data name="StatusBar_BimModule" xml:space="preserve"><value>BIM 渲染模块 v1.0</value></data>
+  <data name="Status_BimModelLoaded" xml:space="preserve"><value>✅ AAC墙体3D渲染模型加载完成</value></data>
+  <data name="TabHeader_CncWork" xml:space="preserve"><value>CNC作业管理</value></data>
+  <data name="TabHeader_SpliceWork" xml:space="preserve"><value>拼接作业管理</value></data>
+  <data name="Tooltip_LoadRender" xml:space="preserve"><value>加载墙体BimJSON数据并渲染3D场景</value></data>
+  <data name="Tooltip_ResetView" xml:space="preserve"><value>重置摄像机到默认视角</value></data>
+  <data name="Tooltip_SearchWallId" xml:space="preserve"><value>输入墙体ID，默认查询最新版本</value></data>
+  <data name="Tooltip_ToggleBrick" xml:space="preserve"><value>切换砖块图层</value></data>
+  <data name="Tooltip_ToggleDim" xml:space="preserve"><value>切换标注图层</value></data>
+  <data name="Tooltip_ToggleJoint" xml:space="preserve"><value>切换接缝图层</value></data>
+  <data name="Tooltip_ToggleRebar" xml:space="preserve"><value>切换钢筋槽图层</value></data>
+  <data name="Tooltip_ToggleWall" xml:space="preserve"><value>切换墙体图层</value></data>
 </root>

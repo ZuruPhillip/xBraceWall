@@ -92,6 +92,80 @@ public sealed class ProductionTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task BimListsPinTaskRevisionAndSeparateProjectsStationsAndPermissions()
+    {
+        var first = await ImportAsync(Sample);
+        await Releases.ReleaseAsync(first);
+        var second = await ImportAsync(Sample + " ");
+        await Imports.ImportWallAsync("P2", "W", 1, Sample);
+        _actor.Process = ProcessCode.Splice;
+        _actor.StationId = 11;
+        var reader = new BimWallReader(_factory, _actor);
+        Assert.Equal(2, (await reader.ListAsync(false, wall: "W")).Count);
+        Assert.Equal(second, Assert.Single(await reader.ListAsync(false, "P", "W")).VersionId);
+        await using var db = _factory.CreateDbContext();
+        var task = await db.ProcessTasks.SingleAsync(t => t.WallVersionId == first && t.ProcessCode == ProcessCode.Splice);
+        foreach (var (status, station, visible) in new (ProcessTaskStatus, long?, bool)[] {
+            (ProcessTaskStatus.NotReached,null,false), (ProcessTaskStatus.Ready,null,true),
+            (ProcessTaskStatus.InProgress,11,true), (ProcessTaskStatus.InProgress,12,false),
+            (ProcessTaskStatus.Completed,11,false), (ProcessTaskStatus.Cancelled,11,false) })
+        {
+            task.Status = status;
+            task.StationId = station;
+            await db.SaveChangesAsync();
+            var rows = await reader.ListAsync(true);
+            if (visible) Assert.Equal(first, Assert.Single(rows).VersionId);
+            else Assert.Empty(rows);
+        }
+        task.Status = ProcessTaskStatus.Ready;
+        task.StationId = null;
+        await db.SaveChangesAsync();
+        _actor.LineId = 2;
+        Assert.Empty(await reader.ListAsync(true));
+        Assert.Equal(Sample, await reader.ReadAsync(first));
+        _actor.Deny = Permission.Preview;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => reader.ReadAsync(first));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => reader.ListAsync(false, preview: true));
+        _actor.Deny = Permission.Walls;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => reader.ListAsync(true));
+    }
+
+    [Fact]
+    public async Task WorkPagesClampAndFilterWithoutMixingLatestAndTaskVersions()
+    {
+        _actor.Process = ProcessCode.Splice;
+        var reader = new BimWallReader(_factory, _actor);
+        await using var db = _factory.CreateDbContext();
+        for (int i = 0; i < 23; i++)
+        {
+            var code = $"W{i:D2}";
+            await Imports.ImportWallAsync("Paging", code, 1, Sample);
+            var first = (await reader.ListAsync(false, "Paging", code)).Single();
+            await Releases.ReleaseAsync(first.VersionId);
+            if (i == 22) await Imports.ImportWallAsync("Paging", code, 1, Sample + " ");
+        }
+        await db.ProcessTasks.Where(t => t.ProcessCode == ProcessCode.Splice)
+            .ExecuteUpdateAsync(u => u.SetProperty(t => t.Status, ProcessTaskStatus.Ready));
+        var start = await reader.PageAsync(false, "Paging", "", 1, 10);
+        var middle = await reader.PageAsync(false, "Paging", "", 2, 10);
+        var end = await reader.PageAsync(false, "Paging", "", 99, 10);
+        Assert.Equal((23, 1, 3), (start.Total, start.Page, start.Pages));
+        Assert.Equal(23, start.Rows.Concat(middle.Rows).Concat(end.Rows).Select(r => r.VersionId).Distinct().Count());
+        Assert.Equal(3, end.Page);
+        Assert.Equal(3, end.Rows.Count);
+        Assert.Equal(2, end.Rows.Last().Revision);
+        var job = (await reader.PageAsync(true, "Paging", "", 3, 10)).Rows.Last();
+        Assert.Equal("W22", job.WallCode);
+        Assert.Equal(1, job.Revision);
+        Assert.Equal(ProcessTaskStatus.Ready, job.Stage);
+        Assert.Null(end.Rows.Last().Stage);
+        Assert.Equal(1, (await reader.PageAsync(false, "Paging", "W22", 8, 50)).Total);
+        var empty = await reader.PageAsync(false, "Unknown", "", 1, 20);
+        Assert.Equal((0, 0, 0), (empty.Total, empty.Page, empty.Pages));
+        Assert.Empty(empty.Rows);
+    }
+
     private async Task<long> ImportAsync(string json)
     {
         var result = await Imports.ImportWallAsync("P", "W", 1, json);
@@ -415,6 +489,10 @@ public sealed class ProductionTests : IAsyncLifetime
         public ProcessCode Process { get; set; } = ProcessCode.Batching;
         public string? NameOverride { get; set; }
         public string StationName => NameOverride ?? (Process == ProcessCode.Cnc ? CncStationIdentity.Name : Process.ToString());
-        public Task<string> RequireAsync(Permission permission) => Task.FromResult("test");
+        public long? StationId { get; set; }
+        public long LineId { get; set; } = 1;
+        public Permission? Deny { get; set; }
+        public Task<string> RequireAsync(Permission permission) => permission == Deny
+            ? throw new UnauthorizedAccessException() : Task.FromResult("test");
     }
 }

@@ -408,4 +408,63 @@
 <data name="Settings_OpcSamplingIntervalMs" xml:space="preserve"><value>Sampling interval ms</value></data>
 <data name="Settings_OpcNotifyThrottleMs" xml:space="preserve"><value>Notify throttle ms</value></data>
 <data name="Settings_OpcAcceptUntrustedCertificates" xml:space="preserve"><value>Accept untrusted certificates</value></data>
+  <data name="Bim_All" xml:space="preserve"><value>All walls</value></data>
+  <data name="Bim_Audit" xml:space="preserve"><value>Review status</value></data>
+  <data name="Bim_ChooseProject" xml:space="preserve"><value>Multiple projects use this wall code. Enter the project code.</value></data>
+  <data name="Bim_CncOperations" xml:space="preserve"><value>CNC operations</value></data>
+  <data name="Bim_EnterWall" xml:space="preserve"><value>Enter a wall code.</value></data>
+  <data name="Bim_Failed" xml:space="preserve"><value>Could not render the model. Check the file and WebGL support.</value></data>
+  <data name="Bim_NoMatch" xml:space="preserve"><value>No matching walls.</value></data>
+  <data name="Bim_Pending" xml:space="preserve"><value>Pending review</value></data>
+  <data name="Bim_Released" xml:space="preserve"><value>Released</value></data>
+  <data name="Bim_Revision" xml:space="preserve"><value>Design revision</value></data>
+  <data name="Bim_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Bim_Superseded" xml:space="preserve"><value>Superseded</value></data>
+  <data name="Bim_Tasks" xml:space="preserve"><value>Station tasks</value></data>
+  <data name="Button_ResetView" xml:space="preserve"><value>↻ Reset View</value></data>
+  <data name="Common_Floor" xml:space="preserve"><value>Floor</value></data>
+  <data name="Common_Project" xml:space="preserve"><value>Project</value></data>
+  <data name="Common_WallId" xml:space="preserve"><value>Wall ID</value></data>
+  <data name="Menu_BimRender" xml:space="preserve"><value>BIM Render</value></data>
+  <data name="Menu_WallList" xml:space="preserve"><value>Wall List</value></data>
+  <data name="TabHeader_BimRender" xml:space="preserve"><value>BIM Model Render</value></data>
+  <data name="TabHeader_WallList" xml:space="preserve"><value>Wall List</value></data>
+  <data name="Toggle_Brick" xml:space="preserve"><value>Bricks</value></data>
+  <data name="Toggle_Dim" xml:space="preserve"><value>Dims</value></data>
+  <data name="Toggle_Joint" xml:space="preserve"><value>GlueSegment</value></data>
+  <data name="Toggle_Rebar" xml:space="preserve"><value>Rebar</value></data>
+  <data name="Toggle_Wall" xml:space="preserve"><value>Wall</value></data>
+  <data name="Bim_Loading" xml:space="preserve"><value>Loading model…</value></data>
+  <data name="Bim_SelectProject" xml:space="preserve"><value>Select the project for this wall ID.</value></data>
+  <data name="Bim_Stage_Cancelled" xml:space="preserve"><value>Cancelled</value></data>
+  <data name="Bim_Stage_Completed" xml:space="preserve"><value>Completed</value></data>
+  <data name="Bim_Stage_InProgress" xml:space="preserve"><value>In progress</value></data>
+  <data name="Bim_Stage_NotReached" xml:space="preserve"><value>Not reached</value></data>
+  <data name="Bim_Stage_Ready" xml:space="preserve"><value>Ready</value></data>
+  <data name="Button_LoadRender" xml:space="preserve"><value>▶ Load Render</value></data>
+  <data name="Common_ImportTime" xml:space="preserve"><value>Import Time</value></data>
+  <data name="Common_Search" xml:space="preserve"><value>Search</value></data>
+  <data name="Common_Stage" xml:space="preserve"><value>Stage</value></data>
+  <data name="Common_Version" xml:space="preserve"><value>Version</value></data>
+  <data name="Menu_CncWork" xml:space="preserve"><value>CNC Work Management</value></data>
+  <data name="Menu_SpliceWork" xml:space="preserve"><value>Splice Work Management</value></data>
+  <data name="PageTitle_BimRender" xml:space="preserve"><value>BIM Data Render</value></data>
+  <data name="Pagination_PerPage" xml:space="preserve"><value>Per page</value></data>
+  <data name="Pagination_Records" xml:space="preserve"><value> records</value></data>
+  <data name="Pagination_Total" xml:space="preserve"><value>Total: </value></data>
+  <data name="Placeholder_BimHint" xml:space="preserve"><value>Enter Wall ID → Click "Load Render" to start 3D scene</value></data>
+  <data name="Placeholder_BimSubtitle" xml:space="preserve"><value>BIM Data Visualization Engine</value></data>
+  <data name="Placeholder_BimTitle" xml:space="preserve"><value>AAC Wall 3D Render</value></data>
+  <data name="StatusBar_BimModule" xml:space="preserve"><value>BIM Renderer v1.0</value></data>
+  <data name="Status_BimModelLoaded" xml:space="preserve"><value>✅ AAC Wall 3D Render Model Loaded</value></data>
+  <data name="TabHeader_CncWork" xml:space="preserve"><value>CNC Work Management</value></data>
+  <data name="TabHeader_SpliceWork" xml:space="preserve"><value>Splice Work Management</value></data>
+  <data name="Tooltip_LoadRender" xml:space="preserve"><value>Load wall BimJSON data and render 3D scene</value></data>
+  <data name="Tooltip_ResetView" xml:space="preserve"><value>Reset camera to default view</value></data>
+  <data name="Tooltip_SearchWallId" xml:space="preserve"><value>Enter Wall ID, defaults to latest version</value></data>
+  <data name="Tooltip_ToggleBrick" xml:space="preserve"><value>Toggle brick layer</value></data>
+  <data name="Tooltip_ToggleDim" xml:space="preserve"><value>Toggle dimension layer</value></data>
+  <data name="Tooltip_ToggleJoint" xml:space="preserve"><value>Toggle joint layer</value></data>
+  <data name="Tooltip_ToggleRebar" xml:space="preserve"><value>Toggle rebar slot layer</value></data>
+  <data name="Tooltip_ToggleWall" xml:space="preserve"><value>Toggle wall layer</value></data>
 </root>

@@ -22,6 +22,8 @@ public partial class App : Application
             ProductionManager.ProductionServices.AddXBraceProduction(services, configuration, ProductionManager.ProcessCode.Splice);
             services.AddConventionalServices(typeof(App).Assembly);
             services.AddStationPage<HomePage>("Home", Permission.Walls);
+            services.AddStationPage<Station.Wpf.Bim.StationWorkPage>("SpliceWork", Permission.Walls);
+            Station.Wpf.Bim.BimPreviewRegistration.AddBimPreview(services);
         });
     }
 
