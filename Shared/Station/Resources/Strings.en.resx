@@ -1406,4 +1406,10 @@
 <data name="WallModel_Missing" xml:space="preserve"><value>No MOM model for this version. Run the pipeline first.</value></data>
 <data name="WallModel_Invalid" xml:space="preserve"><value>Converted model has no wall ID or valid outline.</value></data>
 <data name="WallModel_Ambiguous" xml:space="preserve"><value>This wall ID exists in multiple projects. Open its MOM model from the corresponding wall list row.</value></data>
+<data name="WallList_Bulk" xml:space="preserve"><value>📂 Batch import</value></data>
+<data name="WallList_Single" xml:space="preserve"><value>📄 Import wall</value></data>
+<data name="WallList_Run" xml:space="preserve"><value>🚀 Run pipeline</value></data>
+<data name="WallList_Release" xml:space="preserve"><value>☑ Release</value></data>
+<data name="WallList_Withdraw" xml:space="preserve"><value>↩ Withdraw</value></data>
+<data name="WallList_Reset" xml:space="preserve"><value>↻ Reset</value></data>
 </root>

@@ -106,8 +106,15 @@ public class ProjectShellTests
                     var walls = provider.GetRequiredService<BimWallList>();
                     var grid = (DataGrid)walls.FindName("Rows");
                     Assert.IsNotType<CheckBox>(grid.Columns[0].Header);
-                    walls.UseProjectMode();
+                    _ = new StationWorkPage(walls, showChecks: true);
                     Assert.IsType<CheckBox>(grid.Columns[0].Header);
+                    walls.UseProjectMode();
+                    Assert.Single(grid.Columns.Where(c => c.Header is CheckBox));
+                    Assert.All(grid.ContextMenu.Items.Cast<MenuItem>(), item => Assert.IsType<TextBlock>(item.Icon));
+                    var toolbar = (WrapPanel)walls.FindName("ProjectToolbar");
+                    Assert.Contains((Button)walls.FindName("ConvertButton"), toolbar.Children.Cast<Button>());
+                    Assert.Same(walls.FindResource("PrimaryButtonStyle"), ((Button)walls.FindName("SearchButton")).Style);
+                    Assert.Equal(System.Windows.Visibility.Visible, ((Button)walls.FindName("ResetButton")).Visibility);
                     window.Measure(new System.Windows.Size(1280, 791));
                     window.Arrange(new System.Windows.Rect(0, 0, 1280, 791));
                 }

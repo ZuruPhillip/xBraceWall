@@ -560,4 +560,10 @@
 <data name="WallModel_Missing" xml:space="preserve"><value>该版本尚无 MOM 模型，请先执行管道。</value></data>
 <data name="WallModel_Invalid" xml:space="preserve"><value>转换结果缺少墙体 ID 或有效轮廓。</value></data>
 <data name="WallModel_Ambiguous" xml:space="preserve"><value>多个项目使用此墙体 ID。请在墙体清单中选择项目后右键打开 MOM 模型。</value></data>
+<data name="WallList_Bulk" xml:space="preserve"><value>📂 批量导入</value></data>
+<data name="WallList_Single" xml:space="preserve"><value>📄 单墙导入</value></data>
+<data name="WallList_Run" xml:space="preserve"><value>🚀 执行管道</value></data>
+<data name="WallList_Release" xml:space="preserve"><value>☑ 审核</value></data>
+<data name="WallList_Withdraw" xml:space="preserve"><value>↩ 反审核</value></data>
+<data name="WallList_Reset" xml:space="preserve"><value>↻ 重置</value></data>
 </root>

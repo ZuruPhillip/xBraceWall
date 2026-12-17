@@ -23,6 +23,8 @@ internal static class StationRegistration
         services.AddTransient<ExceptionReportExportService>();
         services.AddTransient<ReportExportService>();
 
+        services.AddTransient(sp => new Station.Wpf.Bim.StationWorkPage(
+            sp.GetRequiredService<Station.Wpf.Bim.BimWallList>(), showChecks: true));
         services.AddStationPage<Station.Wpf.Bim.StationWorkPage>("CncWork", Permission.Walls);
         Station.Wpf.Bim.BimPreviewRegistration.AddBimPreview(services);
         WallInspection.Wpf.InspectionRegistration.AddWallInspection(services);

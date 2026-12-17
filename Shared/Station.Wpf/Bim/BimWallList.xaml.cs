@@ -70,7 +70,49 @@ public partial class BimWallList : UserControl
     });
     public long[] CheckedVersionIds => Rows.Items.OfType<DisplayRow>().Where(r => r.Check.Value).Select(r => r.Row.VersionId).ToArray();
     public Task ReloadAsync() => RefreshAsync(Math.Max(1,_page));
-    public void UseProjectMode() { All.Visibility=Tasks.Visibility=Visibility.Collapsed; checks ??= new PageChecks(Rows); }
+    public void UseProjectMode()
+    {
+        All.Visibility = Tasks.Visibility = Visibility.Collapsed;
+        EnablePageChecks();
+        if (ProjectToolbar.Children.Contains(ConvertButton)) return;
+        Filters.Children.Remove(ConvertButton);
+        ProjectToolbar.Children.Add(ConvertButton);
+        ConvertButton.Style = (Style)FindResource("BaseButtonStyle");
+        ConvertButton.Width = 130;
+        ConvertButton.Margin = new Thickness(0,0,12,2);
+        BindLabel(ConvertButton, "WallList_Run");
+        ProjectToolbarBand.Visibility = Visibility.Visible;
+        FiltersBand.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(250,250,250));
+        FiltersBand.Padding = new Thickness(12,10,12,10);
+        SearchButton.Style = (Style)FindResource("PrimaryButtonStyle");
+        SearchButton.Width = 110;
+        SearchButton.Height = 28;
+        BindLabel(SearchButton, "Common_Search");
+        ResetButton.Visibility = Visibility.Visible;
+    }
+
+    internal void AddProjectAction(string labelKey, bool beforePipeline, RoutedEventHandler click)
+    {
+        var button = new Button { Style = (Style)FindResource("BaseButtonStyle"),
+            MinWidth = beforePipeline ? 130 : 110, Margin = new Thickness(0,0,4,2) };
+        BindLabel(button, labelKey);
+        button.Click += click;
+        if (beforePipeline) ProjectToolbar.Children.Insert(ProjectToolbar.Children.IndexOf(ConvertButton), button);
+        else ProjectToolbar.Children.Add(button);
+    }
+
+    private static void BindLabel(Button button, string key) =>
+        button.SetBinding(ContentControl.ContentProperty, new System.Windows.Data.Binding($"[{key}]") { Source = LocalizationService.Instance });
+
+    internal void EnablePageChecks() => checks ??= new PageChecks(Rows);
+
+    private async void ResetSearch(object sender, RoutedEventArgs e)
+    {
+        Project.Clear();
+        Wall.Clear();
+        _project = _wall = "";
+        await RefreshAsync(1);
+    }
     private async void OnLoaded(object sender, RoutedEventArgs e) => await RefreshAsync(Math.Max(1, _page));
     private async void Search(object sender, RoutedEventArgs e)
     {
@@ -197,5 +239,9 @@ public partial class BimWallList : UserControl
 }
 public sealed class StationWorkPage : Page
 {
-    public StationWorkPage(BimWallList list) => Content = list;
+    public StationWorkPage(BimWallList list, bool showChecks = false)
+    {
+        if (showChecks) list.EnablePageChecks();
+        Content = list;
+    }
 }

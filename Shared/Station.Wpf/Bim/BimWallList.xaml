@@ -20,29 +20,45 @@
                 <Button x:Name="Last" Content="▶▶" Tag="last" Click="Turn" Width="42" MinWidth="42" Height="28" Padding="0" Margin="2,0" Style="{StaticResource BaseButtonStyle}"/>
             </StackPanel>
         </Grid>
-        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+        <Border x:Name="ProjectToolbarBand" DockPanel.Dock="Top" Visibility="Collapsed" Background="White"
+                Padding="12,10" BorderBrush="#F0F0F0" BorderThickness="0,0,0,1">
+            <WrapPanel x:Name="ProjectToolbar"/>
+        </Border>
+        <Border x:Name="FiltersBand" DockPanel.Dock="Top" Margin="0,0,0,8">
+        <WrapPanel x:Name="Filters">
             <RadioButton x:Name="All" Content="{l:Loc Bim_All}" IsChecked="True" Checked="ModeChanged" Margin="4"/>
             <RadioButton x:Name="Tasks" Content="{l:Loc Bim_Tasks}" Checked="ModeChanged" Margin="4,4,20,4"/>
             <TextBlock Text="{l:Loc Common_Project}" VerticalAlignment="Center"/>
             <TextBox x:Name="Project" Width="150" Margin="4,0,12,0"/>
             <TextBlock Text="{l:Loc Common_WallId}" VerticalAlignment="Center"/>
             <TextBox x:Name="Wall" Width="160" Margin="4,0,12,0"/>
-            <Button Content="{l:Loc Bim_Search}" Click="Search" Padding="10,3"/>
+            <Button x:Name="SearchButton" Content="{l:Loc Bim_Search}" Click="Search" Padding="10,3"/>
             <Button x:Name="ConvertButton" Content="{l:Loc WallModel_Convert}" Click="ConvertSelection" Margin="6,0" Padding="10,3" Visibility="Collapsed"/>
+            <Button x:Name="ResetButton" Visibility="Collapsed" Content="{l:Loc WallList_Reset}" Click="ResetSearch"
+                    Style="{StaticResource BaseButtonStyle}" Height="28" Margin="4,0"/>
             <StackPanel x:Name="TaskActions" Orientation="Horizontal" Visibility="Collapsed">
                 <Button Name="ClaimButton" Content="领取" Click="Claim"/><Button Name="FinishButton" Content="完成本站任务" Click="Finish"/><Button Name="EditButton" Content="手动编辑" Click="Edit"/>
                 <Button Name="VerifyButton" Content="登记停机核实" Click="Verify"/><Button Name="CheckButton" Content="执行预检" Click="Check"/>
             </StackPanel>
         </WrapPanel>
+        </Border>
         <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="4" TextWrapping="Wrap"/>
         <DataGrid x:Name="Rows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False"
                   SelectionMode="Single" MouseDoubleClick="DoubleClick" ContextMenuOpening="OpenRowMenu">
             <DataGrid.ContextMenu>
                 <ContextMenu>
-                    <MenuItem x:Name="ConvertItem" Header="{l:Loc WallModel_Convert}" Click="ConvertRow"/>
-                    <MenuItem x:Name="BimItem" Header="{l:Loc WallModel_OpenBim}" Click="OpenBim"/>
-                    <MenuItem x:Name="MomItem" Header="{l:Loc WallModel_OpenMom}" Click="OpenMom"/>
-                    <MenuItem Header="{l:Loc WallModel_Copy}" Click="CopyWallId"/>
+                    <MenuItem x:Name="ConvertItem" Header="{l:Loc WallModel_Convert}" Click="ConvertRow">
+                        <MenuItem.Icon><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE768;" FontSize="15"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="BimItem" Header="{l:Loc WallModel_OpenBim}" Click="OpenBim">
+                        <MenuItem.Icon><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE809;" FontSize="15"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem x:Name="MomItem" Header="{l:Loc WallModel_OpenMom}" Click="OpenMom">
+                        <MenuItem.Icon><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE943;" FontSize="15"/></MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="{l:Loc WallModel_Copy}" Click="CopyWallId">
+                        <MenuItem.Icon><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE8C8;" FontSize="15"/></MenuItem.Icon>
+                    </MenuItem>
                 </ContextMenu>
             </DataGrid.ContextMenu>
             <DataGrid.Columns>
