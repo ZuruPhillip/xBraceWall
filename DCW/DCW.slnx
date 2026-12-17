@@ -10,6 +10,7 @@
     <Project Path="../Shared/ProductionManager/ProductionManager.csproj" />
     <Project Path="../Shared/Station.Wpf/Station.Wpf.csproj" />
     <Project Path="../Shared/Station/Station.csproj" />
+    <Project Path="../Shared/WallInspection.Wpf/WallInspection.Wpf.csproj" />
   </Folder>
   <Folder Name="/Test/">
     <Project Path="../Test/CncStation.Test/CncStation.Test.csproj" />

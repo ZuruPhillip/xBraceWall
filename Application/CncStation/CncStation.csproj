@@ -40,7 +40,7 @@
 		<PackageReference Include="Serilog.Sinks.Async" Version="2.1.0" />
 		<PackageReference Include="Serilog.Sinks.Console" Version="6.1.1" />
 		<PackageReference Include="Serilog.Sinks.File" Version="7.0.0" />
-		<PackageReference Include="OPCFoundation.NetStandard.Opc.Ua" Version="1.5.374.162" />
+		<PackageReference Include="OPCFoundation.NetStandard.Opc.Ua" Version="1.5.374.168" />
 	</ItemGroup>
 
 	<!-- 将 HTML 文件复制到输出目录 -->
@@ -69,8 +69,6 @@
 
 	<ItemGroup>
 	  <ProjectReference Include="../../Shared/WallInspection.Wpf/WallInspection.Wpf.csproj"/>
-    <ProjectReference Include="../../Shared/Station.Wpf/Station.Wpf.csproj" />
-	  <ProjectReference Include="../../Shared/ProductionManager/ProductionManager.csproj" />
 	</ItemGroup>
 
   <ItemGroup>

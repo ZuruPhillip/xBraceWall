@@ -14,6 +14,5 @@
     <PackageReference Include="xunit" Version="2.6.1" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" PrivateAssets="all" />
     <ProjectReference Include="../../Application/CncStation/CncStation.csproj" />
-    <ProjectReference Include="../../Shared/WallInspection.Wpf/WallInspection.Wpf.csproj" />
   </ItemGroup>
 </Project>

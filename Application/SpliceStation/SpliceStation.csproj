@@ -7,7 +7,6 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../Shared/ProductionManager/ProductionManager.csproj" />
     <ProjectReference Include="../../Shared/Station.Wpf/Station.Wpf.csproj" />
     <None Update="appsettings*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
