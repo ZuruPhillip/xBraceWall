@@ -8,10 +8,12 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../Application/CncStation/Resources/TestMjsons/Wall1.mjson" Link="Fixtures/Wall1.mjson" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.0" />
     <PackageReference Include="xunit" Version="2.6.1" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.3" PrivateAssets="all" />
     <ProjectReference Include="../../Application/CncStation/CncStation.csproj" />
+    <ProjectReference Include="../../Shared/WallInspection.Wpf/WallInspection.Wpf.csproj" />
   </ItemGroup>
 </Project>

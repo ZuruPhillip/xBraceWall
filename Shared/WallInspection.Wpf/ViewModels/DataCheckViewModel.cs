@@ -17,9 +17,9 @@ using System.IO;
 using System.Windows;
 using System.Windows.Data;
 
-namespace CncStation.ViewModels
+namespace WallInspection.Wpf.ViewModels
 {
-    public partial class DataCheckViewModel : ObservableObject
+    public partial class DataCheckViewModel : ObservableObject, IDisposable
     {
         private readonly ILogger<DataCheckViewModel> _logger;
         private readonly IDataCheckService _dataCheckService;
@@ -248,6 +248,8 @@ namespace CncStation.ViewModels
             // 语言切换时刷新特征类别名称（中/英文）
             LocalizationService.Instance.CultureChanged += OnCultureChanged;
         }
+
+        public void Dispose() => LocalizationService.Instance.CultureChanged -= OnCultureChanged;
 
         private void OnCultureChanged(object? sender, string cultureName)
         {

@@ -1,5 +1,6 @@
 <Page x:Class="CncStation.Views.WallListPage"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:inspection="clr-namespace:WallInspection.Wpf.Views;assembly=WallInspection.Wpf"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
       xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -28,8 +29,8 @@
 		<local:AuditStatusToLightBrushConverter x:Key="AuditStatusToLightBrushConverter"/>
 		<local:AuditStatusToDarkBrushConverter x:Key="AuditStatusToDarkBrushConverter"/>
 		<local:IsLatestToTextConverter x:Key="IsLatestToTextConverter"/>
-		<local:BoolToVisibilityConverter x:Key="BoolToVisConverter"/>
-		<local:BoolInvertConverter x:Key="BoolInvertConverter"/>
+		<inspection:BoolToVisibilityConverter x:Key="BoolToVisConverter"/>
+		<inspection:BoolInvertConverter x:Key="BoolInvertConverter"/>
 
 		<!-- 优先级 Tag 模板（左侧风格：白底 + 彩色描边 + 彩色文字） -->
 		<DataTemplate x:Key="PriorityTagTemplate">

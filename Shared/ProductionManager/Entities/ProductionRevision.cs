@@ -15,6 +15,7 @@ public sealed class ProductionItemRevision
     public string Reason { get; set; } = "";
     public string SchemaVersion { get; set; } = "";
     public string ContentHash { get; set; } = "";
+    [Column(TypeName = "longtext")] public string? MomJson { get; set; }
     public string BimJson { get; set; } = "";
     public DateTime CreatedAt { get; set; }
 }

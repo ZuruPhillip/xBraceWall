@@ -45,9 +45,6 @@
 
 	<!-- 将 HTML 文件复制到输出目录 -->
 	<ItemGroup>
-		<Content Include="Resources\Htmls\MomWall3D.html">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
-		</Content>
 		<Content Include="Resources\PlcRender.html">
 			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
 		</Content>
@@ -71,7 +68,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <ProjectReference Include="../../Shared/Station.Wpf/Station.Wpf.csproj" />
+	  <ProjectReference Include="../../Shared/WallInspection.Wpf/WallInspection.Wpf.csproj"/>
+    <ProjectReference Include="../../Shared/Station.Wpf/Station.Wpf.csproj" />
 	  <ProjectReference Include="../../Shared/ProductionManager/ProductionManager.csproj" />
 	</ItemGroup>
 

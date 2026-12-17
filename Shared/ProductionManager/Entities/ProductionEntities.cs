@@ -69,6 +69,7 @@ public class WallVersion
     public int VersionNo { get; set; }
     /// <summary>BimJson 的 UTF-8 字节的 SHA-256，小写十六进制。</summary>
     [MaxLength(64)] public string ContentHash { get; set; } = string.Empty;
+    [Column(TypeName = "longtext")] public string? MomJson { get; set; }
     public string BimJson { get; set; } = string.Empty;
     [MaxLength(64)] public string SchemaVersion { get; set; } = string.Empty;
     [MaxLength(64)] public string? Pn { get; set; }

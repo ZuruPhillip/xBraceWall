@@ -11,9 +11,9 @@
   <data name="AppTitle" xml:space="preserve"><value>CNC工站管理系统</value></data>
   <data name="Menu_WallList" xml:space="preserve"><value>墙体清单</value></data>
   <data name="Menu_BimRender" xml:space="preserve"><value>BIM数据渲染</value></data>
-  <data name="Menu_MomRender" xml:space="preserve"><value>MOM数据渲染</value></data>
+
   <data name="Menu_JsonEditor" xml:space="preserve"><value>JSON编辑器</value></data>
-  <data name="Menu_DataCheck" xml:space="preserve"><value>数据预检</value></data>
+
   <data name="Menu_PlcData" xml:space="preserve"><value>PLC指令单元</value></data>
   <data name="Menu_Controller" xml:space="preserve"><value>控制页面</value></data>
   <data name="Menu_ExceptionReport" xml:space="preserve"><value>异常报告</value></data>
@@ -23,11 +23,11 @@
   <!--  Tab 标题                                 -->
   <data name="TabHeader_WallList" xml:space="preserve"><value>墙体清单</value></data>
   <data name="TabHeader_BimRender" xml:space="preserve"><value>BIM模型渲染</value></data>
-  <data name="TabHeader_MomRender" xml:space="preserve"><value>MOM模型渲染</value></data>
+
   <data name="TabHeader_Controller" xml:space="preserve"><value>控制页面</value></data>
   <data name="TabHeader_ExceptionReport" xml:space="preserve"><value>异常报告</value></data>
   <data name="TabHeader_JsonEditor" xml:space="preserve"><value>JSON编辑器</value></data>
-  <data name="TabHeader_DataCheck" xml:space="preserve"><value>数据预检</value></data>
+
   <data name="TabHeader_PlcData" xml:space="preserve"><value>PLC指令单元</value></data>
   <data name="TabHeader_Report" xml:space="preserve"><value>报表分析</value></data>
 
@@ -38,7 +38,7 @@
   <data name="Common_WallId" xml:space="preserve"><value>墙体ID</value></data>
   <data name="Common_Project" xml:space="preserve"><value>项目</value></data>
   <data name="Common_Floor" xml:space="preserve"><value>楼层</value></data>
-  <data name="DetailFormat_Floor" xml:space="preserve"><value>楼层 {0}</value></data>
+
   <data name="Common_Stage" xml:space="preserve"><value>阶段</value></data>
   <data name="Common_Version" xml:space="preserve"><value>版本</value></data>
   <data name="Common_ImportTime" xml:space="preserve"><value>导入时间</value></data>
@@ -194,22 +194,6 @@
   <!-- ══════════════════════════════════════════ -->
   <!--  MomDataRenderPage                        -->
   <!-- ══════════════════════════════════════════ -->
-  <data name="PageTitle_MomRender" xml:space="preserve"><value>MOM 数据渲染</value></data>
-  <data name="Button_LoadMomRender" xml:space="preserve"><value>▶ 加载渲染</value></data>
-  <data name="Toggle_Cavity" xml:space="preserve"><value>腔体</value></data>
-  <data name="Toggle_OriginTransform" xml:space="preserve"><value>原点变换</value></data>
-  <data name="Toggle_Flip" xml:space="preserve"><value>翻面</value></data>
-  <data name="Tooltip_OriginTransform" xml:space="preserve"><value>基于当前MomJsonData数据做旋转和平移变换，方便与原数据对比</value></data>
-  <data name="Tooltip_Flip" xml:space="preserve"><value>基于当前MomJsonData数据绕X轴翻面，重新计算反面坐标</value></data>
-  <data name="Tooltip_LoadMomRender" xml:space="preserve"><value>加载墙体MomJSON数据并渲染3D CSG场景</value></data>
-  <data name="Tooltip_ToggleWallMom" xml:space="preserve"><value>切换墙体主体图层</value></data>
-  <data name="Tooltip_ToggleCavity" xml:space="preserve"><value>切换切削腔体图层</value></data>
-  <data name="Tooltip_ToggleDimMom" xml:space="preserve"><value>切换尺寸标注图层</value></data>
-  <data name="Placeholder_MomTitle" xml:space="preserve"><value>AAC 墙体 CSG 三维渲染</value></data>
-  <data name="Placeholder_MomSubtitle" xml:space="preserve"><value>MOM 数据可视化引擎 · CSG 布尔运算</value></data>
-  <data name="Placeholder_MomHint" xml:space="preserve"><value>输入墙体ID搜索 → 点击「加载渲染」启动 3D 场景</value></data>
-  <data name="StatusBar_MomModule" xml:space="preserve"><value>MOM 渲染模块 v1.0</value></data>
-  <data name="Status_MomReady" xml:space="preserve"><value>就绪 · 请输入墙体ID搜索</value></data>
 
   <!-- ══════════════════════════════════════════ -->
   <!--  ControllerPage                           -->
@@ -275,67 +259,6 @@
   <!-- ══════════════════════════════════════════ -->
   <!--  DataCheckPage                            -->
   <!-- ══════════════════════════════════════════ -->
-  <data name="PageTitle_DataCheck" xml:space="preserve"><value>数据预检</value></data>
-  <data name="Button_StartCheck" xml:space="preserve"><value>执行预检</value></data>
-  <data name="Tab_CheckResults" xml:space="preserve"><value>预检结果</value></data>
-  <data name="Tab_ErrorList" xml:space="preserve"><value>异常清单</value></data>
-  <data name="Tab_History" xml:space="preserve"><value>历史记录</value></data>
-  <data name="Label_Placeholder_WallId" xml:space="preserve"><value>输入墙体Id</value></data>
-  <data name="Score_BimTotal" xml:space="preserve"><value>BIM模型总分</value></data>
-  <data name="Score_MomTotal" xml:space="preserve"><value>MOM模型总分</value></data>
-  <data name="Section_SeverityDistribution" xml:space="preserve"><value>严重等级分布</value></data>
-  <data name="Severity_Critical" xml:space="preserve"><value>致命</value></data>
-  <data name="Severity_Error" xml:space="preserve"><value>错误</value></data>
-  <data name="Severity_Warning" xml:space="preserve"><value>警告</value></data>
-  <data name="Severity_Info" xml:space="preserve"><value>提示</value></data>
-  <data name="GroupBox_BimFeatureStats" xml:space="preserve"><value>BIM模型特征分类统计</value></data>
-  <data name="GroupBox_MomFeatureStats" xml:space="preserve"><value>MOM模型特征分类统计</value></data>
-  <data name="GroupBox_FailedFeatures" xml:space="preserve"><value>不通过特征（存在致命/错误）</value></data>
-  <data name="Text_NoFailedFeatures" xml:space="preserve"><value>全部特征均通过校验</value></data>
-  <data name="Filter_BlockingOnly" xml:space="preserve"><value>仅阻断项</value></data>
-  <data name="Label_BimSource" xml:space="preserve"><value>BIM</value></data>
-  <data name="Label_MomSource" xml:space="preserve"><value>MOM</value></data>
-  <data name="Column_FeatureName" xml:space="preserve"><value>特征名称</value></data>
-  <data name="Column_CheckItems" xml:space="preserve"><value>检查项</value></data>
-  <data name="Column_Score" xml:space="preserve"><value>得分</value></data>
-  <data name="Column_Result" xml:space="preserve"><value>结果</value></data>
-  <data name="Column_Classification" xml:space="preserve"><value>分类</value></data>
-  <data name="Column_FeatureCategory" xml:space="preserve"><value>特征类别</value></data>
-  <data name="Column_ErrorCode" xml:space="preserve"><value>错误码</value></data>
-  <data name="Column_DescriptionCn" xml:space="preserve"><value>中文描述</value></data>
-  <data name="Column_DescriptionEn" xml:space="preserve"><value>英文描述</value></data>
-  <data name="Column_CheckTime" xml:space="preserve"><value>检查时间</value></data>
-  <data name="Column_BimScore" xml:space="preserve"><value>BIM模型得分</value></data>
-  <data name="Column_MomScore" xml:space="preserve"><value>MOM模型得分</value></data>
-  <data name="Column_ErrorCount" xml:space="preserve"><value>异常数</value></data>
-  <data name="Column_Operator" xml:space="preserve"><value>操作员</value></data>
-  <data name="Button_LoadHistory" xml:space="preserve"><value>加载历史记录</value></data>
-  <data name="Button_Compare" xml:space="preserve"><value>对比</value></data>
-  <data name="GroupBox_DiffCompare" xml:space="preserve"><value>差异对比</value></data>
-  <data name="Label_SelectTwoRecords" xml:space="preserve"><value>选择两次记录进行对比：</value></data>
-  <data name="Label_Vs" xml:space="preserve"><value> vs </value></data>
-  <data name="GroupBox_NewErrors" xml:space="preserve"><value>新增异常</value></data>
-  <data name="GroupBox_FixedErrors" xml:space="preserve"><value>已修复异常</value></data>
-  <data name="GroupBox_PersistentErrors" xml:space="preserve"><value>仍存在异常</value></data>
-  <data name="Section_BatchCheck" xml:space="preserve"><value>批量预检</value></data>
-  <data name="Label_ProjectNumber" xml:space="preserve"><value>项目号</value></data>
-  <data name="Label_BatchFloor" xml:space="preserve"><value>楼层</value></data>
-  <data name="Label_BatchVersion" xml:space="preserve"><value>版本</value></data>
-  <data name="Placeholder_LeaveEmpty" xml:space="preserve"><value>留空表示不限</value></data>
-  <data name="Button_StartBatchCheck" xml:space="preserve"><value>开始批量预检</value></data>
-  <data name="Section_TopProblemWalls" xml:space="preserve"><value>问题墙体 Top 榜</value></data>
-  <data name="Button_ExportBatchReport" xml:space="preserve"><value>导出批量报告</value></data>
-  <data name="Button_ExportPdf" xml:space="preserve"><value>导出 PDF 报告</value></data>
-  <data name="Button_ExportExcel" xml:space="preserve"><value>导出 Excel 报告</value></data>
-  <data name="Filter_All" xml:space="preserve"><value>全部</value></data>
-  <data name="CheckResult_Pass" xml:space="preserve"><value>✓ 通过</value></data>
-  <data name="CheckResult_Fail" xml:space="preserve"><value>✗ 失败</value></data>
-  <data name="CheckStatus_Passed" xml:space="preserve"><value>通过</value></data>
-  <data name="CheckStatus_Failed" xml:space="preserve"><value>未通过</value></data>
-  <data name="BatchFilter_LatestVersion" xml:space="preserve"><value>最新版本</value></data>
-  <data name="BatchFilter_AllVersion" xml:space="preserve"><value>全部版本</value></data>
-  <data name="Column_Level" xml:space="preserve"><value>等级</value></data>
-  <data name="Column_Status" xml:space="preserve"><value>状态</value></data>
 
   <!-- ══════════════════════════════════════════ -->
   <!--  PlcDataPage                              -->
@@ -387,19 +310,7 @@
   <!-- ══════════════════════════════════════════ -->
   <!--  状态消息（代码中动态使用）                -->
   <!-- ══════════════════════════════════════════ -->
-  <data name="Status_SearchingWall" xml:space="preserve"><value>🔍 正在搜索墙体...</value></data>
-  <data name="Status_FoundWall" xml:space="preserve"><value>✅ 找到墙体: {0}</value></data>
-  <data name="Status_WallNotFound" xml:space="preserve"><value>⚠️ 未匹配到墙体记录</value></data>
-  <data name="Status_SearchFailed" xml:space="preserve"><value>❌ 搜索失败: {0}</value></data>
-  <data name="Status_EnterWallId" xml:space="preserve"><value>⚠️ 请输入墙体ID</value></data>
-  <data name="Status_NoWallToLoad" xml:space="preserve"><value>⚠️ 请先搜索并找到墙体</value></data>
-  <data name="Status_PageReady" xml:space="preserve"><value>✅ 渲染页面已就绪</value></data>
-  <data name="CheckStatus_Ready" xml:space="preserve"><value>就绪</value></data>
-  <data name="CheckStatus_Searching" xml:space="preserve"><value>搜索中...</value></data>
-  <data name="CheckStatus_NotFound" xml:space="preserve"><value>未找到墙体：{0}</value></data>
-  <data name="CheckStatus_Found" xml:space="preserve"><value>已找到墙体，可以执行预检</value></data>
-  <data name="CheckStatus_Checking" xml:space="preserve"><value>正在执行数据预检...</value></data>
-  <data name="CheckStatus_CheckFailed" xml:space="preserve"><value>预检失败：{0}</value></data>
+
   <data name="JsonStatus_Loading" xml:space="preserve"><value>正在加载...</value></data>
   <data name="JsonStatus_LoadSuccess" xml:space="preserve"><value>加载成功 - {0} / 楼层 {1}</value></data>
   <data name="JsonStatus_Empty" xml:space="preserve"><value>BimJson 为空，请导入或手动输入 JSON 数据</value></data>
@@ -407,12 +318,10 @@
   <data name="JsonStatus_LoadFailed" xml:space="preserve"><value>加载失败: {0}</value></data>
   <data name="Msg_Title_Warning" xml:space="preserve"><value>查询失败</value></data>
   <data name="Msg_Title_DataIncomplete" xml:space="preserve"><value>数据不完整</value></data>
-  <data name="Msg_NotFound" xml:space="preserve"><value>未找到墙体：{0}</value></data>
-  <data name="Msg_SearchFailed" xml:space="preserve"><value>搜索失败：{0}</value></data>
-  <data name="Msg_CheckFailed" xml:space="preserve"><value>预检执行失败：{0}</value></data>
+
   <data name="Msg_WallNotFound" xml:space="preserve"><value>未找到墙体 "{0}"，请检查墙体ID是否正确。</value></data>
   <data name="Status_BimModelLoaded" xml:space="preserve"><value>✅ AAC墙体3D渲染模型加载完成</value></data>
-  <data name="Status_MomModelLoaded" xml:space="preserve"><value>✅ MOM墙体CSG 3D渲染模型加载完成</value></data>
+
   <data name="Dlg_RenameWallTitle" xml:space="preserve"><value>修改墙体名称</value></data>
   <data name="Dlg_RenameWallPrompt" xml:space="preserve"><value>墙体ID: {0}
 请输入新的墙体名称:</value></data>
@@ -489,7 +398,7 @@
   <!--  ManualWallCreatePage · 表单校验           -->
   <!-- ══════════════════════════════════════════ -->
   <data name="Auth_LoginProduct" xml:space="preserve"><value>CNC 工位</value></data>
-  <data name="Production_NewVersion" xml:space="preserve"><value>新版本待审核</value></data>
+
   <data name="Production_ImportResult" xml:space="preserve"><value>新增墙体 {0}，新版本 {1}，未变化 {2}，跳过 {3}，失败 {4}。</value></data>
   <data name="Production_SelectWalls" xml:space="preserve"><value>请先选择墙体。</value></data>
   <data name="Production_ConfirmRelease" xml:space="preserve"><value>发布所选 {0} 面墙的最新版本？已有版本开工后无法替换。</value></data>

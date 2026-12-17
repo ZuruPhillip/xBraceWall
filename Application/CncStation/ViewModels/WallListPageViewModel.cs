@@ -717,7 +717,7 @@ namespace CncStation.ViewModels
 
             _mainPageViewModel.AddOrActivateTab("MomDataRenderPage", onPageCreated: page =>
             {
-                if (page is Views.MomDataRenderPage momPage && momPage.DataContext is MomDataRenderViewModel vm)
+                if (page is WallInspection.Wpf.Views.MomDataRenderPage momPage && momPage.DataContext is WallInspection.Wpf.ViewModels.MomDataRenderViewModel vm)
                 {
                     _ = vm.SearchAndLoadAsync(item.Id, item.WallId);
                 }

@@ -1,17 +1,19 @@
 using Station.Localization;
 using CncStation.Models.Enums;
 using CncStation.Services.DataCheck;
-using CncStation.ViewModels;
+using WallInspection.Wpf.ViewModels;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media;
 
-namespace CncStation.Views
+namespace WallInspection.Wpf.Views
 {
-    public partial class DataCheckPage : System.Windows.Controls.Page
+    public partial class DataCheckPage : System.Windows.Controls.Page, IDisposable
     {
         private readonly DataCheckViewModel _viewModel;
+
+        public void Dispose() => _viewModel.Dispose();
 
         public DataCheckPage(DataCheckViewModel viewModel)
         {
@@ -106,7 +108,7 @@ namespace CncStation.Views
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
-            if (value is Models.Dtos.FeatureCategoryResult result)
+            if (value is CncStation.Models.Dtos.FeatureCategoryResult result)
             {
                 bool isEn = LocalizationService.Instance.CurrentLanguage.StartsWith("en");
                 return isEn ? result.CategoryNameEn : result.CategoryNameCn;

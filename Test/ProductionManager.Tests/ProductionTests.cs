@@ -380,7 +380,8 @@ public sealed class ProductionTests : IAsyncLifetime
         var schema = (await reader.ReadToEndAsync()).Replace(((char)96).ToString(), "");
         await using var db = _factory.CreateDbContext();
         using var delta=new StreamReader(typeof(Station.StationOptions).Assembly.GetManifestResourceStream("TaskRevisions.sql")!);
-        var changes=await delta.ReadToEndAsync();
+        using var mom = new StreamReader(typeof(Station.StationOptions).Assembly.GetManifestResourceStream("WallMomModels.sql")!);
+        var changes=await delta.ReadToEndAsync() + "\n" + await mom.ReadToEndAsync();
         foreach (var table in db.Model.GetRelationalModel().Tables)
         {
             var match = Regex.Match(schema, @"CREATE TABLE IF NOT EXISTS " + table.Name + @" \((.*?)\) ENGINE=InnoDB;", RegexOptions.Singleline);

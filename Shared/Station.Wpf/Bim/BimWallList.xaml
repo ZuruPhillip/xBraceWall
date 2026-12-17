@@ -28,6 +28,7 @@
             <TextBlock Text="{l:Loc Common_WallId}" VerticalAlignment="Center"/>
             <TextBox x:Name="Wall" Width="160" Margin="4,0,12,0"/>
             <Button Content="{l:Loc Bim_Search}" Click="Search" Padding="10,3"/>
+            <Button x:Name="ConvertButton" Content="{l:Loc WallModel_Convert}" Click="ConvertSelection" Margin="6,0" Padding="10,3" Visibility="Collapsed"/>
             <StackPanel x:Name="TaskActions" Orientation="Horizontal" Visibility="Collapsed">
                 <Button Name="ClaimButton" Content="领取" Click="Claim"/><Button Name="FinishButton" Content="完成本站任务" Click="Finish"/><Button Name="EditButton" Content="手动编辑" Click="Edit"/>
                 <Button Name="VerifyButton" Content="登记停机核实" Click="Verify"/><Button Name="CheckButton" Content="执行预检" Click="Check"/>
@@ -35,7 +36,15 @@
         </WrapPanel>
         <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="4" TextWrapping="Wrap"/>
         <DataGrid x:Name="Rows" IsReadOnly="True" AutoGenerateColumns="False" CanUserAddRows="False"
-                  SelectionMode="Single" MouseDoubleClick="DoubleClick">
+                  SelectionMode="Single" MouseDoubleClick="DoubleClick" ContextMenuOpening="OpenRowMenu">
+            <DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem x:Name="ConvertItem" Header="{l:Loc WallModel_Convert}" Click="ConvertRow"/>
+                    <MenuItem x:Name="BimItem" Header="{l:Loc WallModel_OpenBim}" Click="OpenBim"/>
+                    <MenuItem x:Name="MomItem" Header="{l:Loc WallModel_OpenMom}" Click="OpenMom"/>
+                    <MenuItem Header="{l:Loc WallModel_Copy}" Click="CopyWallId"/>
+                </ContextMenu>
+            </DataGrid.ContextMenu>
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{l:Loc Common_Project}" Binding="{Binding Project}" Width="2*"/>
                 <DataGridTextColumn Header="{l:Loc Common_WallId}" Binding="{Binding WallCode}" Width="3*"/>

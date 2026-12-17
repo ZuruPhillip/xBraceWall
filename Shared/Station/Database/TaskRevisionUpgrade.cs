@@ -8,9 +8,10 @@ namespace Station.Database;
 internal static class TaskRevisionUpgrade
 {
     internal const string Name = "production_task_revisions_1";
-    internal static async Task RunAsync(MySqlConnection connection, bool initialize, CancellationToken ct)
+    internal const string MomModels = "wall_mom_models_1";
+    internal static async Task RunAsync(MySqlConnection connection, bool initialize, CancellationToken ct, string module = Name)
     {
-        using var reader = new StreamReader(typeof(TaskRevisionUpgrade).Assembly.GetManifestResourceStream("TaskRevisions.sql")!);
+        using var reader = new StreamReader(typeof(TaskRevisionUpgrade).Assembly.GetManifestResourceStream(module == Name ? "TaskRevisions.sql" : "WallMomModels.sql")!);
         var sql = (await reader.ReadToEndAsync(ct)).Replace("\r\n","\n");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
         async Task<object?> Query(string command, params (string Name, object Value)[] args)
@@ -19,10 +20,10 @@ internal static class TaskRevisionUpgrade
             foreach (var arg in args) q.Parameters.AddWithValue(arg.Name,arg.Value);
             return await q.ExecuteScalarAsync(ct);
         }
-        var prior = await Query("SELECT checksum FROM schema_migration_history WHERE module_name=@n",("@n",Name));
-        if (prior != null && !Equals(prior,hash)) throw new InvalidOperationException("生产修订迁移校验和不一致。");
-        bool done = Convert.ToInt32(await Query("SELECT succeeded FROM schema_migration_history WHERE module_name=@n",("@n",Name))) == 1;
-        if (!done && !initialize) throw new InvalidOperationException("需要先升级生产任务修订结构。");
+        var prior = await Query("SELECT checksum FROM schema_migration_history WHERE module_name=@n",("@n",module));
+        if (prior != null && !Equals(prior,hash)) throw new InvalidOperationException($"结构升级 {module} 校验和不一致。");
+        bool done = Convert.ToInt32(await Query("SELECT succeeded FROM schema_migration_history WHERE module_name=@n",("@n",module))) == 1;
+        if (!done && !initialize) throw new InvalidOperationException($"请先执行结构升级 {module}。");
         var steps = Regex.Matches(sql,@"(?ms)^-- (table|column|index) (\w+)(?: (\w+))?\n(.*?;)(?=\s*(?:^-- |\z))");
         foreach (Match step in steps)
         {
@@ -35,11 +36,11 @@ internal static class TaskRevisionUpgrade
             await Query(step.Groups[4].Value);
         }
         if (done) return;
-        await Query("""
+        if (module == Name) await Query("""
             UPDATE process_task t SET legacy_review_required=1 WHERE t.wall_version_id IS NOT NULL AND t.status IN (1,2)
             AND (t.started_at IS NOT NULL OR t.status=2 OR EXISTS (SELECT 1 FROM opc_write_record o JOIN cnc_wall c ON c.id=o.wall_id
             WHERE o.process_task_id=t.id OR (o.process_task_id IS NULL AND c.central_version_id=t.wall_version_id AND t.process_code=7)));
             """);
-        await Query("INSERT INTO schema_migration_history VALUES(@n,1,@hash,UTC_TIMESTAMP(6),1)",("@n",Name),("@hash",hash));
+        await Query("INSERT INTO schema_migration_history VALUES(@n,1,@hash,UTC_TIMESTAMP(6),1)",("@n",module),("@hash",hash));
     }
 }

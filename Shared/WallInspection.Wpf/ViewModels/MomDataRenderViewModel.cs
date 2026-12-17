@@ -15,7 +15,7 @@ using System.Threading;
 using System.Windows;
 using System.Windows.Input;
 
-namespace CncStation.ViewModels
+namespace WallInspection.Wpf.ViewModels
 {
     /// <summary>
     /// MomDataRenderPage 的 ViewModel
@@ -24,6 +24,8 @@ namespace CncStation.ViewModels
     /// </summary>
     public partial class MomDataRenderViewModel : ObservableObject
     {
+        private readonly ProductionManager.Services.BimWallReader _versions;
+        private readonly WallModelActions _models;
         private readonly IWallAppService _wallAppService;
         private readonly ILogger<MomDataRenderViewModel> _logger;
 
@@ -31,8 +33,9 @@ namespace CncStation.ViewModels
 
         public MomDataRenderViewModel(
             IWallAppService wallAppService,
-            ILogger<MomDataRenderViewModel> logger)
+            ILogger<MomDataRenderViewModel> logger, ProductionManager.Services.BimWallReader versions, WallModelActions models)
         {
+            (_versions, _models) = (versions, models);
             _wallAppService = wallAppService;
             _logger = logger;
 
@@ -287,6 +290,7 @@ namespace CncStation.ViewModels
         //  墙体搜索（按 WallId + 最新版本）
         // ══════════════════════════════════════════
 
+        private int _selectionRequest;
         private async Task SearchWallAsync()
         {
             if (string.IsNullOrWhiteSpace(SearchWallId))
@@ -295,12 +299,28 @@ namespace CncStation.ViewModels
                 return;
             }
 
+            var request = ++_selectionRequest;
             IsLoading = true;
             FoundWall = null;
             StatusMessage = LocalizationService.Instance["Status_SearchingWall"];
 
             try
             {
+                var matches = await _versions.ListAsync(false, wall: SearchWallId.Trim(), preview: true);
+                if (request != _selectionRequest) return;
+                if (matches.Count > 1)
+                {
+                    StatusMessage = LocalizationService.Instance["WallModel_Ambiguous"];
+                    return;
+                }
+                if (matches.Count == 1)
+                {
+                    var model = await _models.ReadMomAsync(matches[0]);
+                    if (request != _selectionRequest) return;
+                    FoundWall = model;
+                    StatusMessage = string.Format(LocalizationService.Instance["Status_FoundWall"], FoundWall.WallId);
+                    return;
+                }
                 var input = new WallQueryInput
                 {
                     WallId = SearchWallId.Trim(),
@@ -313,6 +333,7 @@ namespace CncStation.ViewModels
 
                 await Application.Current.Dispatcher.InvokeAsync(() =>
                 {
+                    if (request != _selectionRequest) return;
                     if (result.TotalCount > 0 && result.Items.Count > 0)
                     {
                         FoundWall = result.Items[0];
@@ -326,12 +347,13 @@ namespace CncStation.ViewModels
             }
             catch (Exception ex)
             {
+                if (request != _selectionRequest) return;
                 _logger.LogError(ex, "搜索墙体失败");
                 StatusMessage = string.Format(LocalizationService.Instance["Status_SearchFailed"], ex.Message);
             }
             finally
             {
-                IsLoading = false;
+                if (request == _selectionRequest) IsLoading = false;
             }
         }
 
@@ -360,6 +382,14 @@ namespace CncStation.ViewModels
         //  数据加载与渲染（核心管道）
         // ══════════════════════════════════════════
 
+        public Task ShowModelAsync(WallDetailDto detail)
+        {
+            ++_selectionRequest;
+            SearchWallId = detail.WallId;
+            FoundWall = detail;
+            return LoadRenderAsync();
+        }
+
         private async Task LoadRenderAsync()
         {
             if (FoundWall == null)
@@ -381,7 +411,9 @@ namespace CncStation.ViewModels
             try
             {
                 _logger.LogInformation("加载墙体详情: WallId={WallId}", FoundWall.WallId);
-                var detail = await _wallAppService.GetDetailAsync(FoundWall.Id);
+                var selected = FoundWall;
+                var detail = selected as WallDetailDto ?? await _wallAppService.GetDetailAsync(selected.Id);
+                if (!ReferenceEquals(selected, FoundWall)) return;
 
                 if (detail == null || string.IsNullOrWhiteSpace(detail.MomJsonData))
                 {

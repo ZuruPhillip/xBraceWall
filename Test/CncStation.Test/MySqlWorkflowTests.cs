@@ -11,6 +11,8 @@ using Station.Extensions;
 using Station.Security;
 using Station.Services.Application;
 using Station.Services.OpcUa;
+using Station.Wpf.ProjectManagement;
+using WallInspection.Wpf;
 using Xunit;
 
 namespace CncStation.Test;
@@ -114,7 +116,10 @@ public sealed class MySqlWorkflowTests
         Assert.Equal(ProcessTaskStatus.Completed,(await tasks.SingleAsync(t => t.ProcessCode==ProcessCode.Cnc)).Status);
         Assert.Equal(1,await jobs.MachiningRecords.CountAsync());
 
-        const string design = """{"schema":"v0.0.0","id":"W2","coreThickness":200,"aacWallElevation":{"contour":[{"x":0,"y":0},{"x":100,"y":0},{"x":0,"y":100}]}}""";
+        var fixture = Newtonsoft.Json.Linq.JObject.Parse(await System.IO.File.ReadAllTextAsync(
+            System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "Wall1.mjson")));
+        fixture["id"] = "W2";
+        var design = fixture.ToString();
         var secondImport = await importer.ImportWallAsync("integration","W2",1,design);
         Assert.Empty(secondImport.Errors);
         var secondOrder = await db.Orders.SingleAsync(o=>o.OrderNo==secondImport.OrderNo);
@@ -141,6 +146,37 @@ public sealed class MySqlWorkflowTests
         Assert.Equal(json.ToString(),projection.BimJsonData);
         Assert.Equal(design,version.BimJson);
         Assert.Equal(DispatchStatus.Unknown,(await db.Dispatches.SingleAsync(d=>d.Id==dispatch)).Status);
+        // Read and inspect the same effective wall from the project client's service graph.
+        var project = new ServiceCollection();
+        project.AddLogging().AddSingleton<IConfiguration>(config);
+        project.AddXBraceStation<CncDbContext>(config, options with { Name = "ProjectManagement" });
+        project.AddXBraceProduction(config, ProcessCode.Cnc);
+        project.AddProjectManagement();
+        project.AddWallInspection();
+        await using var projectProvider = project.BuildServiceProvider();
+        foreach (var hosted in projectProvider.GetServices<IHostedService>()) await hosted.StartAsync(default);
+        await using var projectScope = projectProvider.CreateAsyncScope();
+        var servicesForProject = projectScope.ServiceProvider;
+        servicesForProject.GetRequiredService<WorkstationSession>().Start(user);
+        var wall = await servicesForProject.GetRequiredService<IWallAppService>().GetDetailAsync(projection.Id);
+        Assert.NotNull(wall);
+        var reader = sp.GetRequiredService<BimWallReader>();
+        var designRow = (await reader.ListAsync(false, "integration", "W2")).Single();
+        var taskRow = (await reader.ListAsync(true, "integration", "W2")).Single();
+        var projectModels = servicesForProject.GetRequiredService<WallModelActions>();
+        var cncModels = sp.GetRequiredService<WallModelActions>();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => projectModels.ReadMomAsync(designRow));
+        await projectModels.ConvertAsync(designRow);
+        Assert.Contains("W2", (await cncModels.ReadMomAsync(designRow)).MomJsonData);
+        Assert.Null(await db.Revisions.Where(r => r.Id == revision).Select(r => r.MomJson).SingleAsync());
+        await cncModels.ConvertAsync(taskRow);
+        Assert.Contains("W2", (await projectModels.ReadMomAsync(taskRow)).MomJsonData);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => cncModels.ConvertAsync(taskRow with { RevisionId = null }));
+        Assert.Null(await jobs.Walls.Where(w => w.Id == projection.Id).Select(w => w.MomJsonData).SingleAsync());
+        Assert.Equal(ProcessTaskStatus.InProgress, await queue.Select(t => t.Status).SingleAsync());
+        var checker = servicesForProject.GetRequiredService<CncStation.Services.DataCheck.IDataCheckService>();
+        await checker.CheckSingleWallAsync(projection.Id, user.Username);
+        Assert.NotEmpty(await sp.GetRequiredService<CncStation.Services.DataCheck.IDataCheckService>().GetHistoryAsync(projection.Id));
     }
 
     // WPF constructs controls on an STA thread. No window or equipment connection is needed.

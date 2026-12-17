@@ -14,9 +14,10 @@ public partial class App : Application
     public App()
     {
         var options = new StationOptions("ProjectManagement",new ResourceManager("ProjectManagement.Resources.Strings",typeof(App).Assembly));
-        runtime = StationRuntime.Create<ProjectDbContext>(this,options,(s,c)=>{
+        runtime = StationRuntime.Create<CncStation.EntityFrameworkCore.CncDbContext>(this,options,(s,c)=>{
             s.AddXBraceProduction(c,ProcessCode.Cnc);
             s.AddProjectManagement();
+            WallInspection.Wpf.InspectionRegistration.AddWallInspection(s);
         }, projectOnly:true);
     }
     protected override async void OnStartup(StartupEventArgs e) { base.OnStartup(e); await runtime.StartAsync(e.Args); }

@@ -66,10 +66,17 @@ public sealed class BimWallReader(IDbContextFactory<ProductionDbContext> factory
         if(row.TaskId==null) return await ReadAsync(row.VersionId,ct);
         await actor.RequireAsync(Permission.Preview);
         await using var db=await factory.CreateDbContextAsync(ct);
-        var current=(await Query(db,true,row.Project,row.WallCode).ToListAsync(ct)).Single(r=>r.VersionId==row.VersionId);
-        if(current.RevisionId!=row.RevisionId || current.TaskId!=row.TaskId) throw new InvalidOperationException("任务已更新，请刷新清单。");
-        if(current.RevisionId is long id) return await db.Revisions.Where(r=>r.Id==id).Select(r=>r.BimJson).SingleAsync(ct);
+        await ValidateSelectionAsync(db,row,ct);
+        if(row.RevisionId is long id) return await db.Revisions.Where(r=>r.Id==id).Select(r=>r.BimJson).SingleAsync(ct);
         return await ReadAsync(row.VersionId,ct);
+    }
+
+    public async Task ValidateSelectionAsync(ProductionDbContext db, BimWallRow row, CancellationToken ct = default)
+    {
+        if (row.TaskId == null && row.RevisionId == null) return;
+        var visible = await Query(db, true, row.Project, row.WallCode).ToListAsync(ct);
+        if (!visible.Any(r => r.VersionId == row.VersionId && r.TaskId == row.TaskId && r.RevisionId == row.RevisionId))
+            throw new InvalidOperationException("任务已更新，请刷新清单。");
     }
 
     public async Task<string> ReadAsync(long versionId, CancellationToken ct = default)

@@ -29,12 +29,13 @@ public partial class BimWallList : UserControl
         public string AuditText => LocalizationService.Instance["Bim_" + Row.Audit];
     }
 
-    public BimWallList(BimWallReader reader, MainPageViewModel tabs, WorkstationSession session, IProcessTaskService? tasks=null, TaskRevisionService? revisions=null, IStationTaskCheck? checker=null)
+    public BimWallList(BimWallReader reader, MainPageViewModel tabs, WorkstationSession session, IProcessTaskService? tasks=null, TaskRevisionService? revisions=null, IStationTaskCheck? checker=null, IWallModelActions? models=null)
     {
         (_tasks,_revisions,_checker)=(tasks,revisions,checker);
         _reader = reader;
         _tabs = tabs;
         _session = session;
+        _models = models;
         InitializeComponent();
         Size.ItemsSource = new[] { 10, 20, 50, 100 };
         Size.SelectedItem = 20;
@@ -93,6 +94,7 @@ public partial class BimWallList : UserControl
     }
     private async Task RefreshAsync(int page)
     {
+        ConvertButton.Visibility = _models != null && _session.Allows(Permission.EditWall) && _session.Allows(Permission.Preview) ? Visibility.Visible : Visibility.Collapsed;
         TaskActions.Visibility = Tasks.IsChecked==true ? Visibility.Visible : Visibility.Collapsed;
         EditButton.IsEnabled=_session.Allows(Permission.EditWall);
         ClaimButton.IsEnabled=VerifyButton.IsEnabled=_session.Allows(Permission.Control);
@@ -115,6 +117,74 @@ public partial class BimWallList : UserControl
         }
         catch (Exception ex) { if (id == _request) Status.Text = ex.Message; }
     }
+    private readonly IWallModelActions? _models;
+    private BimWallRow? _contextRow;
+
+    private void OpenRowMenu(object sender, ContextMenuEventArgs e)
+    {
+        var container = e.CursorLeft == -1 && e.CursorTop == -1
+            ? Rows.ItemContainerGenerator.ContainerFromItem(Rows.SelectedItem) as DataGridRow
+            : ItemsControl.ContainerFromElement(Rows, e.OriginalSource as DependencyObject) as DataGridRow;
+        _contextRow = (container?.Item as DisplayRow)?.Row;
+        if (_models == null || _contextRow == null) { e.Handled = true; return; }
+        Rows.SelectedItem = container!.Item;
+        ConvertItem.IsEnabled = _session.Allows(Permission.EditWall) && _session.Allows(Permission.Preview);
+        BimItem.IsEnabled = MomItem.IsEnabled = _session.Allows(Permission.Preview);
+    }
+
+    private async Task ConvertRowsAsync(BimWallRow[] rows)
+    {
+        if (_models == null) return;
+        var loc = LocalizationService.Instance;
+        if (rows.Length == 0) { Status.Text = loc["WallModel_Select"]; return; }
+        IsEnabled = false;
+        try
+        {
+            var errors = new List<string>();
+            foreach (var row in rows)
+            {
+                Status.Text = $"{loc["WallModel_Convert"]} · {row.Project} / {row.WallCode}";
+                try { await _models.ConvertAsync(row); }
+                catch (Exception ex) { errors.Add($"{row.Project} / {row.WallCode} · {ex.GetBaseException().Message}"); }
+            }
+            Status.Text = string.Join(Environment.NewLine, new[] { string.Format(loc["WallModel_Result"], rows.Length - errors.Count, rows.Length) }.Concat(errors));
+        }
+        finally { IsEnabled = true; }
+    }
+    private async void ConvertSelection(object sender, RoutedEventArgs e)
+    {
+        var rows = Rows.Items.OfType<DisplayRow>().Where(r => r.Check.Value).Select(r => r.Row).ToArray();
+        if (rows.Length == 0 && Rows.SelectedItem is DisplayRow selected) rows = [selected.Row];
+        await ConvertRowsAsync(rows);
+    }
+    private async void ConvertRow(object sender, RoutedEventArgs e)
+    {
+        if (_contextRow is {} row) await ConvertRowsAsync([row]);
+    }
+    private void OpenBim(object sender, RoutedEventArgs e)
+    {
+        if (_contextRow is {} row) PreviewRow(row);
+    }
+    private async void OpenMom(object sender, RoutedEventArgs e)
+    {
+        if (_contextRow is not {} row || _models == null) return;
+        IsEnabled = false;
+        try { await _models.OpenMomAsync(row, _tabs); }
+        catch (Exception ex) { Status.Text = ex.GetBaseException().Message; }
+        finally { IsEnabled = true; }
+    }
+    private void CopyWallId(object sender, RoutedEventArgs e)
+    {
+        if (_contextRow is not {} row) return;
+        try { Clipboard.SetText(row.WallCode); }
+        catch (System.Runtime.InteropServices.ExternalException ex) { Status.Text = ex.Message; }
+    }
+    private void PreviewRow(BimWallRow row)
+    {
+        if (_session.Allows(Permission.Preview))
+            _tabs.AddOrActivateTab(nameof(BimDataRenderPage), p => _ = ((BimDataRenderPage)p).ShowAsync(row));
+    }
+
     private void DoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (checks != null && Rows.CurrentColumn == Rows.Columns[0]) return;
@@ -122,8 +192,7 @@ public partial class BimWallList : UserControl
     }
     private void Preview()
     {
-        if (Rows.SelectedItem is DisplayRow selected && _session.Allows(Permission.Preview))
-            _tabs.AddOrActivateTab(nameof(BimDataRenderPage), p => _ = ((BimDataRenderPage)p).ShowAsync(selected.Row));
+        if (Rows.SelectedItem is DisplayRow selected) PreviewRow(selected.Row);
     }
 }
 public sealed class StationWorkPage : Page

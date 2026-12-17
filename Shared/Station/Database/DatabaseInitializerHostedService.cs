@@ -80,7 +80,7 @@ public static class UnifiedDatabase
         await using (var manifest = new MySqlCommand("SELECT module_name FROM schema_migration_history",server))
         await using (var rows = await manifest.ExecuteReaderAsync(ct))
             while (await rows.ReadAsync(ct))
-                if (rows.GetString(0) != TaskRevisionUpgrade.Name && rows.GetString(0) != "legacy_data" && !scripts.Contains(rows.GetString(0)) && !scripts.Any(n => "v2."+n == rows.GetString(0)) && rows.GetString(0)!="column_upgrade")
+                if (rows.GetString(0) != TaskRevisionUpgrade.Name && rows.GetString(0) != TaskRevisionUpgrade.MomModels && rows.GetString(0) != "legacy_data" && !scripts.Contains(rows.GetString(0)) && !scripts.Any(n => "v2."+n == rows.GetString(0)) && rows.GetString(0)!="column_upgrade")
                     throw new InvalidOperationException("数据库结构版本高于客户端。");
         foreach (var script in scripts)
         {
@@ -150,5 +150,6 @@ public static class UnifiedDatabase
             await Execute("UPDATE schema_migration_history SET succeeded=1,executed_at=UTC_TIMESTAMP(6) WHERE module_name=@name", ("@name", "v2."+script));
         }
         await TaskRevisionUpgrade.RunAsync(server, initialize, ct);
+        await TaskRevisionUpgrade.RunAsync(server, initialize, ct, TaskRevisionUpgrade.MomModels);
     }
 }

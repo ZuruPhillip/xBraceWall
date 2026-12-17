@@ -1,10 +1,10 @@
 using Station.Localization;
-using CncStation.ViewModels;
+using WallInspection.Wpf.ViewModels;
 using Microsoft.Web.WebView2.Core;
 using System.Windows;
 using System.Windows.Controls;
 
-namespace CncStation.Views
+namespace WallInspection.Wpf.Views
 {
     /// <summary>
     /// MomDataRenderPage.xaml 的交互逻辑
@@ -61,7 +61,7 @@ namespace CncStation.Views
             };
 
             // 初始化 WebView2 运行时
-            InitializeWebViewAsync();
+            Loaded += FirstLoaded;
 
             // 订阅语言切换事件，同步 HTML 3D 视图语言
             LocalizationService.Instance.CultureChanged += OnCultureChanged;
@@ -78,8 +78,10 @@ namespace CncStation.Views
         }
 
         /// <summary>异步初始化 WebView2 CoreWebView2 环境</summary>
-        private async void InitializeWebViewAsync()
+        private async void FirstLoaded(object sender, RoutedEventArgs args)
         {
+            Loaded -= FirstLoaded;
+            if (_disposed) return;
             try
             {
                 await MomWebView.EnsureCoreWebView2Async(null);

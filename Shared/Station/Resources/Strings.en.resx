@@ -1099,4 +1099,311 @@
   <data name="Manual_Val_RebarVerticalSameZ" xml:space="preserve">
     <value>{0} (vertical): start and end Z cannot be equal</value>
   </data>
+<data name="Menu_MomRender" xml:space="preserve">
+    <value>MOM Render</value>
+  </data>
+<data name="Menu_DataCheck" xml:space="preserve">
+    <value>Data Check</value>
+  </data>
+<data name="TabHeader_MomRender" xml:space="preserve">
+    <value>MOM Model Render</value>
+  </data>
+<data name="TabHeader_DataCheck" xml:space="preserve">
+    <value>Data Check</value>
+  </data>
+<data name="DetailFormat_Floor" xml:space="preserve">
+    <value>Floor {0}</value>
+  </data>
+<data name="PageTitle_MomRender" xml:space="preserve">
+    <value>MOM Data Render</value>
+  </data>
+<data name="Button_LoadMomRender" xml:space="preserve">
+    <value>▶ Load Render</value>
+  </data>
+<data name="Toggle_Cavity" xml:space="preserve">
+    <value>Cavity</value>
+  </data>
+<data name="Toggle_OriginTransform" xml:space="preserve">
+    <value>Origin Transform</value>
+  </data>
+<data name="Toggle_Flip" xml:space="preserve">
+    <value>Flip</value>
+  </data>
+<data name="Tooltip_OriginTransform" xml:space="preserve">
+    <value>Rotate and translate based on current MomJsonData for comparison with original data</value>
+  </data>
+<data name="Tooltip_Flip" xml:space="preserve">
+    <value>Flip around X axis based on current MomJsonData and recalculate back-face coordinates</value>
+  </data>
+<data name="Tooltip_LoadMomRender" xml:space="preserve">
+    <value>Load wall MomJSON data and render 3D CSG scene</value>
+  </data>
+<data name="Tooltip_ToggleWallMom" xml:space="preserve">
+    <value>Toggle wall main body layer</value>
+  </data>
+<data name="Tooltip_ToggleCavity" xml:space="preserve">
+    <value>Toggle cavity layer</value>
+  </data>
+<data name="Tooltip_ToggleDimMom" xml:space="preserve">
+    <value>Toggle dimension layer</value>
+  </data>
+<data name="Placeholder_MomTitle" xml:space="preserve">
+    <value>AAC Wall CSG 3D Render</value>
+  </data>
+<data name="Placeholder_MomSubtitle" xml:space="preserve">
+    <value>MOM Data Visualization Engine · CSG Boolean</value>
+  </data>
+<data name="Placeholder_MomHint" xml:space="preserve">
+    <value>Enter Wall ID → Click "Load Render" to start 3D scene</value>
+  </data>
+<data name="StatusBar_MomModule" xml:space="preserve">
+    <value>MOM Renderer v1.0</value>
+  </data>
+<data name="Status_MomReady" xml:space="preserve">
+    <value>Ready · Enter Wall ID to search</value>
+  </data>
+<data name="PageTitle_DataCheck" xml:space="preserve">
+    <value>Data Check</value>
+  </data>
+<data name="Button_StartCheck" xml:space="preserve">
+    <value>Run Check</value>
+  </data>
+<data name="Tab_CheckResults" xml:space="preserve">
+    <value>Check Results</value>
+  </data>
+<data name="Tab_ErrorList" xml:space="preserve">
+    <value>Error List</value>
+  </data>
+<data name="Tab_History" xml:space="preserve">
+    <value>History</value>
+  </data>
+<data name="Label_Placeholder_WallId" xml:space="preserve">
+    <value>Enter Wall ID</value>
+  </data>
+<data name="Score_BimTotal" xml:space="preserve">
+    <value>BIM Model Score</value>
+  </data>
+<data name="Score_MomTotal" xml:space="preserve">
+    <value>MOM Model Score</value>
+  </data>
+<data name="Section_SeverityDistribution" xml:space="preserve">
+    <value>Severity Distribution</value>
+  </data>
+<data name="Severity_Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+<data name="Severity_Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+<data name="Severity_Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+<data name="Severity_Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+<data name="GroupBox_BimFeatureStats" xml:space="preserve">
+    <value>BIM Model Feature Stats</value>
+  </data>
+<data name="GroupBox_MomFeatureStats" xml:space="preserve">
+    <value>MOM Model Feature Stats</value>
+  </data>
+<data name="Column_FeatureName" xml:space="preserve">
+    <value>Feature Name</value>
+  </data>
+<data name="Column_CheckItems" xml:space="preserve">
+    <value>Checks</value>
+  </data>
+<data name="Column_Score" xml:space="preserve">
+    <value>Score</value>
+  </data>
+<data name="Column_Result" xml:space="preserve">
+    <value>Result</value>
+  </data>
+<data name="Column_Classification" xml:space="preserve">
+    <value>Category</value>
+  </data>
+<data name="Column_FeatureCategory" xml:space="preserve">
+    <value>Feature Category</value>
+  </data>
+<data name="Column_ErrorCode" xml:space="preserve">
+    <value>Error Code</value>
+  </data>
+<data name="Column_DescriptionCn" xml:space="preserve">
+    <value>Description (CN)</value>
+  </data>
+<data name="Column_DescriptionEn" xml:space="preserve">
+    <value>Description (EN)</value>
+  </data>
+<data name="Column_CheckTime" xml:space="preserve">
+    <value>Check Time</value>
+  </data>
+<data name="Column_BimScore" xml:space="preserve">
+    <value>BIM Score</value>
+  </data>
+<data name="Column_MomScore" xml:space="preserve">
+    <value>MOM Score</value>
+  </data>
+<data name="Column_ErrorCount" xml:space="preserve">
+    <value>Errors</value>
+  </data>
+<data name="Column_Operator" xml:space="preserve">
+    <value>Operator</value>
+  </data>
+<data name="Button_LoadHistory" xml:space="preserve">
+    <value>Load History</value>
+  </data>
+<data name="Button_Compare" xml:space="preserve">
+    <value>Compare</value>
+  </data>
+<data name="GroupBox_DiffCompare" xml:space="preserve">
+    <value>Diff Compare</value>
+  </data>
+<data name="Label_SelectTwoRecords" xml:space="preserve">
+    <value>Select two records to compare:</value>
+  </data>
+<data name="Label_Vs" xml:space="preserve">
+    <value> vs </value>
+  </data>
+<data name="GroupBox_NewErrors" xml:space="preserve">
+    <value>New Errors</value>
+  </data>
+<data name="GroupBox_FixedErrors" xml:space="preserve">
+    <value>Fixed Errors</value>
+  </data>
+<data name="GroupBox_PersistentErrors" xml:space="preserve">
+    <value>Persistent Errors</value>
+  </data>
+<data name="GroupBox_FailedFeatures" xml:space="preserve">
+    <value>Failed Features (Critical / Error)</value>
+  </data>
+<data name="Text_NoFailedFeatures" xml:space="preserve">
+    <value>All features passed validation</value>
+  </data>
+<data name="Filter_BlockingOnly" xml:space="preserve">
+    <value>Blocking Only</value>
+  </data>
+<data name="Label_BimSource" xml:space="preserve">
+    <value>BIM</value>
+  </data>
+<data name="Label_MomSource" xml:space="preserve">
+    <value>MOM</value>
+  </data>
+<data name="Section_BatchCheck" xml:space="preserve">
+    <value>Batch Check</value>
+  </data>
+<data name="Label_ProjectNumber" xml:space="preserve">
+    <value>Project No.</value>
+  </data>
+<data name="Label_BatchFloor" xml:space="preserve">
+    <value>Floor</value>
+  </data>
+<data name="Label_BatchVersion" xml:space="preserve">
+    <value>Version</value>
+  </data>
+<data name="Placeholder_LeaveEmpty" xml:space="preserve">
+    <value>Empty = no limit</value>
+  </data>
+<data name="Button_StartBatchCheck" xml:space="preserve">
+    <value>Start Batch Check</value>
+  </data>
+<data name="Section_TopProblemWalls" xml:space="preserve">
+    <value>Top Problem Walls</value>
+  </data>
+<data name="Button_ExportBatchReport" xml:space="preserve">
+    <value>Export Batch Report</value>
+  </data>
+<data name="Button_ExportPdf" xml:space="preserve">
+    <value>Export PDF Report</value>
+  </data>
+<data name="Button_ExportExcel" xml:space="preserve">
+    <value>Export Excel Report</value>
+  </data>
+<data name="Filter_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+<data name="CheckResult_Pass" xml:space="preserve">
+    <value>Pass</value>
+  </data>
+<data name="CheckResult_Fail" xml:space="preserve">
+    <value>Fail</value>
+  </data>
+<data name="CheckStatus_Passed" xml:space="preserve">
+    <value>Passed</value>
+  </data>
+<data name="CheckStatus_Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+<data name="BatchFilter_LatestVersion" xml:space="preserve">
+    <value>Latest Version</value>
+  </data>
+<data name="BatchFilter_AllVersion" xml:space="preserve">
+    <value>All Versions</value>
+  </data>
+<data name="Column_Level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+<data name="Column_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+<data name="Status_SearchingWall" xml:space="preserve">
+    <value>🔍 Searching wall...</value>
+  </data>
+<data name="Status_FoundWall" xml:space="preserve">
+    <value>✅ Wall found: {0}</value>
+  </data>
+<data name="Status_WallNotFound" xml:space="preserve">
+    <value>⚠️ No wall record found</value>
+  </data>
+<data name="Status_SearchFailed" xml:space="preserve">
+    <value>❌ Search failed: {0}</value>
+  </data>
+<data name="Status_EnterWallId" xml:space="preserve">
+    <value>⚠️ Please enter wall ID</value>
+  </data>
+<data name="Status_NoWallToLoad" xml:space="preserve">
+    <value>⚠️ Please search and find a wall first</value>
+  </data>
+<data name="Status_PageReady" xml:space="preserve">
+    <value>✅ Render page ready</value>
+  </data>
+<data name="CheckStatus_Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+<data name="CheckStatus_Searching" xml:space="preserve">
+    <value>Searching...</value>
+  </data>
+<data name="CheckStatus_NotFound" xml:space="preserve">
+    <value>Wall not found: {0}</value>
+  </data>
+<data name="CheckStatus_Found" xml:space="preserve">
+    <value>Wall found, ready to check</value>
+  </data>
+<data name="CheckStatus_Checking" xml:space="preserve">
+    <value>Running data check...</value>
+  </data>
+<data name="CheckStatus_CheckFailed" xml:space="preserve">
+    <value>Check failed: {0}</value>
+  </data>
+<data name="Msg_NotFound" xml:space="preserve">
+    <value>Wall not found: {0}</value>
+  </data>
+<data name="Msg_SearchFailed" xml:space="preserve">
+    <value>Search failed: {0}</value>
+  </data>
+<data name="Msg_CheckFailed" xml:space="preserve">
+    <value>Check execution failed: {0}</value>
+  </data>
+<data name="Status_MomModelLoaded" xml:space="preserve">
+    <value>✅ MOM Wall CSG 3D Render Model Loaded</value>
+  </data>
+<data name="Production_NewVersion" xml:space="preserve"><value>Revision pending</value></data>
+<data name="WallModel_Convert" xml:space="preserve"><value>Run pipeline</value></data>
+<data name="WallModel_OpenBim" xml:space="preserve"><value>Open BIM model</value></data>
+<data name="WallModel_OpenMom" xml:space="preserve"><value>Open MOM model</value></data>
+<data name="WallModel_Copy" xml:space="preserve"><value>Copy wall ID</value></data>
+<data name="WallModel_Select" xml:space="preserve"><value>Select a wall first.</value></data>
+<data name="WallModel_Result" xml:space="preserve"><value>Generated {0} of {1} MOM models.</value></data>
+<data name="WallModel_Missing" xml:space="preserve"><value>No MOM model for this version. Run the pipeline first.</value></data>
+<data name="WallModel_Invalid" xml:space="preserve"><value>Converted model has no wall ID or valid outline.</value></data>
+<data name="WallModel_Ambiguous" xml:space="preserve"><value>This wall ID exists in multiple projects. Open its MOM model from the corresponding wall list row.</value></data>
 </root>
