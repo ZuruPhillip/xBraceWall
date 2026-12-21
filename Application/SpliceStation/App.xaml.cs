@@ -20,6 +20,7 @@ public partial class App : Application
         _runtime = StationRuntime.Create<SpliceDbContext>(this, options, (services, configuration) =>
         {
             ProductionManager.ProductionServices.AddXBraceProduction(services, configuration, ProductionManager.ProcessCode.Splice);
+            WallInspection.Wpf.InspectionRegistration.AddCoordinatePreview(services);
             services.AddConventionalServices(typeof(App).Assembly);
             services.AddStationPage<HomePage>("Home", Permission.Walls);
             services.AddStationPage<Station.Wpf.Bim.StationWorkPage>("SpliceWork", Permission.Walls);

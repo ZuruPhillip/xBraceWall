@@ -12,6 +12,12 @@ namespace WallInspection.Wpf;
 
 public static class InspectionRegistration
 {
+    public static void AddCoordinatePreview(this IServiceCollection services)
+    {
+        services.AddSingleton<BimWallMapperFactory>();
+        services.AddTransient<Station.Wpf.ManualWall.IWallCoordinatePreview, WallCoordinatePreview>();
+    }
+
     // Requires production services and the shared CNC projection context for the selected environment.
     public static IServiceCollection AddWallInspection(this IServiceCollection services)
     {
@@ -25,7 +31,7 @@ public static class InspectionRegistration
         services.AddScoped<CncProductionJobs>();
         services.AddTransient<IWallAppService, WallAppService>();
         services.AddSingleton<DataCheckValidatorFactory>();
-        services.AddSingleton<BimWallMapperFactory>();
+        services.AddCoordinatePreview();
         services.AddTransient<IDataCheckService, DataCheckService>();
         services.AddTransient<ExportService>();
         services.AddTransient<MomDataRenderViewModel>();

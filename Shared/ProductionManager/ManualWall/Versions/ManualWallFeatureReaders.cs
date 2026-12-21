@@ -30,6 +30,8 @@ namespace ProductionManager.ManualWall.Versions
             var minY = points.Min(p => p!.Y);
             var maxY = points.Max(p => p!.Y);
 
+            config.MinX = minX;
+            config.MinZ = minY;
             config.Length = maxX - minX;
 
             // 轮廓是转换器的加工权威，优先采用其高度，保证「读入 → 写回」尺寸幂等

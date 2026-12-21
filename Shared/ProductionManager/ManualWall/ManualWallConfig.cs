@@ -160,6 +160,13 @@ namespace ProductionManager.ManualWall
         /// <summary>数据库主键；0 表示新建</summary>
         public long EntityId { get; set; }
 
+        public float MinX { get; set; }
+        public float MinZ { get; set; }
+
+        [Newtonsoft.Json.JsonIgnore]
+        public BimWallData.Coordinates.WallCoordinateContext Bounds =>
+            new(MinX, MinZ, MinX + Length, MinZ + Height);
+
         /// <summary>墙体唯一标识</summary>
         public string WallId { get; set; } = string.Empty;
 

@@ -1,4 +1,5 @@
 using Station.Localization;
+using BimWallData.Coordinates;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
@@ -34,12 +35,77 @@ namespace Station.Wpf.ManualWall
         public TaskWallForm(IBimWallEditor editor,string source,string? project=null)
         {
             this.editor=editor;this.source=source;
-            ApplyConfig(editor.Read(source));
+            var originalConfig = editor.Read(source);
+            originalSnapshot = originalConfig;
+            drawingSnapshot = converter.ToDrawing(originalConfig);
+            ApplyConfig(drawingSnapshot);
             if(project != null) Project = project;
             IsDirty = false;
             ApplyCapabilities(editor.Capabilities);
             initialForm = JObject.Parse(editor.Write(source, ToConfig()));
             RefreshPreviewCore();
+        }
+
+        private readonly ManualWallCoordinateConverter converter = new();
+        private ManualWallConfig originalSnapshot = new();
+        private ManualWallConfig drawingSnapshot = new();
+        private float minX, minZ;
+        public CoordinateSystem Mode { get; private set; } = CoordinateSystem.Drawing;
+        public IWallCoordinatePreview? PreviewService { get; set; }
+        public bool IsOriginal => !IsDrawing;
+        public void RefreshMode()
+        {
+            OnPropertyChanged(nameof(IsOriginal));
+            OnPropertyChanged(nameof(IsDrawing));
+        }
+        public bool IsDrawing => Mode == CoordinateSystem.Drawing;
+
+        public void SwitchMode(CoordinateSystem target)
+        {
+            if (Mode == target) return;
+            var dirty = IsDirty;
+            if (IsDrawing)
+            {
+                originalSnapshot = ToConfig();
+                drawingSnapshot = ReadForm();
+            }
+            else
+            {
+                var original = ReadForm();
+                drawingSnapshot = RestoreUnchanged(original, originalSnapshot, converter.ToDrawing(original), drawingSnapshot);
+                originalSnapshot = original;
+            }
+            Mode = target;
+            ApplyConfig(IsDrawing ? drawingSnapshot : originalSnapshot);
+            IsDirty = dirty;
+            OnPropertyChanged(nameof(Mode));
+            RefreshMode();
+        }
+
+        // Recover exact original floats for unchanged coordinates, even after many mode switches.
+        private ManualWallConfig RestoreUnchanged(ManualWallConfig current, ManualWallConfig previous,
+            ManualWallConfig converted, ManualWallConfig exact)
+        {
+            if (current.Bounds != previous.Bounds) return converted;
+            var result = JObject.FromObject(exact);
+            ApplyChanges(result, JObject.FromObject(IsDrawing ? converter.ToOriginal(previous) : converter.ToDrawing(previous)),
+                JObject.FromObject(converted));
+            return result.ToObject<ManualWallConfig>()!;
+        }
+
+        internal ManualWallConfig ToConfig()
+        {
+            var input = ReadForm();
+            if (!IsDrawing) return input;
+            var result = RestoreUnchanged(input, drawingSnapshot, converter.ToOriginal(input), originalSnapshot);
+            if (editor.Version == "0.0.2" && result.MepDevices.Any(d => d.FrontFace != (d.Y >= result.Thickness / 2)))
+                throw new InvalidOperationException(L("Coord_RearLocked"));
+            if (!JToken.DeepEquals(ManualWallCoordinateConverter.RearFeatures(originalSnapshot),
+                                   ManualWallCoordinateConverter.RearFeatures(result))
+                || !JToken.DeepEquals(ManualWallCoordinateConverter.RearFeatures(input),
+                                      ManualWallCoordinateConverter.RearFeatures(drawingSnapshot)))
+                throw new InvalidOperationException(L("Coord_RearLocked"));
+            return result;
         }
 
         public string Build()
@@ -49,13 +115,36 @@ namespace Station.Wpf.ManualWall
             var original = JObject.Parse(source);
             if (initialForm == null) return source;
             var baseline = initialForm;
-            var edited = JObject.Parse(editor.Write(source,ToConfig()));
-            foreach(var key in baseline.Properties().Select(p=>p.Name).Union(edited.Properties().Select(p=>p.Name)))
-            {
-                if(JToken.DeepEquals(baseline[key],edited[key]))continue;
-                if(edited[key] is {} value)original[key]=value.DeepClone();else original.Remove(key);
-            }
+            var config = ToConfig();
+            var errors = editor.Validate(config);
+            if (IsDirty && errors.Count > 0) throw new InvalidOperationException(string.Join(" · ", errors));
+            var edited = JObject.Parse(editor.Write(source,config));
+            ApplyChanges(original, baseline, edited);
             return original.ToString();
+        }
+
+        // Patch edited leaves only. Adapters may normalize untouched fields, including cable IDs.
+        private static void ApplyChanges(JObject original, JObject baseline, JObject edited)
+        {
+            foreach (var key in baseline.Properties().Select(p => p.Name).Union(edited.Properties().Select(p => p.Name)))
+            {
+                if (JToken.DeepEquals(baseline[key], edited[key])) continue;
+                if (original[key] is JObject source && baseline[key] is JObject before && edited[key] is JObject after)
+                    ApplyChanges(source, before, after);
+                else if (original[key] is JArray items && baseline[key] is JArray old && edited[key] is JArray changes
+                    && items.Count == old.Count && old.Count == changes.Count)
+                {
+                    for (int i = 0; i < items.Count; i++)
+                    {
+                        if (JToken.DeepEquals(old[i], changes[i])) continue;
+                        if (items[i] is JObject obj && old[i] is JObject a && changes[i] is JObject b)
+                            ApplyChanges(obj, a, b);
+                        else items[i] = changes[i].DeepClone();
+                    }
+                }
+                else if (edited[key] is {} value) original[key] = value.DeepClone();
+                else original.Remove(key);
+            }
         }
 
         private static string L(string key) => LocalizationService.Instance[key];
@@ -256,6 +345,7 @@ namespace Station.Wpf.ManualWall
             _isApplyingConfig = true;
             try
             {
+                minX = config.MinX; minZ = config.MinZ;
                 CurrentEntityId = config.EntityId;
                 WallId = config.WallId;
                 WallName = config.WallName;
@@ -358,10 +448,10 @@ namespace Station.Wpf.ManualWall
         {
             var row = new ManualColumnRow
             {
-                StartX = Columns.Count == 0 ? 0 : (float)Length,
-                StartZ = 0,
-                EndX = Columns.Count == 0 ? 0 : (float)Length,
-                EndZ = Height
+                StartX = Columns.Count == 0 ? minX : minX + (float)Length,
+                StartZ = minZ,
+                EndX = Columns.Count == 0 ? minX : minX + (float)Length,
+                EndZ = minZ + Height
             };
             row.PropertyChanged += Row_PropertyChanged;
 
@@ -699,9 +789,9 @@ namespace Station.Wpf.ManualWall
         {
             foreach (var column in Columns)
             {
-                column.SideText = column.StartX < ManualWallDefaults.ColumnEdgeThreshold
+                column.SideText = column.StartX < minX + ManualWallDefaults.ColumnEdgeThreshold
                     ? L("Manual_Side_Left")
-                    : column.StartX > Length - ManualWallDefaults.ColumnEdgeThreshold
+                    : column.StartX > minX + Length - ManualWallDefaults.ColumnEdgeThreshold
                         ? L("Manual_Side_Right")
                         : L("Manual_Side_Center");
             }
@@ -711,8 +801,9 @@ namespace Station.Wpf.ManualWall
         //  配置转换 / 脏标记
         // ══════════════════════════════════════════════════════
 
-        internal ManualWallConfig ToConfig() => new()
+        private ManualWallConfig ReadForm() => new()
         {
+            MinX = minX, MinZ = minZ,
             EntityId = CurrentEntityId,
             ProjectName = Project,
             WallId = WallId?.Trim() ?? string.Empty,
@@ -779,7 +870,7 @@ namespace Station.Wpf.ManualWall
 
             IsDirty = true;
             UpdateXBracePreview();
-            if (IsCreating) RefreshPreviewCore();
+            RefreshPreviewCore();
         }
 
         /// <summary>订阅行对象的属性变更，使 DataGrid 单元格编辑也能置脏</summary>
@@ -821,7 +912,7 @@ namespace Station.Wpf.ManualWall
             {
                 SyncCablePointFace(changedPoint);
             }
-            if (IsCreating) RefreshPreviewCore();
+            RefreshPreviewCore();
         }
 
         /// <summary>把节点的加工面同步到同一条电缆的其他节点</summary>
@@ -862,7 +953,7 @@ namespace Station.Wpf.ManualWall
                 IsDirty = true;
                 UpdateXBracePreview();
                 RefreshColumnSides();
-                if (IsCreating) RefreshPreviewCore();
+                RefreshPreviewCore();
             }
         }
     }

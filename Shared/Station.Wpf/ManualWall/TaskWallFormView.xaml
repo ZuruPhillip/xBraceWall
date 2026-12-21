@@ -22,7 +22,17 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-            <!-- 右侧：特征 Tab -->
+    <DockPanel>
+        <WrapPanel DockPanel.Dock="Top" Margin="10,8">
+            <TextBlock Text="{l:Loc Coord_Mode}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <RadioButton Content="{l:Loc Coord_Drawing}" IsChecked="{Binding IsDrawing, Mode=OneWay}"
+                         Click="ChooseDrawing" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <RadioButton Content="{l:Loc Coord_Original}" IsChecked="{Binding IsOriginal, Mode=OneWay}"
+                         Click="ChooseOriginal" VerticalAlignment="Center" Margin="0,0,16,0"/>
+            <Button Click="Diagram" Content="{l:Loc Coord_Diagram}" Style="{StaticResource BaseButtonStyle}"/>
+            <Button Click="Preview" Margin="8,0" Content="{l:Loc Coord_Preview}" Style="{StaticResource BaseButtonStyle}"/>
+            <TextBlock Text="{l:Loc Coord_Notice}" VerticalAlignment="Center" Foreground="#A45800"/>
+        </WrapPanel>
             <Border Grid.Column="2" Background="{StaticResource BgWhite}" CornerRadius="4"
                     BorderBrush="{StaticResource BorderLight}" BorderThickness="1">
                 <Grid>
@@ -166,11 +176,11 @@
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartX}" Binding="{Binding StartX}" Width="*" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartZHeight}" Binding="{Binding StartZ}" Width="*" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndX}" Binding="{Binding EndX}" Width="*" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndZHeight}" Binding="{Binding EndZ}" Width="*" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Side}" Binding="{Binding SideText}" Width="70" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartX}" Binding="{Binding StartX, NotifyOnValidationError=True}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartZHeight}" Binding="{Binding StartZ, NotifyOnValidationError=True}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndX}" Binding="{Binding EndX, NotifyOnValidationError=True}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndZHeight}" Binding="{Binding EndZ, NotifyOnValidationError=True}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Side}" Binding="{Binding SideText, NotifyOnValidationError=True}" Width="70" IsReadOnly="True" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -233,7 +243,7 @@
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_BracingX}" Binding="{Binding X}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_BracingX}" Binding="{Binding X, NotifyOnValidationError=True}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -271,7 +281,7 @@
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X, NotifyOnValidationError=True}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -312,7 +322,7 @@
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X, NotifyOnValidationError=True}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -368,12 +378,12 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartX}" Binding="{Binding X1}" Width="120" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndX}" Binding="{Binding X2}" Width="120" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_HeightZ}" Binding="{Binding FixedZ}" Width="120" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartZ}" Binding="{Binding Z1}" Width="120" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndZ}" Binding="{Binding Z2}" Width="120" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_FixedX}" Binding="{Binding FixedX}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartX}" Binding="{Binding X1, NotifyOnValidationError=True}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndX}" Binding="{Binding X2, NotifyOnValidationError=True}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_HeightZ}" Binding="{Binding FixedZ, NotifyOnValidationError=True}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartZ}" Binding="{Binding Z1, NotifyOnValidationError=True}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndZ}" Binding="{Binding Z2, NotifyOnValidationError=True}" Width="120" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_FixedX}" Binding="{Binding FixedX, NotifyOnValidationError=True}" Width="120" />
 
                                     <DataGridTemplateColumn Header="{l:Loc Manual_Col_ArrayDirection}" Width="120">
                                         <DataGridTemplateColumn.CellTemplate>
@@ -386,8 +396,8 @@
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
 
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Spacing}" Binding="{Binding ArraySpacing}" Width="110" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Count}" Binding="{Binding ArrayCount}" Width="90" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Spacing}" Binding="{Binding ArraySpacing, NotifyOnValidationError=True}" Width="110" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Count}" Binding="{Binding ArrayCount, NotifyOnValidationError=True}" Width="90" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -419,8 +429,8 @@
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Y}" Binding="{Binding Y}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X, NotifyOnValidationError=True}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Coord_DepthY}" Binding="{Binding Y, NotifyOnValidationError=True}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -479,8 +489,8 @@
                                             </DataTemplate>
                                         </DataGridTemplateColumn.CellTemplate>
                                     </DataGridTemplateColumn>
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_Y}" Binding="{Binding Y}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X, NotifyOnValidationError=True}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Coord_ElevationY}" Binding="{Binding Y, NotifyOnValidationError=True}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -545,8 +555,8 @@
                                                 </DataTemplate>
                                             </DataGridTemplateColumn.CellTemplate>
                                         </DataGridTemplateColumn>
-                                        <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X}" Width="*" />
-                                        <DataGridTextColumn Header="{l:Loc Manual_Col_Y}" Binding="{Binding Y}" Width="*" />
+                                        <DataGridTextColumn Header="{l:Loc Manual_Col_X}" Binding="{Binding X, NotifyOnValidationError=True}" Width="*" />
+                                        <DataGridTextColumn Header="{l:Loc Coord_ElevationY}" Binding="{Binding Y, NotifyOnValidationError=True}" Width="*" />
                                         <DataGridTemplateColumn Header="{l:Loc Manual_Col_PointType}" Width="130">
                                             <DataGridTemplateColumn.CellTemplate>
                                                 <DataTemplate>
@@ -574,7 +584,7 @@
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
                                 <Button Content="{l:Loc Manual_Btn_RefreshPreviewTab}" Command="{Binding RefreshPreviewCommand}" Width="90" Height="28"
                                         Style="{StaticResource BaseButtonStyle}" Margin="0,0,10,0" />
-                                <TextBlock Text="{l:Loc Manual_Hint_JsonVersion}"
+                                <TextBlock Text="{l:Loc Coord_Json}"
                                            VerticalAlignment="Center" FontSize="12"
                                            Foreground="{StaticResource HintForeground}" />
                             </StackPanel>
@@ -590,4 +600,5 @@
                 </Grid>
             </Border>
 
+    </DockPanel>
 </UserControl>

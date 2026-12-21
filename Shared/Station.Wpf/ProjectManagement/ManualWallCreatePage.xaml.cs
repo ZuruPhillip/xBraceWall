@@ -13,11 +13,11 @@ public partial class ManualWallCreatePage : Page
     private readonly HashSet<ValidationError> errors = [];
     private static string L(string key) => LocalizationService.Instance[key];
 
-    public ManualWallCreatePage(ManualWallCreationService service)
+    public ManualWallCreatePage(ManualWallCreationService service, IWallCoordinatePreview? preview = null)
     {
         this.service = service;
         InitializeComponent();
-        DataContext = new TaskWallForm();
+        DataContext = new TaskWallForm { PreviewService = preview };
     }
 
     private async void LoadProjects(object sender, RoutedEventArgs e)
@@ -42,7 +42,7 @@ public partial class ManualWallCreatePage : Page
     {
         if ((Form.IsDirty || errors.Count > 0) && MessageBox.Show(L("Manual_Msg_SwitchDirty"),
             L("Manual_Btn_Reset"), MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
-        DataContext = new TaskWallForm { Projects = Form.Projects };
+        DataContext = new TaskWallForm { Projects = Form.Projects, PreviewService = Form.PreviewService };
         errors.Clear();
         Status.Text = "";
     }
@@ -60,6 +60,7 @@ public partial class ManualWallCreatePage : Page
             var project = config.ProjectName.Trim();
             DataContext = new TaskWallForm
             {
+                PreviewService = Form.PreviewService,
                 Projects = Form.Projects.Append(project).Distinct(StringComparer.OrdinalIgnoreCase).Order().ToArray(),
                 Project = project, IsDirty = false
             };

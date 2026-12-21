@@ -259,18 +259,11 @@ namespace CncStation.MomWallData
 
             // 获取当前轮廓的 AABB
             var (minX, minY, maxX, maxY) = GetOutlineBounds();
-            float wallLength = maxX - minX;
-            float wallWidth = maxY - minY;
-
-            // ── 三种变换函数 ──────────────────────────────────
-            // 全变换：Top/Bottom 面（X,Y 均在 XY 平面内）
-            Vec2 TransformXY(Vec2 p) => new Vec2(2 * minX - p.X + wallLength, 2 * minY - p.Y + wallWidth);
-
-            // 仅 X 变换：Front/Back 面（Vec2.Y 实为 Z 高度，绕 Z 轴旋转不变）
-            Vec2 TransformXOnly(Vec2 p) => new Vec2(2 * minX - p.X + wallLength, p.Y);
-
-            // 仅 Y 变换：Left/Right 面（Vec2.X 实为 Z 高度，绕 Z 轴旋转不变）
-            Vec2 TransformYOnly(Vec2 p) => new Vec2(p.X, 2 * minY - p.Y + wallWidth);
+            var bounds = new BimWallData.Coordinates.WallCoordinateContext(minX, minY, maxX, maxY);
+            // MOM elevation Y corresponds to BIM Z. Edge-local thickness is not rotated.
+            Vec2 TransformXY(Vec2 p) => new(bounds.ReflectX(p.X), bounds.ReflectZ(p.Y));
+            Vec2 TransformXOnly(Vec2 p) => new(bounds.ReflectX(p.X), p.Y);
+            Vec2 TransformYOnly(Vec2 p) => new(p.X, bounds.ReflectZ(p.Y));
 
             // 根据特征所在初始面选择变换
             Func<Vec2, Vec2> GetTransform(Feature f) => f.InitialSide switch
@@ -400,10 +393,10 @@ namespace CncStation.MomWallData
         /// 绕 Y 轴翻面变换：基于当前 MomWall 数据重新计算所有特征坐标。
         ///
         /// 坐标变换规则：
-        /// - Outline（XY 平面）：X 轴镜像，Y 不变
-        /// - Top/Bottom 面特征（XY 平面）：X 镜像，Y 不变；面互换 Top↔Bottom
-        /// - Front/Back 面特征（XZ 平面，Vec2.Y=Z 高度）：X = wallLength - X，Y(=Z) = wallThickness - Y；面不变
-        /// - Left/Right 面特征（YZ 平面，Vec2.X=Z 高度）：X(=Z) = wallThickness - X，Y 不变；面互换 Left↔Right
+        /// - Outline（XY 平面）：X 不变，Y 镜像
+        /// - Top/Bottom 面特征（XY 平面）：X 不变，Y 镜像；面互换 Top↔Bottom
+        /// - Front/Back 面特征（XZ 平面，Vec2.Y=Z 高度）：X 不变，Y(=Z) = wallThickness - Y；Front↔Back
+        /// - Left/Right 面特征（YZ 平面，Vec2.X=Z 高度）：X(=Z) = wallThickness - X，Y 镜像；面不变
         ///
         /// 翻面后原点坐标 = 新轮廓底面左下角 (minX, minY)。
         /// 此方法原地修改 Outline 和 Features 数据，供 PLC 指令页面复用。

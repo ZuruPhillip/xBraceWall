@@ -1419,4 +1419,19 @@
   <data name="Manual_CreateProject" xml:space="preserve"><value>Select or enter a project (up to 256 characters).</value></data>
   <data name="Manual_Created" xml:space="preserve"><value>Created wall {0} and draft order {1}.</value></data>
   <data name="Manual_InvalidInput" xml:space="preserve"><value>Correct invalid entries before saving.</value></data>
+  <data name="Coord_Mode" xml:space="preserve"><value>Coordinates (mm)</value></data>
+  <data name="Coord_Drawing" xml:space="preserve"><value>Drawing</value></data>
+  <data name="Coord_Original" xml:space="preserve"><value>BIM original</value></data>
+  <data name="Coord_Diagram" xml:space="preserve"><value>Axes</value></data>
+  <data name="Coord_Preview" xml:space="preserve"><value>Machining preview</value></data>
+  <data name="Coord_Json" xml:space="preserve"><value>Standard MJSON · original BIM coordinates (mm)</value></data>
+  <data name="Coord_Notice" xml:space="preserve"><value>Rear drawing unverified. Edit rear in BIM coordinates.</value></data>
+  <data name="Coord_RearLocked" xml:space="preserve"><value>Rear drawing unverified. Undo rear or bottom key changes before switching to original BIM input.</value></data>
+  <data name="Coord_Bounds" xml:space="preserve"><value>Column or rebar array exceeds wall bounds.</value></data>
+  <data name="Coord_Axes" xml:space="preserve"><value>Elevation rotates 180°. Thickness datum stays fixed. Blue marks show the same point.</value></data>
+  <data name="Coord_Back" xml:space="preserve"><value>Rear estimate · unverified</value></data>
+  <data name="Coord_Front" xml:space="preserve"><value>Front</value></data>
+  <data name="Coord_Hint" xml:space="preserve"><value>Elevation X / Z · Edge coordinates in table · Box center and tool start · Preview only</value></data>
+  <data name="Coord_DepthY" xml:space="preserve"><value>Y (thickness)</value></data>
+  <data name="Coord_ElevationY" xml:space="preserve"><value>Y (elevation Z)</value></data>
 </root>

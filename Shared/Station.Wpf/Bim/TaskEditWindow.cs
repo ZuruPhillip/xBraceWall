@@ -7,12 +7,12 @@ namespace Station.Wpf.Bim;
 
 internal sealed class TaskEditWindow : Window
 {
-    internal TaskEditWindow(TaskDocument document,TaskRevisionService revisions)
+    internal TaskEditWindow(TaskDocument document,TaskRevisionService revisions, ManualWall.IWallCoordinatePreview? preview=null)
     {
         Title=$"手动编辑 · {document.WallCode} · 任务 {document.TaskId}"; Width=1050;Height=730;
         var model=new JsonEditorViewModel();model.LoadDocument(document.Json);
         var tabs=new TabControl();
-        var raw=new TabItem{Header="JSON",Content=new JsonEditorControl{DataContext=model}};
+        var raw=new TabItem{Header="JSON · BIM",Content=new JsonEditorControl{DataContext=model}};
         var schema=BimWallData.VersionMappers.BimDataVersionResolver.ResolveVersion(document.Json);
         ProductionManager.ManualWall.Versions.IBimWallEditor? adapter=schema switch {
             "0.0.0"=>new ProductionManager.ManualWall.Versions.BimWallEditorV000(),"0.0.1"=>new ProductionManager.ManualWall.Versions.BimWallEditorV001(),
@@ -21,7 +21,7 @@ internal sealed class TaskEditWindow : Window
         if(adapter!=null)
         {
             try{
-                form=new ManualWall.TaskWallForm(adapter,document.Json,document.Project);
+                form=new ManualWall.TaskWallForm(adapter,document.Json,document.Project){PreviewService=preview};
                 feature=new TabItem{Header="手动编辑",Content=new ManualWall.TaskWallFormView{DataContext=form}};
                 tabs.Items.Add(feature);
             }catch(Exception ex){raw.ToolTip="无法读取表单，可在 JSON 中修复："+ex.Message;}
@@ -39,7 +39,18 @@ internal sealed class TaskEditWindow : Window
         apply.Click+=async(_,_)=>{
             string json;
             IsEnabled=false;
-            try {if(tabs.SelectedItem==feature && form!=null) json=form.Build(); else if(!model.TryGetDocument(out json)) return; await revisions.ApplyAsync(document,json,reason.Text);DialogResult=true;}
+            try
+            {
+                var manual = tabs.SelectedItem == feature && form != null;
+                if (manual)
+                {
+                    ((ManualWall.TaskWallFormView)feature!.Content).EnsureValidInput();
+                    json = form!.Build();
+                }
+                else if (!model.TryGetDocument(out json)) return;
+                await revisions.ApplyAsync(document, json, reason.Text, manual ? preview : null);
+                DialogResult = true;
+            }
             catch(Exception ex){MessageBox.Show(this,ex.GetBaseException().Message,"无法应用修正");}
             finally{IsEnabled=true;}
         };

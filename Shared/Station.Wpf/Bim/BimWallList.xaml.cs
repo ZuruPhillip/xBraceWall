@@ -29,13 +29,15 @@ public partial class BimWallList : UserControl
         public string AuditText => LocalizationService.Instance["Bim_" + Row.Audit];
     }
 
-    public BimWallList(BimWallReader reader, MainPageViewModel tabs, WorkstationSession session, IProcessTaskService? tasks=null, TaskRevisionService? revisions=null, IStationTaskCheck? checker=null, IWallModelActions? models=null)
+    private readonly ManualWall.IWallCoordinatePreview? _preview;
+    public BimWallList(BimWallReader reader, MainPageViewModel tabs, WorkstationSession session, IProcessTaskService? tasks=null, TaskRevisionService? revisions=null, IStationTaskCheck? checker=null, IWallModelActions? models=null, ManualWall.IWallCoordinatePreview? preview=null)
     {
         (_tasks,_revisions,_checker)=(tasks,revisions,checker);
         _reader = reader;
         _tabs = tabs;
         _session = session;
         _models = models;
+        _preview = preview;
         InitializeComponent();
         Size.ItemsSource = new[] { 10, 20, 50, 100 };
         Size.SelectedItem = 20;
@@ -58,7 +60,7 @@ public partial class BimWallList : UserControl
     });
     private async void Edit(object sender,RoutedEventArgs e)=>await Execute(async r=>{
         var doc=await _revisions!.OpenAsync(r.TaskId!.Value);
-        new TaskEditWindow(doc,_revisions){Owner=Window.GetWindow(this)}.ShowDialog();
+        new TaskEditWindow(doc,_revisions,_preview){Owner=Window.GetWindow(this)}.ShowDialog();
     });
     private async void Verify(object sender,RoutedEventArgs e)=>await Execute(async r=>{
         var last=await _revisions!.LastDispatchAsync(r.TaskId!.Value);

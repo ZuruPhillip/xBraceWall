@@ -9,6 +9,11 @@ using Station.Security;
 
 namespace ProductionManager.Services;
 
+public interface IRevisionModelBuilder
+{
+    string BuildRevisionModel(string json);
+}
+
 public sealed record TaskDocument(long TaskId, long VersionId, long? RevisionId, string WallCode, string Json,string Project);
 public sealed class TaskRevisionService(IDbContextFactory<ProductionDbContext> factory, IProductionActor actor)
 {
@@ -77,7 +82,7 @@ public sealed class TaskRevisionService(IDbContextFactory<ProductionDbContext> f
         await TaskAsync(db,taskId);
         return await db.Dispatches.Where(d => d.ProcessTaskId==taskId).OrderByDescending(d=>d.Id).Select(d=>(long?)d.Id).FirstOrDefaultAsync();
     }
-    public async Task<long> ApplyAsync(TaskDocument original,string json,string reason)
+    public async Task<long> ApplyAsync(TaskDocument original,string json,string reason, IRevisionModelBuilder? builder = null)
     {
         long result=await ProductionTransaction.RunAsync(factory,async db =>
     {
@@ -105,6 +110,8 @@ public sealed class TaskRevisionService(IDbContextFactory<ProductionDbContext> f
             ParentRevisionId=item.CurrentRevisionId,SourceProcessTaskId=t.Id,StationId=t.StationId!.Value,OperatorId=actor.OperatorId!.Value,
             Reason=reason.Trim(),SchemaVersion=BimDataVersionResolver.ResolveVersion(json),BimJson=json,
             ContentHash=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(json))).ToLowerInvariant(),CreatedAt=DateTime.UtcNow };
+        // Only cache the revision model. CNC precheck and dispatch authorization remain mandatory.
+        revision.MomJson = builder?.BuildRevisionModel(json);
         db.Add(revision); await db.SaveChangesAsync();
         item.CurrentRevisionId=t.EffectiveRevisionId=revision.Id; item.UpdatedAt=revision.CreatedAt;
         if ((int)t.ProcessCode <= (int)ProcessCode.Cnc && db.Database.IsMySql())

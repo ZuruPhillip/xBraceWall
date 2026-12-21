@@ -94,7 +94,7 @@ namespace ProductionManager.ManualWall
             {
                 foreach (var x in config.BottomKeyXs)
                 {
-                    if (!IsFinite(x) || x < 0f || x > config.Length)
+                    if (!IsFinite(x) || x < config.Bounds.MinX || x > config.Bounds.MaxX)
                         errors.Add(L("Manual_Val_BottomKeyXOutOfRange", x, config.Length));
                 }
 
@@ -107,7 +107,7 @@ namespace ProductionManager.ManualWall
             {
                 foreach (var x in config.TopKeyXs)
                 {
-                    if (!IsFinite(x) || x < 0f || x > config.Length)
+                    if (!IsFinite(x) || x < config.Bounds.MinX || x > config.Bounds.MaxX)
                         errors.Add(L("Manual_Val_TopKeyXOutOfRange", x, config.Length));
                 }
 
@@ -120,7 +120,7 @@ namespace ProductionManager.ManualWall
             {
                 foreach (var x in config.BracingXs)
                 {
-                    if (!IsFinite(x) || x < 0f || x > config.Length)
+                    if (!IsFinite(x) || x < config.Bounds.MinX || x > config.Bounds.MaxX)
                         errors.Add(L("Manual_Val_BracingXOutOfRange", x, config.Length));
                 }
             }
@@ -137,7 +137,7 @@ namespace ProductionManager.ManualWall
                         continue;
                     }
 
-                    if (hole.X < 0f || hole.X > config.Length)
+                    if (hole.X < config.Bounds.MinX || hole.X > config.Bounds.MaxX)
                         errors.Add(L("Manual_Val_HoleXOutOfRange", i + 1, hole.X, config.Length));
 
                     if (hole.Y < 0f || hole.Y > config.Thickness)
@@ -157,10 +157,10 @@ namespace ProductionManager.ManualWall
                         continue;
                     }
 
-                    if (device.X < 0f || device.X > config.Length)
+                    if (device.X < config.Bounds.MinX || device.X > config.Bounds.MaxX)
                         errors.Add(L("Manual_Val_MepDeviceXOutOfRange", i + 1, device.X, config.Length));
 
-                    if (device.Y < 0f || device.Y > config.Height)
+                    if (device.Y < config.Bounds.MinZ || device.Y > config.Bounds.MaxZ)
                         errors.Add(L("Manual_Val_MepDeviceYOutOfRange", i + 1, device.Y, config.Height));
                 }
             }
@@ -192,10 +192,10 @@ namespace ProductionManager.ManualWall
 
                         faces.Add(point.FrontFace);
 
-                        if (point.X < 0f || point.X > config.Length)
+                        if (point.X < config.Bounds.MinX || point.X > config.Bounds.MaxX)
                             errors.Add(L("Manual_Val_MepCablePointXOutOfRange", label, j + 1, point.X, config.Length));
 
-                        if (point.Y < 0f || point.Y > config.Height)
+                        if (point.Y < config.Bounds.MinZ || point.Y > config.Bounds.MaxZ)
                             errors.Add(L("Manual_Val_MepCablePointYOutOfRange", label, j + 1, point.Y, config.Height));
 
                         var type = (point.Type ?? string.Empty).Trim().ToLowerInvariant();
@@ -253,6 +253,22 @@ namespace ProductionManager.ManualWall
                 }
             }
 
+            foreach (var column in config.Columns)
+                if (column != null && (!config.Bounds.Contains(column.StartX, column.StartZ)
+                    || !config.Bounds.Contains(column.EndX, column.EndZ)))
+                    errors.Add(L("Coord_Bounds"));
+            foreach (var rod in config.RebarGroups)
+            {
+                if (rod == null) continue;
+                var span = (rod.ArrayCount - 1) * rod.ArraySpacing;
+                var dx = rod.ArrayDirection == RebarArrayDirection.X ? span : 0;
+                var dz = rod.ArrayDirection == RebarArrayDirection.Z ? span : 0;
+                bool Inside(float x, float z) => config.Bounds.Contains(x, z) && config.Bounds.Contains(x + dx, z + dz);
+                if (rod.ArrayCount < 1 || !(rod.Direction == RebarDirection.Horizontal
+                    ? Inside(rod.X1, rod.FixedZ) && Inside(rod.X2, rod.FixedZ)
+                    : Inside(rod.FixedX, rod.Z1) && Inside(rod.FixedX, rod.Z2)))
+                    errors.Add(L("Coord_Bounds"));
+            }
             return errors;
         }
 

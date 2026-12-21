@@ -5,11 +5,9 @@ using CncStation.Models;
 using CncStation.Models.Dtos;
 using CncStation.Models.Entities;
 using CncStation.Models.Enums;
-using CncStation.MomWallData;
 using CncStation.Plcs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using System.Text.Json;
 
 namespace CncStation.Services.Application
 {
@@ -90,71 +88,10 @@ namespace CncStation.Services.Application
 
             // ★ 用 System.Text.Json，匹配 Feature 基类上的 [JsonPolymorphic] / [JsonDerivedType]
 
-            // ★ 正面：仅原点变换
-            var momWallFront = DeserializeMomWall(wall.MomJsonData);
-            momWallFront.ApplyOriginTransform();
-
-            // 按切削面分类特征为正面/反面
-            float wallThickness = momWallFront.Thickness;
-            var frontFeatures = momWallFront.Features
-                .Where(f => FeatureSideClassifier.IsFront(f, wallThickness))
-                .ToList();
-
-            // 记录反面特征 ID（在原始分类下属于反面的特征）
-            var backFeatureIds = momWallFront.Features
-                .Where(f => !FeatureSideClassifier.IsFront(f, wallThickness))
-                .Select(f => f.Id)
-                .ToHashSet();
-
-            // ★ 反面：翻面 + 原点变换，按 ID 匹配选取反面特征（坐标为翻面后的值）
-            var momWallBack = DeserializeMomWall(wall.MomJsonData);
-            momWallBack.ApplyFlipAroundY();
-            momWallBack.ApplyOriginTransform();
-
-            var backFeatures = momWallBack.Features
-                .Where(f => backFeatureIds.Contains(f.Id))
-                .ToList();
-
-            _logger.LogInformation(
-                "PLC 特征分类: WallId={WallId}, 正面特征={FrontCount}, 反面特征={BackCount}",
-                wallId, frontFeatures.Count, backFeatures.Count);
-
-            // ★ 正反面分别生成 PLC 指令（正面 D=1，反面 D=5）
-            var result = new PlcGenerationResult
-            {
-                FrontGroups = WallPlcConverter.ConvertGrouped(momWallFront, frontFeatures, 1, _logger),
-                BackGroups = WallPlcConverter.ConvertGrouped(momWallBack, backFeatures, 5, _logger)
-            };
-
-            return result;
-        }
-
-        /// <summary>
-        /// 从 JSON 反序列化 MomWall 并恢复 Face（Face 标记为 [JsonIgnore]，需从 InitialSide 重建）
-        /// </summary>
-        private MomWall DeserializeMomWall(string jsonData)
-        {
-            MomWall? momWall;
-            try
-            {
-                momWall = JsonSerializer.Deserialize<MomWall>(jsonData, SharedJsonOptions.Instance);
-
-                if (momWall != null)
-                {
-                    foreach (var f in momWall.Features)
-                        f.RestoreFaceFromInitialSide();
-                }
-            }
-            catch (JsonException ex)
-            {
-                throw new InvalidOperationException(
-                    $"MomJsonData 反序列化失败，可能存在数据损坏。请重新执行管线操作。\n\n详情：{ex.Message}", ex);
-            }
-
-            if (momWall == null)
-                throw new InvalidOperationException("MomJsonData 反序列化失败，可能存在数据损坏。请重新执行管线操作。");
-
-            return momWall;
+            var views = MachiningViews.FromMom(wall.MomJsonData);
+            _logger.LogInformation("PLC 特征分类: WallId={WallId}, 正面特征={FrontCount}, 反面特征={BackCount}",
+                wallId, views.FrontFeatures.Count, views.RearFeatures.Count);
+            return views.Generate(_logger);
         }
 
         /// <inheritdoc/>

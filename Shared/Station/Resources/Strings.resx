@@ -573,4 +573,19 @@
   <data name="Manual_CreateProject" xml:space="preserve"><value>请选择或输入项目名称（最多 256 个字符）。</value></data>
   <data name="Manual_Created" xml:space="preserve"><value>已创建墙体 {0}，草稿任务单 {1}。</value></data>
   <data name="Manual_InvalidInput" xml:space="preserve"><value>请修正输入错误后再保存。</value></data>
+  <data name="Coord_Mode" xml:space="preserve"><value>坐标模式（mm）</value></data>
+  <data name="Coord_Drawing" xml:space="preserve"><value>图纸坐标</value></data>
+  <data name="Coord_Original" xml:space="preserve"><value>BIM 原始坐标</value></data>
+  <data name="Coord_Diagram" xml:space="preserve"><value>坐标示意图</value></data>
+  <data name="Coord_Preview" xml:space="preserve"><value>加工预览</value></data>
+  <data name="Coord_Json" xml:space="preserve"><value>标准 MJSON · BIM 原始坐标（mm）</value></data>
+  <data name="Coord_Notice" xml:space="preserve"><value>反面图纸未校准，反面请用 BIM 原始坐标。</value></data>
+  <data name="Coord_RearLocked" xml:space="preserve"><value>反面图纸未校准。请撤销反面或底部剪力键的图纸修改，再切换到 BIM 原始坐标录入。</value></data>
+  <data name="Coord_Bounds" xml:space="preserve"><value>钢柱或钢筋阵列超出墙体范围。</value></data>
+  <data name="Coord_Axes" xml:space="preserve"><value>立面绕中心旋转 180°，厚度基准不变。蓝点为同一位置。</value></data>
+  <data name="Coord_Back" xml:space="preserve"><value>反面推算 · 未校准</value></data>
+  <data name="Coord_Front" xml:space="preserve"><value>正面</value></data>
+  <data name="Coord_Hint" xml:space="preserve"><value>立面 X / Z · 端面坐标见明细 · 盒槽标注中心和起刀点 · 仅预览</value></data>
+  <data name="Coord_DepthY" xml:space="preserve"><value>Y（厚度）</value></data>
+  <data name="Coord_ElevationY" xml:space="preserve"><value>Y（立面高度 Z）</value></data>
 </root>

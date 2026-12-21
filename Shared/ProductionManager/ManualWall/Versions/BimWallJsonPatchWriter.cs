@@ -529,8 +529,7 @@ namespace ProductionManager.ManualWall.Versions
                     item["profileThickness"] = ManualWallDefaults.ColumnProfileThickness;
                 if (item["rotation"] == null)
                     item["rotation"] = 0f;
-                if (item["leftRightSide"] == null)
-                    item["leftRightSide"] = ResolveLeftRightSide(column.StartX, config.Length);
+                item["leftRightSide"] = ResolveLeftRightSide(column.StartX - config.MinX, config.Length);
                 if (item["frontBackSide"] == null)
                     item["frontBackSide"] = 1;
                 if (item["baseBracket"] == null)

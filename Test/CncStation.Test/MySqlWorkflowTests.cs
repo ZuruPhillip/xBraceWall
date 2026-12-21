@@ -210,6 +210,25 @@ public sealed class MySqlWorkflowTests
         Assert.NotEmpty(await checker.GetHistoryAsync(local.Id));
         await servicesForProject.GetRequiredService<IProductionOrderService>().ReleaseAsync(draft.Id, default);
         Assert.Equal(4, await db.ProcessTasks.CountAsync(t => t.WallVersionId == row.VersionId));
+        var manualQueue = db.ProcessTasks.Where(t => t.WallVersionId == row.VersionId && t.ProcessCode == ProcessCode.Cnc);
+        await manualQueue.ExecuteUpdateAsync(u => u.SetProperty(t => t.Status, ProcessTaskStatus.Ready));
+        var manualTask = await manualQueue.Select(t => t.Id).SingleAsync();
+        Assert.True(await sp.GetRequiredService<IProcessTaskService>().ClaimAsync(manualTask));
+        var document = await revisions.OpenAsync(manualTask);
+        var edit = new Station.Wpf.ManualWall.TaskWallForm(
+            new ProductionManager.ManualWall.Versions.BimWallEditorV000(), document.Json, document.Project);
+        edit.AddMepDeviceCommand.Execute(null);
+        edit.MepDevices[0].X = 500;
+        edit.MepDevices[0].Y = 400;
+        var corrected = await revisions.ApplyAsync(document, edit.Build(), "coordinate regression",
+            sp.GetRequiredService<Station.Wpf.ManualWall.IWallCoordinatePreview>());
+        var persisted = await db.Revisions.AsNoTracking().SingleAsync(r => r.Id == corrected);
+        var point = Newtonsoft.Json.Linq.JObject.Parse(persisted.BimJson)["mepDevices"]![0]!["position"]!;
+        Assert.Equal(2500, (int)point["x"]!);
+        Assert.Equal(2000, (int)point["y"]!);
+        Assert.NotNull(persisted.MomJson);
+        Assert.Equal(document.Json, await reader.ReadAsync(row));
+        Assert.Null(await jobs.Walls.Where(w => w.Id == local.Id).Select(w => w.MomJsonData).SingleAsync());
         input.ProjectName = "integration";
         Assert.NotEqual(created.Id, (await manual.CreateAsync(input)).Id);
     }
