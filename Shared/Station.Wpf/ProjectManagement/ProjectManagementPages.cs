@@ -11,12 +11,14 @@ namespace Station.Wpf.ProjectManagement;
 
 public static class ProjectManagementPages
 {
-    public static IServiceCollection AddProjectManagement(this IServiceCollection services)
+    public static IServiceCollection AddProjectManagement(this IServiceCollection services, Action<IServiceCollection>? registerInspection = null)
     {
         services.AddStationPage<ProjectWallsPage>("WallList", Permission.Walls);
+        services.AddStationPage<ManualWallCreatePage>("ManualWallCreate", Permission.EditWall);
         services.AddStationPage<ProductionOrdersPage>("ProductionOrders", Permission.Walls);
-        return services.AddBimPreview()
-            .AddStationPage<UserManagementPage>("Users", Permission.ManageUsers);
+        services.AddBimPreview();
+        registerInspection?.Invoke(services);
+        return services.AddStationPage<UserManagementPage>("Users", Permission.ManageUsers);
     }
 }
 

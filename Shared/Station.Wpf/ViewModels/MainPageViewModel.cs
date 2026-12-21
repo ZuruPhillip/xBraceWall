@@ -41,8 +41,9 @@ namespace Station.Wpf.ViewModels
             System.Windows.Application.Current?.Dispatcher.BeginInvoke(() =>
             {
                 if (_disposed) return;
-                // The shared BIM viewer localizes in place so a task keeps its selected revision.
-                foreach (var tab in Tabs.Where(t => t.PageKey != nameof(Bim.BimDataRenderPage)).ToArray())
+                // Keep the selected BIM revision and unsaved manual wall while localization bindings refresh.
+                foreach (var tab in Tabs.Where(t => t.PageKey != nameof(Bim.BimDataRenderPage)
+                    && t.PageKey != nameof(ProjectManagement.ManualWallCreatePage)).ToArray())
                     CloseTab(tab);
             });
 

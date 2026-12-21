@@ -53,6 +53,10 @@ public sealed class PageRegistryTests
         Assert.DoesNotContain(page, registry.VisibleTo(session));
         session.Start(new WorkstationIdentity(1, "user", "User", role, 1, false));
         Assert.Equal(visible, registry.VisibleTo(session).Contains(page));
+        var create = Assert.Single(registry.Pages, p => p.PageType == typeof(ManualWallCreatePage));
+        Assert.Equal(Permission.EditWall, create.Permission);
+        Assert.Equal(role is WorkstationRole.Engineer or WorkstationRole.Administrator,
+            registry.VisibleTo(session).Contains(create));
     }
 
     private sealed class HomePage : Page { }

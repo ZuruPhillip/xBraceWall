@@ -10,7 +10,23 @@ namespace Station.Wpf.ManualWall
 {
     public partial class TaskWallForm : ObservableObject
     {
-        public string Project { get; init; } = string.Empty;
+        [ObservableProperty] private string _project = string.Empty;
+        [ObservableProperty] private string[] _projects = [];
+        public bool IsCreating { get; }
+        public bool IsEditing => !IsCreating;
+
+        public TaskWallForm()
+        {
+            IsCreating = true;
+            editor = new BimWallEditorV000();
+            source = string.Empty;
+            ApplyConfig(new ManualWallConfig
+            {
+                WallId = $"MAN-{DateTime.Now:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6]}",
+                Thickness = 200, WallType = WallType.AacWall
+            });
+            ApplyCapabilities(editor.Capabilities);
+        }
         private bool _isApplyingConfig;
         private readonly IBimWallEditor editor;
         private readonly string source;
@@ -28,6 +44,7 @@ namespace Station.Wpf.ManualWall
 
         public string Build()
         {
+            if (IsCreating) return ProductionManager.Services.ManualWallCreationService.Preview(ToConfig());
             // Apply only the fields changed by this form; adapters can normalize untouched legacy fields.
             var original = JObject.Parse(source);
             if (initialForm == null) return source;
@@ -212,9 +229,6 @@ namespace Station.Wpf.ManualWall
 
         [ObservableProperty]
         private bool _isDirty;
-
-        /// <summary>当前是否编辑已有记录</summary>
-        public bool IsEditing => true;
 
         private void ApplyCapabilities(BimWallEditorCapabilities capabilities)
         {
@@ -697,9 +711,10 @@ namespace Station.Wpf.ManualWall
         //  配置转换 / 脏标记
         // ══════════════════════════════════════════════════════
 
-        private ManualWallConfig ToConfig() => new()
+        internal ManualWallConfig ToConfig() => new()
         {
             EntityId = CurrentEntityId,
+            ProjectName = Project,
             WallId = WallId?.Trim() ?? string.Empty,
             WallName = WallName?.Trim() ?? string.Empty,
             
@@ -764,6 +779,7 @@ namespace Station.Wpf.ManualWall
 
             IsDirty = true;
             UpdateXBracePreview();
+            if (IsCreating) RefreshPreviewCore();
         }
 
         /// <summary>订阅行对象的属性变更，使 DataGrid 单元格编辑也能置脏</summary>
@@ -805,6 +821,7 @@ namespace Station.Wpf.ManualWall
             {
                 SyncCablePointFace(changedPoint);
             }
+            if (IsCreating) RefreshPreviewCore();
         }
 
         /// <summary>把节点的加工面同步到同一条电缆的其他节点</summary>
@@ -830,7 +847,7 @@ namespace Station.Wpf.ManualWall
             nameof(SelectedWallTypeOption),
             nameof(BottomKeyY), nameof(TopKeyY),
             nameof(IsOutsideWall),
-            nameof(WallName)
+            nameof(Project)
         };
 
         protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
@@ -845,6 +862,7 @@ namespace Station.Wpf.ManualWall
                 IsDirty = true;
                 UpdateXBracePreview();
                 RefreshColumnSides();
+                if (IsCreating) RefreshPreviewCore();
             }
         }
     }

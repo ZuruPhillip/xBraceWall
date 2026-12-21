@@ -1,0 +1,18 @@
+<Page x:Class="Station.Wpf.ProjectManagement.ManualWallCreatePage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:l="clr-namespace:Station.Wpf.Localization"
+      xmlns:manual="clr-namespace:Station.Wpf.ManualWall"
+      Loaded="LoadProjects" Validation.Error="InputError">
+    <Page.Resources>
+        <ResourceDictionary Source="/Station.Wpf;component/Styles/SharedStyles.xaml"/>
+    </Page.Resources>
+    <DockPanel Margin="12">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+            <Button Style="{StaticResource PrimaryButtonStyle}" Click="Save" Content="{l:Loc Manual_Btn_Save}" />
+            <Button Style="{StaticResource BaseButtonStyle}" Click="Reset" Content="{l:Loc Manual_Btn_Reset}" Margin="8,0,12,0" />
+            <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" />
+        </DockPanel>
+        <manual:TaskWallFormView />
+    </DockPanel>
+</Page>

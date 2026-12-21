@@ -29,6 +29,7 @@ public static class ProductionServices
         services.AddTransient<IProductionOrderService, ProductionOrderService>();
         services.AddTransient<IProductionActor, SessionProductionActor>();
         services.AddTransient<IMjsonImportService, MjsonImportService>();
+        services.AddTransient<ManualWallCreationService>();
         services.AddTransient<IWallReleaseService, WallReleaseService>();
         services.AddTransient<IMouldBatchService, MouldBatchService>();
         services.AddTransient<IProcessTaskService, ProcessTaskService>();

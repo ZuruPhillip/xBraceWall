@@ -566,4 +566,11 @@
 <data name="WallList_Release" xml:space="preserve"><value>☑ 审核</value></data>
 <data name="WallList_Withdraw" xml:space="preserve"><value>↩ 反审核</value></data>
 <data name="WallList_Reset" xml:space="preserve"><value>↻ 重置</value></data>
+  <data name="Menu_ManualWallCreate" xml:space="preserve"><value>手动创建</value></data>
+  <data name="TabHeader_ManualWallCreate" xml:space="preserve"><value>手动创建</value></data>
+  <data name="Manual_CreateDuplicate" xml:space="preserve"><value>该项目中已存在此墙体 ID，请更换 ID。</value></data>
+  <data name="Manual_CreateInvalid" xml:space="preserve"><value>楼层须为正整数，尺寸须为有效数字，墙体 ID 最多 253 个字符，名称最多 256 个字符。</value></data>
+  <data name="Manual_CreateProject" xml:space="preserve"><value>请选择或输入项目名称（最多 256 个字符）。</value></data>
+  <data name="Manual_Created" xml:space="preserve"><value>已创建墙体 {0}，草稿任务单 {1}。</value></data>
+  <data name="Manual_InvalidInput" xml:space="preserve"><value>请修正输入错误后再保存。</value></data>
 </root>

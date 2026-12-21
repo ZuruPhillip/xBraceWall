@@ -144,8 +144,7 @@ public sealed class MySqlWorkflowTests
         project.AddLogging().AddSingleton<IConfiguration>(config);
         project.AddXBraceStation<CncDbContext>(config, options with { Name = "ProjectManagement" });
         project.AddXBraceProduction(config, ProcessCode.Cnc);
-        project.AddProjectManagement();
-        project.AddWallInspection();
+        project.AddProjectManagement(s => s.AddWallInspection());
         await using var projectProvider = project.BuildServiceProvider();
         foreach (var hosted in projectProvider.GetServices<IHostedService>()) await hosted.StartAsync(default);
         await using var projectScope = projectProvider.CreateAsyncScope();
@@ -179,6 +178,40 @@ public sealed class MySqlWorkflowTests
         var checker = servicesForProject.GetRequiredService<CncStation.Services.DataCheck.IDataCheckService>();
         await checker.CheckSingleWallAsync(projection.Id, user.Username);
         Assert.NotEmpty(await sp.GetRequiredService<CncStation.Services.DataCheck.IDataCheckService>().GetHistoryAsync(projection.Id));
+
+        var manual = servicesForProject.GetRequiredService<ManualWallCreationService>();
+        var input = new ProductionManager.ManualWall.ManualWallConfig
+        {
+            ProjectName = "manual", WallId = "M1", WallName = "First", Floor = 2,
+            WallType = ProductionManager.ManualWall.WallType.AacWall, Length = 3000, Height = 2400, Thickness = 200
+        };
+        input.Floor = 0;
+        await Assert.ThrowsAsync<ArgumentException>(() => manual.CreateAsync(input));
+        Assert.DoesNotContain("manual", await manual.ListProjectsAsync());
+        input.Floor = 2;
+        var created = await manual.CreateAsync(input);
+        Assert.Contains("manual", await manual.ListProjectsAsync());
+        var draft = await db.Orders.SingleAsync(o => o.OrderNo == created.OrderNo);
+        Assert.Equal(OrderStatus.Draft, draft.Status);
+        var row = (await reader.ListAsync(false, "manual", "M1")).Single();
+        Assert.Equal(ManualWallCreationService.Preview(input), await reader.ReadAsync(row));
+        Assert.Equal(row.VersionId, (await db.OrderItems.SingleAsync(i => i.ProductionOrderId == draft.Id)).WallVersionId);
+        Assert.Equal(1, (await db.Walls.SingleAsync(w => w.Id == created.Id)).SourceType);
+        var batches = await db.ImportBatches.CountAsync();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => manual.CreateAsync(input));
+        input.Length = 3200;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => manual.CreateAsync(input));
+        Assert.Equal(batches, await db.ImportBatches.CountAsync());
+        Assert.Equal(1, await db.WallVersions.CountAsync(v => v.WallId == created.Id));
+        await projectModels.ConvertAsync(row);
+        Assert.Contains("M1", (await projectModels.ReadMomAsync(row)).MomJsonData);
+        var local = await jobs.Walls.SingleAsync(w => w.CentralWallId == created.Id);
+        await checker.CheckSingleWallAsync(local.Id, user.Username);
+        Assert.NotEmpty(await checker.GetHistoryAsync(local.Id));
+        await servicesForProject.GetRequiredService<IProductionOrderService>().ReleaseAsync(draft.Id, default);
+        Assert.Equal(4, await db.ProcessTasks.CountAsync(t => t.WallVersionId == row.VersionId));
+        input.ProjectName = "integration";
+        Assert.NotEqual(created.Id, (await manual.CreateAsync(input)).Id);
     }
 
     // WPF constructs controls on an STA thread. No window or equipment connection is needed.

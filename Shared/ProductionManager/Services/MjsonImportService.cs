@@ -138,7 +138,7 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
     }
 
     internal static async Task<long> StoreWallAsync(ProductionDbContext db, ImportBatch batch, string code, int floor,
-        int sourceType, bool legacy, string json, JObject data, long lineId)
+        int sourceType, bool legacy, string json, JObject data, long lineId, bool createOnly = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
         var hash = Convert.ToHexString(SHA256.HashData(Utf8.GetBytes(json))).ToLowerInvariant();
@@ -150,6 +150,8 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
             await db.SaveChangesAsync();
             batch.NewWalls++;
         }
+        else if (createOnly)
+            throw new InvalidOperationException(Station.Localization.LocalizationService.Instance["Manual_CreateDuplicate"]);
         else if (legacy && !await db.WallVersions.AnyAsync(v => v.Id == wall.CurrentVersionId &&
             v.VersionNo == 1 && v.ContentHash == hash && (wall.IsLegacy || v.Status == WallVersionStatus.Pending)))
             throw new InvalidOperationException("历史墙体与中央库已有记录冲突。");

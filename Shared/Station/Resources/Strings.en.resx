@@ -1412,4 +1412,11 @@
 <data name="WallList_Release" xml:space="preserve"><value>☑ Release</value></data>
 <data name="WallList_Withdraw" xml:space="preserve"><value>↩ Withdraw</value></data>
 <data name="WallList_Reset" xml:space="preserve"><value>↻ Reset</value></data>
+  <data name="Menu_ManualWallCreate" xml:space="preserve"><value>Create Wall</value></data>
+  <data name="TabHeader_ManualWallCreate" xml:space="preserve"><value>Create Wall</value></data>
+  <data name="Manual_CreateDuplicate" xml:space="preserve"><value>This wall ID already exists in the project. Choose a different ID.</value></data>
+  <data name="Manual_CreateInvalid" xml:space="preserve"><value>Use a positive floor number, finite dimensions, a wall ID of up to 253 characters and a name of up to 256 characters.</value></data>
+  <data name="Manual_CreateProject" xml:space="preserve"><value>Select or enter a project (up to 256 characters).</value></data>
+  <data name="Manual_Created" xml:space="preserve"><value>Created wall {0} and draft order {1}.</value></data>
+  <data name="Manual_InvalidInput" xml:space="preserve"><value>Correct invalid entries before saving.</value></data>
 </root>

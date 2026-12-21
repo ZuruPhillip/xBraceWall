@@ -68,7 +68,7 @@
                                 <TextBlock Text="{l:Loc Manual_Section_WallInfo}" FontWeight="SemiBold" FontSize="13"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10" />
 
-                                <Grid IsEnabled="False">
+                                <Grid IsEnabled="{Binding IsCreating}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="220" />
@@ -84,28 +84,32 @@
 
                                     <TextBlock Grid.Column="0" Grid.Row="0" Text="{l:Loc Manual_Label_WallId}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
-                                    <TextBox Grid.Column="1" Grid.Row="0" Text="{Binding WallId}"
+                                    <TextBox Grid.Column="1" Grid.Row="0" Text="{Binding WallId, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}"
                                              IsReadOnly="{Binding IsEditing}"
                                              Height="30" Margin="0,0,20,10" Style="{StaticResource BaseTextBoxStyle}" />
 
                                     <TextBlock Grid.Column="2" Grid.Row="0" Text="{l:Loc Manual_Label_WallName}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
-                                    <TextBox Grid.Column="3" Grid.Row="0" Text="{Binding WallName}" Width="200"
+                                    <TextBox Grid.Column="3" Grid.Row="0" Text="{Binding WallName, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Width="200"
                                              Height="30" Margin="0,0,0,10" Style="{StaticResource BaseTextBoxStyle}" />
 
                                     <TextBlock Grid.Column="0" Grid.Row="1" Text="{l:Loc Manual_Label_Project}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
-                                    <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding Project}" />
+                                    <TextBlock Grid.Column="1" Grid.Row="1" Text="{Binding Project}"
+                                               Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <ComboBox Grid.Column="1" Grid.Row="1" IsEditable="True" Height="30" Margin="0,0,20,10"
+                                              Visibility="{Binding IsCreating, Converter={StaticResource BoolToVisibilityConverter}}"
+                                              ItemsSource="{Binding Projects}" Text="{Binding Project, UpdateSourceTrigger=PropertyChanged}" />
 
                                     <TextBlock Grid.Column="2" Grid.Row="1" Text="{l:Loc Manual_Label_Floor}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
-                                    <TextBox Grid.Column="3" Grid.Row="1" Text="{Binding Floor}" Width="200"
+                                    <TextBox Grid.Column="3" Grid.Row="1" Text="{Binding Floor, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Width="200"
                                              Height="30" Margin="0,0,0,10" Style="{StaticResource BaseTextBoxStyle}" />
 
                                     <TextBlock Grid.Column="0" Grid.Row="2" Text="{l:Loc Manual_Label_Length}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
                                     <StackPanel Grid.Column="1" Grid.Row="2" Orientation="Horizontal" Margin="0,0,20,10">
-                                        <TextBox Text="{Binding Length}" Width="170" Height="30"
+                                        <TextBox Text="{Binding Length, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Width="170" Height="30"
                                                  Style="{StaticResource BaseTextBoxStyle}" />
                                         <TextBlock Text="mm" VerticalAlignment="Center" Margin="6,0,0,0"
                                                    Foreground="{StaticResource TextSecondary}" />
@@ -114,7 +118,7 @@
                                     <TextBlock Grid.Column="2" Grid.Row="2" Text="{l:Loc Manual_Label_Height}" VerticalAlignment="Center"
                                                Margin="0,0,8,10" Foreground="{StaticResource TextPrimary}" />
                                     <StackPanel Grid.Column="3" Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,10">
-                                        <TextBox Text="{Binding Height}" Width="170" Height="30"
+                                        <TextBox Text="{Binding Height, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Width="170" Height="30"
                                                  Style="{StaticResource BaseTextBoxStyle}" />
                                         <TextBlock Text="mm" VerticalAlignment="Center" Margin="6,0,0,0"
                                                    Foreground="{StaticResource TextSecondary}" />
@@ -123,7 +127,7 @@
                                     <TextBlock Grid.Column="0" Grid.Row="3" Text="{l:Loc Manual_Label_Thickness}" VerticalAlignment="Center"
                                                Margin="0,0,8,0" Foreground="{StaticResource TextPrimary}" />
                                     <StackPanel Grid.Column="1" Grid.Row="3" Orientation="Horizontal">
-                                        <TextBox Text="{Binding Thickness}" Width="170" Height="30"
+                                        <TextBox Text="{Binding Thickness, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Width="170" Height="30"
                                                  Style="{StaticResource BaseTextBoxStyle}" />
                                         <TextBlock Text="{l:Loc Manual_Unit_ThicknessHint}" VerticalAlignment="Center" Margin="6,0,0,0"
                                                    Foreground="{StaticResource TextSecondary}" />
@@ -247,7 +251,7 @@
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
                                 <TextBlock Text="{l:Loc Manual_Label_SharedY}" VerticalAlignment="Center" FontWeight="SemiBold"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,8,0" />
-                                <TextBox Text="{Binding BottomKeyY}" Width="120" Height="30"
+                                <TextBox Text="{Binding BottomKeyY, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Width="120" Height="30"
                                          Style="{StaticResource BaseTextBoxStyle}" />
                                 <TextBlock Text="{l:Loc Manual_Unit_ThicknessDirection}" VerticalAlignment="Center" Margin="6,0,0,0"
                                            FontSize="12" Foreground="{StaticResource HintForeground}" />
@@ -285,7 +289,7 @@
                             <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
                                 <TextBlock Text="{l:Loc Manual_Label_SharedY}" VerticalAlignment="Center" FontWeight="SemiBold"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,8,0" />
-                                <TextBox Text="{Binding TopKeyY}" Width="120" Height="30"
+                                <TextBox Text="{Binding TopKeyY, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Width="120" Height="30"
                                          Style="{StaticResource BaseTextBoxStyle}" />
                                 <TextBlock Text="{l:Loc Manual_Unit_ThicknessDirection}" VerticalAlignment="Center" Margin="6,0,0,0"
                                            FontSize="12" Foreground="{StaticResource HintForeground}" />
