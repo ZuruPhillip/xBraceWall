@@ -21,7 +21,40 @@ public class CoordinateTests
     };
 
     [Fact]
-    public void FrontDrawingStudsMirrorXAndKeepYInMjson()
+    public void NewWallUsesRequestedDepthsAndColumnEndFollowsStart()
+    {
+        var form = CreateForm();
+        form.Thickness = 294;
+        form.AddColumnCommand.Execute(null);
+        var column = Assert.Single(form.Columns);
+        var changed = new List<string?>();
+        column.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        column.StartX = 125.5;
+        Assert.Contains(nameof(column.EndX), changed);
+        Assert.Equal(125.5, column.EndX);
+        form.AddBottomKeyCommand.Execute(null);
+        form.AddTopKeyCommand.Execute(null);
+        form.AddPositioningHoleCommand.Execute(null);
+        Assert.Equal(50, Assert.Single(form.PositioningHoles).Y);
+        var json = JObject.Parse(form.Build());
+        var steel = json["steelFrameColumns"]![0]!;
+        Assert.Equal(2874.5, (double)steel["startPoint"]!["x"]!);
+        Assert.Equal(2874.5, (double)steel["endPoint"]!["x"]!);
+        Assert.Equal(244, (int)json["positioningHoles"]!["points"]![0]!["y"]!);
+        Assert.Equal(169, (int)json["bendingKeys"]!["points"]![0]!["y"]!);
+        Assert.Equal(174, (int)json["topPlate"]![0]!["studs"]!["points"]![0]!["y"]!);
+
+        form.PositioningHoles[0].Y = 0;
+        form.BottomKeyY = 35;
+        form.TopKeyY = 145;
+        var edit = new TaskWallForm(new BimWallEditorV000(), form.Build());
+        edit.AddPositioningHoleCommand.Execute(null);
+        Assert.Equal(new double[] { 0, 50 }, edit.PositioningHoles.Select(p => p.Y));
+        Assert.Equal((35d, 145d), (edit.BottomKeyY, edit.TopKeyY));
+    }
+
+    [Fact]
+    public void FrontDrawingStudsMirrorXAndConvertSurfaceDistanceToBimY()
     {
         var form = CreateForm();
         form.BottomKeyY = 35;
@@ -37,10 +70,10 @@ public class CoordinateTests
         var json = JObject.Parse(raw);
         var bottom = json["bendingKeys"]!["points"]!;
         Assert.Equal(new[] { 2880, 2050 }, bottom.Select(p => (int)p["x"]!));
-        Assert.All(bottom, p => Assert.Equal(35, (int)p["y"]!));
+        Assert.All(bottom, p => Assert.Equal(165, (int)p["y"]!));
         var top = json["topPlate"]![0]!["studs"]!["points"]![0]!;
         Assert.Equal(2590, (int)top["x"]!);
-        Assert.Equal(145, (int)top["y"]!);
+        Assert.Equal(55, (int)top["y"]!);
         Assert.Equal(2800, (int)top["z"]!);
 
         var edit = new TaskWallForm(new BimWallEditorV000(), raw);
@@ -78,6 +111,52 @@ public class CoordinateTests
         Assert.Equal(2700, (int)JObject.Parse(form.Build())["mepDevices"]![0]!["position"]!["x"]!);
         form.Height = 500;
         Assert.Throws<InvalidOperationException>(() => form.Build());
+    }
+
+    [Theory]
+    [InlineData("0.0.0", "bendingKeys")]
+    [InlineData("0.0.1", "shearKeys")]
+    [InlineData("0.0.2", "shearKeys")]
+    public void BothFormModesEditSurfaceDistancesAndUseCurrentThickness(string version, string bottomKey)
+    {
+        var form = CreateForm();
+        form.MepDevices.Clear();
+        form.Thickness = 294;
+        form.AddBottomKeyCommand.Execute(null);
+        form.AddTopKeyCommand.Execute(null);
+        form.AddPositioningHoleCommand.Execute(null);
+        form.AddPositioningHoleCommand.Execute(null);
+        form.PositioningHoles[1].X = 100;
+        form.PositioningHoles[1].Y = 12.5;
+        var source = JObject.Parse(form.Build());
+        source["schema"] = source.Value<string>("schema")!.Replace("0.0.0", version);
+        if (bottomKey != "bendingKeys")
+        {
+            source[bottomKey] = source["bendingKeys"];
+            source.Remove("bendingKeys");
+        }
+        var editor = new BimWallEditorRegistry(NullLogger<BimWallEditorRegistry>.Instance).Resolve(version)!;
+        var edit = new TaskWallForm(editor, source.ToString());
+        edit.SwitchMode(CoordinateSystem.Original);
+        Assert.Equal((125d, 120d), (edit.BottomKeyY, edit.TopKeyY));
+        Assert.Equal(new[] { 50d, 12.5d }, edit.PositioningHoles.Select(h => h.Y));
+        Assert.True(JToken.DeepEquals(source, JObject.Parse(edit.Build())));
+
+        edit.BottomKeyY = 0;
+        edit.TopKeyY = 294;
+        edit.PositioningHoles[0].Y = 294;
+        var json = JObject.Parse(edit.Build());
+        Assert.Equal(294, (int)json[bottomKey]!["points"]![0]!["y"]!);
+        Assert.Equal(0, (int)json["topPlate"]![0]!["studs"]!["points"]![0]!["y"]!);
+        Assert.Equal(new[] { 0d, 281.5d }, json["positioningHoles"]!["points"]!.Select(h => (double)h["y"]!));
+        edit.SwitchMode(CoordinateSystem.Drawing);
+        Assert.True(JToken.DeepEquals(json, JObject.Parse(edit.Build())));
+
+        form.Thickness = 300;
+        json = JObject.Parse(form.Build());
+        Assert.Equal(175, (int)json["bendingKeys"]!["points"]![0]!["y"]!);
+        Assert.Equal(180, (int)json["topPlate"]![0]!["studs"]!["points"]![0]!["y"]!);
+        Assert.Equal(new[] { 250d, 287.5d }, json["positioningHoles"]!["points"]!.Select(h => (double)h["y"]!));
     }
 
     [Fact]

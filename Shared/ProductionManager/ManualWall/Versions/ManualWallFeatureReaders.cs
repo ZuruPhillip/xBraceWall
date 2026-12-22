@@ -76,7 +76,7 @@ namespace ProductionManager.ManualWall.Versions
             if (list == null || list.Count == 0)
                 return;
 
-            config.BottomKeyY = list[0].Y;
+            config.BottomKeyY = config.ReflectThroughThickness(list[0].Y);
             config.BottomKeyXs = list.Select(p => p.X).ToList();
         }
 
@@ -87,7 +87,7 @@ namespace ProductionManager.ManualWall.Versions
             if (list == null || list.Count == 0)
                 return;
 
-            config.TopKeyY = list[0].GetYOrDefault(WallConstants.StudEdgeDistance);
+            config.TopKeyY = config.ReflectThroughThickness(list[0].GetYOrDefault(WallConstants.StudEdgeDistance));
             config.TopKeyXs = list.Select(p => p.X).ToList();
         }
 
@@ -99,7 +99,7 @@ namespace ProductionManager.ManualWall.Versions
                 return;
 
             config.PositioningHoles = list
-                .Select(p => new ManualPositioningHoleConfig { X = p.X, Y = p.Y })
+                .Select(p => new ManualPositioningHoleConfig { X = p.X, Y = config.ReflectThroughThickness(p.Y) })
                 .ToList();
         }
 

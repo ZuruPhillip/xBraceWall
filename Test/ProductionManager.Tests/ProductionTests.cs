@@ -141,10 +141,13 @@ public sealed class ProductionTests : IAsyncLifetime
         for (int i = 0; i < 23; i++)
         {
             var code = $"W{i:D2}";
-            await Imports.ImportWallAsync("Paging", code, 1, Sample);
+            var json = JObject.Parse(Sample);
+            json["wallName"] = $"North wall {i}";
+            var source = json.ToString();
+            await Imports.ImportWallAsync("Paging", code, 1, source);
             var first = (await reader.ListAsync(false, "Paging", code)).Single();
             await Releases.ReleaseAsync(first.VersionId);
-            if (i == 22) await Imports.ImportWallAsync("Paging", code, 1, Sample + " ");
+            if (i == 22) await Imports.ImportWallAsync("Paging", code, 1, source + " ");
         }
         await db.ProcessTasks.Where(t => t.ProcessCode == ProcessCode.Splice)
             .ExecuteUpdateAsync(u => u.SetProperty(t => t.Status, ProcessTaskStatus.Ready));
@@ -158,6 +161,8 @@ public sealed class ProductionTests : IAsyncLifetime
         Assert.Equal(2, end.Rows.Last().Revision);
         var job = (await reader.PageAsync(true, "Paging", "", 3, 10)).Rows.Last();
         Assert.Equal("W22", job.WallCode);
+        Assert.Equal("North wall 22", job.WallName);
+        Assert.Equal("North wall 22", end.Rows.Last().WallName);
         Assert.Equal(1, job.Revision);
         Assert.Equal(ProcessTaskStatus.Ready, job.Stage);
         Assert.Null(end.Rows.Last().Stage);

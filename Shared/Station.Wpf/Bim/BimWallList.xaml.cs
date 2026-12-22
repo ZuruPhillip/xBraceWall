@@ -24,6 +24,7 @@ public partial class BimWallList : UserControl
         public PageCheck Check { get; } = new();
         public string Project => Row.Project;
         public string WallCode => Row.WallCode;
+        public string WallName => Row.WallName;
         public int Floor => Row.Floor;
         public int Revision => Row.Revision;
         public string Schema => Row.Schema;

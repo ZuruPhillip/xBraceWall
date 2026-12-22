@@ -425,6 +425,7 @@
   <data name="Common_Floor" xml:space="preserve"><value>Floor</value></data>
   <data name="Common_Project" xml:space="preserve"><value>Project</value></data>
   <data name="Common_WallId" xml:space="preserve"><value>Wall ID</value></data>
+  <data name="Common_WallName" xml:space="preserve"><value>Wall Name</value></data>
   <data name="Menu_BimRender" xml:space="preserve"><value>BIM Render</value></data>
   <data name="Menu_WallList" xml:space="preserve"><value>Wall List</value></data>
   <data name="TabHeader_BimRender" xml:space="preserve"><value>BIM Model Render</value></data>
@@ -735,7 +736,7 @@
     <value>mm (&gt;=100)</value>
   </data>
   <data name="Manual_Unit_ThicknessDirection" xml:space="preserve">
-    <value>mm (thickness direction)</value>
+    <value>mm from wall surface</value>
   </data>
   <data name="Manual_Btn_RemoveSelected" xml:space="preserve">
     <value>Delete Selected</value>
@@ -1428,11 +1429,11 @@
   <data name="Coord_Notice" xml:space="preserve"><value>Use the front drawing for top and bottom studs. Use BIM coordinates for rear features.</value></data>
   <data name="Coord_RearLocked" xml:space="preserve"><value>Rear drawing unverified. Undo rear feature changes before switching to original BIM input.</value></data>
   <data name="Coord_Bounds" xml:space="preserve"><value>Column or rebar array exceeds wall bounds.</value></data>
-  <data name="Coord_Axes" xml:space="preserve"><value>Elevation rotates 180°. Blue marks show the same point. Top and bottom studs and positioning holes mirror X along the wall length and keep their Y coordinate.</value></data>
+  <data name="Coord_Axes" xml:space="preserve"><value>Elevation rotates 180°. Blue marks show the same point. For top and bottom studs and positioning holes, drawing X is mirrored along the wall length. In both modes, enter the distance from the wall surface. JSON Y = wall thickness − entered distance.</value></data>
   <data name="Coord_Back" xml:space="preserve"><value>Rear estimate · unverified</value></data>
   <data name="Coord_Front" xml:space="preserve"><value>Front</value></data>
   <data name="Coord_Hint" xml:space="preserve"><value>Elevation X / Z · Edge coordinates in table · Box center and tool start · Preview only</value></data>
-  <data name="Coord_DepthY" xml:space="preserve"><value>Y (thickness)</value></data>
+  <data name="Coord_DepthY" xml:space="preserve"><value>Y (mm from wall surface)</value></data>
   <data name="Coord_ElevationY" xml:space="preserve"><value>Y (elevation Z)</value></data>
   <data name="Manual_EditPending" xml:space="preserve"><value>Edit</value></data>
   <data name="Manual_SaveChanges" xml:space="preserve"><value>Save changes</value></data>

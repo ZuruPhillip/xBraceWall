@@ -22,6 +22,6 @@
             </Button>
             <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" />
         </DockPanel>
-        <manual:TaskWallFormView />
+        <manual:TaskWallFormView x:Name="FormView" />
     </DockPanel>
 </Page>

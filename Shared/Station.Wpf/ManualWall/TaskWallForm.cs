@@ -315,7 +315,7 @@ namespace Station.Wpf.ManualWall
         private ManualColumnRow? _selectedColumn;
 
         [ObservableProperty]
-        private double _bottomKeyY = 118;
+        private double _bottomKeyY;
 
         [ObservableProperty]
         private ObservableCollection<KeyXRow> _bottomKeyXs = new();
@@ -324,7 +324,7 @@ namespace Station.Wpf.ManualWall
         private KeyXRow? _selectedBottomKeyX;
 
         [ObservableProperty]
-        private double _topKeyY = 107;
+        private double _topKeyY;
 
         [ObservableProperty]
         private ObservableCollection<KeyXRow> _topKeyXs = new();
@@ -509,7 +509,6 @@ namespace Station.Wpf.ManualWall
             {
                 StartX = Columns.Count == 0 ? minX : minX + (float)Length,
                 StartZ = minZ,
-                EndX = Columns.Count == 0 ? minX : minX + (float)Length,
                 EndZ = minZ + Height
             };
             row.PropertyChanged += Row_PropertyChanged;
@@ -615,11 +614,7 @@ namespace Station.Wpf.ManualWall
         [RelayCommand]
         private void AddPositioningHole()
         {
-            var row = new PositioningHoleRow
-            {
-                X = 0,
-                Y = Math.Round(Thickness / 2, 1)
-            };
+            var row = new PositioningHoleRow();
             row.PropertyChanged += Row_PropertyChanged;
             PositioningHoles.Add(row);
             MarkDirty();

@@ -132,12 +132,13 @@ namespace ProductionManager.ManualWall
         /// <summary>
         /// 顶板槽底部 Pocket 0（最外层）宽度（mm）——沿墙高方向（Y）
         /// </summary>
-        public const float TopPlatePocket0Width = 310f;
+        public const float TopPlatePocket0Width = 309f;
 
         /// <summary>
         /// 顶板槽底部 Pocket 0（最外层）深度（mm）
         /// </summary>
         public const float TopPlatePocket0Depth = 4f;
+
 
         /// <summary>
         /// 顶板槽底部 Pocket 1 长度（mm）——沿墙长方向（X）
@@ -157,7 +158,7 @@ namespace ProductionManager.ManualWall
         /// <summary>
         /// 顶板槽底部 Pocket 2 长度（mm）——沿墙长方向（X）
         /// </summary>
-        public const float TopPlatePocket2Length = 252f;
+        public const float TopPlatePocket2Length = 272f;
 
         /// <summary>
         /// 顶板槽底部 Pocket 2 宽度（mm）——沿墙高方向（Y）
@@ -395,14 +396,9 @@ namespace ProductionManager.ManualWall
         public const float SidePlateColumnLeftThreshold = 200f;
 
         /// <summary>
-        /// 钢柱侧板槽下中心点 Y 偏移（mm）：自 ColumnSteelGrooveBaseOffset 向上
+        /// 两块大侧板的中心 Y（mm），从墙底向上量。
         /// </summary>
-        public const float SidePlateGrooveLowerOffset = 294f;
-
-        /// <summary>
-        /// 钢柱侧板槽上中心点 Y 偏移（mm）：自墙顶（Wall.Width）向下
-        /// </summary>
-        public const float SidePlateGrooveUpperOffset = 604f;
+        public static ReadOnlySpan<float> SidePlateGrooveCenterYs => [1294f, 2194f];
 
         // ── 钢柱侧板小槽（Pocket 方式加工）──────────────────────
 

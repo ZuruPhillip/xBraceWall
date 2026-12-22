@@ -64,6 +64,13 @@ public class SharedInspectionTests
                 Assert.Equal(new[] { "Menu_WallList", "Menu_ManualWallCreate", "Menu_ProductionOrders",
                     "Menu_BimRender", "Menu_MomRender", "Menu_DataCheck", "Menu_Users" }, registry.Pages.Select(p => p.MenuKey));
                 var create = sp.GetRequiredService<ManualWallCreatePage>();
+                var createView = (Station.Wpf.ManualWall.TaskWallFormView)create.FindName("FormView");
+                var taskView = new Station.Wpf.ManualWall.TaskWallFormView();
+                string Header(Station.Wpf.ManualWall.TaskWallFormView view, string tab) =>
+                    (string)((System.Windows.Controls.TabItem)view.FindName(tab)).Header;
+                Assert.Equal(Header(taskView, "TopKeyTab"), Header(createView, "BottomKeyTab"));
+                Assert.Equal(Header(taskView, "BottomKeyTab"), Header(createView, "TopKeyTab"));
+                Assert.NotEqual(Header(createView, "BottomKeyTab"), Header(createView, "TopKeyTab"));
                 var form = Assert.IsType<Station.Wpf.ManualWall.TaskWallForm>(create.DataContext);
                 Assert.True(form.IsCreating);
                 Assert.False(form.IsDirty);

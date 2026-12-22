@@ -25,6 +25,11 @@ public partial class ManualWallCreatePage : Page
         this.edits = edits;
         this.editors = editors;
         InitializeComponent();
+        var header = HeaderedContentControl.HeaderProperty;
+        var bottomTitle = FormView.BottomKeyTab.GetBindingExpression(header)!.ParentBinding;
+        var topTitle = FormView.TopKeyTab.GetBindingExpression(header)!.ParentBinding;
+        FormView.BottomKeyTab.SetBinding(header, topTitle);
+        FormView.TopKeyTab.SetBinding(header, bottomTitle);
         DataContext = new TaskWallForm { PreviewService = preview };
     }
 

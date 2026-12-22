@@ -44,9 +44,9 @@ public class StudMappingTests
         Assert.Equal(298f, top["localPos"]!.Value<float>("x"));
         Assert.Equal(107f, top["localPos"]!.Value<float>("y"));
         var editor = new BimWallEditorRegistry(NullLogger<BimWallEditorRegistry>.Instance).Resolve(version)!;
-        Assert.Equal(107f, editor.Read(bim.ToString()).TopKeyY);
+        Assert.Equal(191f, editor.Read(bim.ToString()).TopKeyY);
         point["y"] = 0;
-        Assert.Equal(0f, editor.Read(bim.ToString()).TopKeyY);
+        Assert.Equal(298f, editor.Read(bim.ToString()).TopKeyY);
     }
 
     [Theory]

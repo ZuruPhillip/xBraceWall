@@ -23,7 +23,7 @@ public sealed class ManualWallCoordinateConverter : IManualWallCoordinateConvert
             (column.StartX, column.EndX) = (bounds.ReflectX(column.EndX), bounds.ReflectX(column.StartX));
             (column.StartZ, column.EndZ) = (bounds.ReflectZ(column.EndZ), bounds.ReflectZ(column.StartZ));
         }
-        // Positioning holes and both stud rows keep their through-thickness Y.
+        // Both form modes use surface distances. Only the BIM reader/writer converts them to/from BIM Y.
         foreach (var hole in copy.PositioningHoles) hole.X = bounds.ReflectX(hole.X);
         copy.BottomKeyXs = copy.BottomKeyXs.ConvertAll(bounds.ReflectX);
         copy.TopKeyXs = copy.TopKeyXs.ConvertAll(bounds.ReflectX);

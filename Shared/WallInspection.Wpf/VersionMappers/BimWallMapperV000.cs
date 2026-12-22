@@ -1049,9 +1049,7 @@ namespace CncStation.VersionMappers
         ///     X0 = 柱 X - SidePlateGrooveLength/2 - ColumnSteelGrooveWidth/2
         ///                - ColumnSteelWidthClearancePerSide
         /// 
-        /// 中心点 Y（两个）：
-        ///   • 下：ColumnSteelGrooveBaseOffset + SidePlateGrooveLowerOffset（1000 + 294）
-        ///   • 上：Wall.Width - SidePlateGrooveUpperOffset（墙宽 - 604）
+        /// 两块大侧板使用从墙底量起的固定中心 Y。
         /// 
         /// 每个中心点调用 <see cref="AddSteelColumnSidePlateGroovesAndScrewHoles"/> 生成侧板槽。
         /// </summary>
@@ -1067,16 +1065,7 @@ namespace CncStation.VersionMappers
 
             float centerX = isLeft ? offsetX : momWallData.Length - offsetX;
 
-            // ── 3. 中心点 Y（下 / 上两个位置）───────────────────
-            float[] centerYs =
-            {
-                WallConstants.ColumnSteelGrooveBaseOffset
-                    + WallConstants.SidePlateGrooveLowerOffset,
-                momWallData.Width - WallConstants.SidePlateGrooveUpperOffset,
-            };
-
-            // ── 4. 生成侧板槽 ───────────────────────────────────
-            foreach (float centerY in centerYs)
+            foreach (float centerY in WallConstants.SidePlateGrooveCenterYs)
             {
                 AddSteelColumnSidePlateGroovesAndScrewHoles(
                     new Vec2(centerX, centerY), momWallData);

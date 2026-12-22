@@ -3,7 +3,7 @@ using Station.Security;
 
 namespace ProductionManager.Services;
 
-public sealed record BimWallRow(long VersionId, string Project, string WallCode, int Revision,
+public sealed record BimWallRow(long VersionId, string Project, string WallCode, string WallName, int Revision,
     string Schema, WallVersionStatus Audit, int Floor, DateTime ImportedAt, ProcessTaskStatus? Stage, long? TaskId = null, long? RevisionId = null,
     bool NeedsSliceGeneration = false);
 
@@ -53,7 +53,7 @@ public sealed class BimWallReader(IDbContextFactory<ProductionDbContext> factory
         if (project.Length > 0) versions = versions.Where(v => v.Wall.Project.Code == project);
         if (wall.Length > 0) versions = versions.Where(v => v.Wall.WallCode == wall);
         return versions.OrderBy(v => v.Wall.Project.Code).ThenBy(v => v.Wall.WallCode).ThenBy(v => v.Id)
-            .Select(v => new BimWallRow(v.Id, v.Wall.Project.Code, v.Wall.WallCode, v.VersionNo,
+            .Select(v => new BimWallRow(v.Id, v.Wall.Project.Code, v.Wall.WallCode, v.Wall.WallName, v.VersionNo,
                 v.SchemaVersion, v.Status, v.Wall.Floor, v.CreatedAt,
                 db.ProcessTasks.Where(t => t.WallVersionId == v.Id && t.ProcessCode == actor.Process
                     && (t.StationId == null || t.StationId == actor.StationId))

@@ -197,6 +197,7 @@
   <data name="Common_Floor" xml:space="preserve"><value>楼层</value></data>
   <data name="Common_Project" xml:space="preserve"><value>项目</value></data>
   <data name="Common_WallId" xml:space="preserve"><value>墙体ID</value></data>
+  <data name="Common_WallName" xml:space="preserve"><value>墙体名称</value></data>
   <data name="Menu_BimRender" xml:space="preserve"><value>BIM数据渲染</value></data>
   <data name="Menu_WallList" xml:space="preserve"><value>墙体清单</value></data>
   <data name="TabHeader_BimRender" xml:space="preserve"><value>BIM模型渲染</value></data>
@@ -328,7 +329,7 @@
   <data name="Manual_Label_SharedY" xml:space="preserve"><value>共用 Y（只填一次）:</value></data>
   <data name="Manual_Label_IsOutsideWall" xml:space="preserve"><value>是否为外墙（IsOutsideWall）</value></data>
   <data name="Manual_Unit_ThicknessHint" xml:space="preserve"><value>mm（≥100）</value></data>
-  <data name="Manual_Unit_ThicknessDirection" xml:space="preserve"><value>mm（墙厚方向）</value></data>
+  <data name="Manual_Unit_ThicknessDirection" xml:space="preserve"><value>mm（距墙表面的高度）</value></data>
   <data name="Manual_Btn_RemoveSelected" xml:space="preserve"><value>删除勾选</value></data>
   <data name="Manual_Btn_AddColumn" xml:space="preserve"><value>添加钢柱</value></data>
   <data name="Manual_Btn_AddBracing" xml:space="preserve"><value>添加斜撑位置</value></data>
@@ -582,11 +583,11 @@
   <data name="Coord_Notice" xml:space="preserve"><value>顶部和底部剪力钉均按正面图纸录入。反面点位请用 BIM 原始坐标。</value></data>
   <data name="Coord_RearLocked" xml:space="preserve"><value>反面图纸未校准。请撤销反面点位的修改，再切换到 BIM 原始坐标录入。</value></data>
   <data name="Coord_Bounds" xml:space="preserve"><value>钢柱或钢筋阵列超出墙体范围。</value></data>
-  <data name="Coord_Axes" xml:space="preserve"><value>立面绕中心旋转 180°。蓝点为同一位置。顶部剪力钉、底部剪力钉和定位孔的 X 沿墙长镜像，Y 保持不变。</value></data>
+  <data name="Coord_Axes" xml:space="preserve"><value>立面绕中心旋转 180°。蓝点为同一位置。顶部剪力钉、底部剪力钉和定位孔的图纸 X 沿墙长镜像。两种模式均输入距墙表面的高度，JSON Y = 墙厚 − 输入高度。</value></data>
   <data name="Coord_Back" xml:space="preserve"><value>反面推算 · 未校准</value></data>
   <data name="Coord_Front" xml:space="preserve"><value>正面</value></data>
   <data name="Coord_Hint" xml:space="preserve"><value>立面 X / Z · 端面坐标见明细 · 盒槽标注中心和起刀点 · 仅预览</value></data>
-  <data name="Coord_DepthY" xml:space="preserve"><value>Y（厚度）</value></data>
+  <data name="Coord_DepthY" xml:space="preserve"><value>Y（距墙表面，mm）</value></data>
   <data name="Coord_ElevationY" xml:space="preserve"><value>Y（立面高度 Z）</value></data>
   <data name="Manual_EditPending" xml:space="preserve"><value>编辑</value></data>
   <data name="Manual_SaveChanges" xml:space="preserve"><value>保存修改</value></data>
