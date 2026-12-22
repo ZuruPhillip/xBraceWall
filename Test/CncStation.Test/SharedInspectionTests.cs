@@ -2,6 +2,9 @@ using CncStation.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ProductionManager;
+using ProductionManager.Services;
+using ProductionManager.ManualWall.Versions;
+using Newtonsoft.Json.Linq;
 using Station.Extensions;
 using Station.Security;
 using Station.Wpf.ProjectManagement;
@@ -13,6 +16,30 @@ namespace CncStation.Test;
 
 public class SharedInspectionTests
 {
+    [Fact]
+    public void PendingFormResizesImportedWallAndKeepsBimIdentityAndFeatures()
+    {
+        var raw = System.IO.File.ReadAllText(System.IO.Path.Combine(AppContext.BaseDirectory, "Fixtures", "PendingWall.mjson"));
+        var wall = new PendingWallDocument(17, MjsonImportService.ContentHash(raw), "TB006", "Imported file name", "Wall A", 3, "0.0.0", raw);
+        var form = new Station.Wpf.ManualWall.TaskWallForm(new BimWallEditorV000(), raw, wall.Project, wall);
+        Assert.True(form.CanEditBasicInfo);
+        Assert.False(form.IsDirty);
+        Assert.Equal((wall.WallCode, wall.WallName, wall.Floor), (form.WallId, form.WallName, form.Floor));
+        var before = JObject.Parse(raw);
+        Assert.True(JToken.DeepEquals(before, JObject.Parse(form.Build())));
+        form.WallName = "Wall B";
+        form.Length += 100;
+        var after = JObject.Parse(form.Build());
+        Assert.Equal(2088, after["aacWallElevation"]!["contour"]!.Max(p => (int)p["x"]!));
+        Assert.Empty((JArray)after["aacSlices"]!);
+        Assert.Equal("Wall B", (string?)after["wallName"]);
+        foreach (var key in new[] { "id", "schema", "openingHoles", "mepDevices", "mepCables" })
+            Assert.True(JToken.DeepEquals(before[key], after[key]), key);
+        form.SwitchMode(BimWallData.Coordinates.CoordinateSystem.Original);
+        form.Columns[0].StartX = 3000;
+        Assert.Throws<InvalidOperationException>(() => form.Build());
+    }
+
     [Fact]
     public async Task ProjectHostCanOpenBothSharedPagesWithoutEquipment()
     {

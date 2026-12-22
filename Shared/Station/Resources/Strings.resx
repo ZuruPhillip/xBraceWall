@@ -579,13 +579,23 @@
   <data name="Coord_Diagram" xml:space="preserve"><value>坐标示意图</value></data>
   <data name="Coord_Preview" xml:space="preserve"><value>加工预览</value></data>
   <data name="Coord_Json" xml:space="preserve"><value>标准 MJSON · BIM 原始坐标（mm）</value></data>
-  <data name="Coord_Notice" xml:space="preserve"><value>反面图纸未校准，反面请用 BIM 原始坐标。</value></data>
-  <data name="Coord_RearLocked" xml:space="preserve"><value>反面图纸未校准。请撤销反面或底部剪力键的图纸修改，再切换到 BIM 原始坐标录入。</value></data>
+  <data name="Coord_Notice" xml:space="preserve"><value>顶部和底部剪力钉均按正面图纸录入。反面点位请用 BIM 原始坐标。</value></data>
+  <data name="Coord_RearLocked" xml:space="preserve"><value>反面图纸未校准。请撤销反面点位的修改，再切换到 BIM 原始坐标录入。</value></data>
   <data name="Coord_Bounds" xml:space="preserve"><value>钢柱或钢筋阵列超出墙体范围。</value></data>
-  <data name="Coord_Axes" xml:space="preserve"><value>立面绕中心旋转 180°，厚度基准不变。蓝点为同一位置。</value></data>
+  <data name="Coord_Axes" xml:space="preserve"><value>立面绕中心旋转 180°。蓝点为同一位置。顶部剪力钉、底部剪力钉和定位孔的 X 沿墙长镜像，Y 保持不变。</value></data>
   <data name="Coord_Back" xml:space="preserve"><value>反面推算 · 未校准</value></data>
   <data name="Coord_Front" xml:space="preserve"><value>正面</value></data>
   <data name="Coord_Hint" xml:space="preserve"><value>立面 X / Z · 端面坐标见明细 · 盒槽标注中心和起刀点 · 仅预览</value></data>
   <data name="Coord_DepthY" xml:space="preserve"><value>Y（厚度）</value></data>
   <data name="Coord_ElevationY" xml:space="preserve"><value>Y（立面高度 Z）</value></data>
+  <data name="Manual_EditPending" xml:space="preserve"><value>编辑</value></data>
+  <data name="Manual_SaveChanges" xml:space="preserve"><value>保存修改</value></data>
+  <data name="Manual_SelectPending" xml:space="preserve"><value>请选择一面待审核墙体。</value></data>
+  <data name="Manual_PendingOnly" xml:space="preserve"><value>墙体已更新或已审核，请从清单重新打开当前待审核版本。</value></data>
+  <data name="Manual_EditConflict" xml:space="preserve"><value>墙体已被修改，请从清单重新加载后再试。</value></data>
+  <data name="Manual_EditIdentity" xml:space="preserve"><value>墙体标识或切片数据发生了不允许的变更。</value></data>
+  <data name="Manual_RectangleOnly" xml:space="preserve"><value>目前仅支持编辑矩形外轮廓的墙体。</value></data>
+  <data name="Manual_PendingSlices" xml:space="preserve"><value>待审核 · 切片待生成</value></data>
+  <data name="Manual_SlicesRequired" xml:space="preserve"><value>墙体尺寸已修改，请先重新生成切片，再审核下发。</value></data>
+  <data name="Manual_DuplicateVersion" xml:space="preserve"><value>修改后的设计与历史版本重复。</value></data>
 </root>

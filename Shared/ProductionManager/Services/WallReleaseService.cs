@@ -30,6 +30,8 @@ public sealed class WallReleaseService(IDbContextFactory<ProductionDbContext> fa
     {
         var wall = version.Wall;
         if (wall.CurrentVersionId != version.Id) throw new InvalidOperationException("仅能发布当前最新版本。");
+        if (version.NeedsSliceGeneration)
+            throw new InvalidOperationException(Station.Localization.LocalizationService.Instance["Manual_SlicesRequired"]);
         if (wall.ReleasedVersionId == version.Id) return;
         if (wall.ReleasedVersionId is long previous)
             await CancelAsync(db, previous, WallVersionStatus.Superseded);

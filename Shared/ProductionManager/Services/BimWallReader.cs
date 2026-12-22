@@ -4,7 +4,8 @@ using Station.Security;
 namespace ProductionManager.Services;
 
 public sealed record BimWallRow(long VersionId, string Project, string WallCode, int Revision,
-    string Schema, WallVersionStatus Audit, int Floor, DateTime ImportedAt, ProcessTaskStatus? Stage, long? TaskId = null, long? RevisionId = null);
+    string Schema, WallVersionStatus Audit, int Floor, DateTime ImportedAt, ProcessTaskStatus? Stage, long? TaskId = null, long? RevisionId = null,
+    bool NeedsSliceGeneration = false);
 
 public sealed record BimWallPage(List<BimWallRow> Rows, int Total, int Page, int Pages);
 
@@ -58,7 +59,8 @@ public sealed class BimWallReader(IDbContextFactory<ProductionDbContext> factory
                     && (t.StationId == null || t.StationId == actor.StationId))
                     .OrderBy(t => t.Id).Select(t => (ProcessTaskStatus?)t.Status).FirstOrDefault(),
                 stationTasks ? db.ProcessTasks.Where(t=>t.WallVersionId==v.Id && t.ProcessCode==actor.Process).Select(t=>(long?)t.Id).Single() : null,
-                stationTasks ? db.OrderItems.Where(i=>i.WallVersionId==v.Id).Select(i=>i.CurrentRevisionId).Single() : null));
+                stationTasks ? db.OrderItems.Where(i=>i.WallVersionId==v.Id).Select(i=>i.CurrentRevisionId).Single() : null,
+                v.NeedsSliceGeneration));
     }
 
     public async Task<string> ReadAsync(BimWallRow row,CancellationToken ct=default)

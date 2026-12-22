@@ -21,6 +21,40 @@ public class CoordinateTests
     };
 
     [Fact]
+    public void FrontDrawingStudsMirrorXAndKeepYInMjson()
+    {
+        var form = CreateForm();
+        form.BottomKeyY = 35;
+        form.AddBottomKeyCommand.Execute(null);
+        form.BottomKeyXs[0].X = 120;
+        form.AddBottomKeyCommand.Execute(null);
+        form.BottomKeyXs[1].X = 950;
+        form.TopKeyY = 145;
+        form.AddTopKeyCommand.Execute(null);
+        form.TopKeyXs[0].X = 410;
+
+        var raw = form.Build();
+        var json = JObject.Parse(raw);
+        var bottom = json["bendingKeys"]!["points"]!;
+        Assert.Equal(new[] { 2880, 2050 }, bottom.Select(p => (int)p["x"]!));
+        Assert.All(bottom, p => Assert.Equal(35, (int)p["y"]!));
+        var top = json["topPlate"]![0]!["studs"]!["points"]![0]!;
+        Assert.Equal(2590, (int)top["x"]!);
+        Assert.Equal(145, (int)top["y"]!);
+        Assert.Equal(2800, (int)top["z"]!);
+
+        var edit = new TaskWallForm(new BimWallEditorV000(), raw);
+        Assert.Equal(120, edit.BottomKeyXs[0].X);
+        Assert.Equal(35, edit.BottomKeyY);
+        Assert.Equal(410, edit.TopKeyXs[0].X);
+        Assert.Equal(145, edit.TopKeyY);
+        edit.SwitchMode(CoordinateSystem.Original);
+        Assert.True(JToken.DeepEquals(json, JObject.Parse(edit.Build())));
+        edit.SwitchMode(CoordinateSystem.Drawing);
+        Assert.True(JToken.DeepEquals(json, JObject.Parse(edit.Build())));
+    }
+
+    [Fact]
     public void DrawingToBimToOfflineToolStart()
     {
         var form = CreateForm();

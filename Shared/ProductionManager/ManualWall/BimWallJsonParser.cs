@@ -103,7 +103,7 @@ namespace ProductionManager.ManualWall
 
             if (studsPoints.Count > 0)
             {
-                config.TopKeyY = studsPoints[0].Y;
+                config.TopKeyY = studsPoints[0].GetYOrDefault(WallConstants.StudEdgeDistance);
                 config.TopKeyXs = studsPoints.Select(p => p.X).ToList();
             }
 

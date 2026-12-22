@@ -97,6 +97,7 @@ namespace CncStation.Models.Dtos
     /// </summary>
     public class WallInfoDto
     {
+        public long DesignEditNumber { get; set; }
         public long? EffectiveRevisionId { get; set; }
         public long? CentralVersionId { get; set; }
         public long Id { get; set; }

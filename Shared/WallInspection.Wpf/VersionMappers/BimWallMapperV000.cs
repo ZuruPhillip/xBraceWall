@@ -311,7 +311,7 @@ namespace CncStation.VersionMappers
                     // ── 中心点（Front 面：X=墙长，Y=BimJson 中给定的加工位置，缺省回落 StudEdgeDistance）────
                     var center = new Vec2(
                         (float)point.X,
-                        point.Y > 0f ? (float)point.Y : WallConstants.StudEdgeDistance);
+                        point.GetYOrDefault(WallConstants.StudEdgeDistance));
 
                     // ── 构造腰形孔 Feature ────────────────────
                     var hole = Hole.CreateSlotted(

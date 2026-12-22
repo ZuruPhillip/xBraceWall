@@ -46,6 +46,7 @@ namespace CncStation.Models.Entities
 
         public long? CentralWallId { get; private set; }
         [ConcurrencyCheck] public long? EffectiveRevisionId { get; private set; }
+        [ConcurrencyCheck] public long DesignEditNumber { get; private set; }
         public long? CentralVersionId { get; private set; }
 
         public void LinkProduction(long wallId, long versionId)

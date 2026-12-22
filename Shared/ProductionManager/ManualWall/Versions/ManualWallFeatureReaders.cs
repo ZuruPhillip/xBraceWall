@@ -87,7 +87,7 @@ namespace ProductionManager.ManualWall.Versions
             if (list == null || list.Count == 0)
                 return;
 
-            config.TopKeyY = list[0].Y;
+            config.TopKeyY = list[0].GetYOrDefault(WallConstants.StudEdgeDistance);
             config.TopKeyXs = list.Select(p => p.X).ToList();
         }
 

@@ -26,7 +26,7 @@ namespace ProductionManager.ManualWall
         /// <param name="capabilities">版本能力；为空时按 V000 全量校验</param>
         public static List<string> Validate(
             ManualWallConfig? config,
-            BimWallEditorCapabilities? capabilities = null)
+            BimWallEditorCapabilities? capabilities = null, ManualWallConfig? imported = null)
         {
             capabilities ??= BimWallEditorCapabilities.V000;
 
@@ -253,10 +253,27 @@ namespace ProductionManager.ManualWall
                 }
             }
 
-            foreach (var column in config.Columns)
-                if (column != null && (!config.Bounds.Contains(column.StartX, column.StartZ)
-                    || !config.Bounds.Contains(column.EndX, column.EndZ)))
+            // Imported frame columns can straddle the AAC outline. Allow an existing overhang
+            // only while the same endpoint remains in place and its overhang does not grow.
+            bool ColumnPointAllowed(float x, float z, float? oldX, float? oldZ)
+            {
+                if (config.Bounds.Contains(x, z)) return true;
+                if (imported == null || x != oldX || z != oldZ) return false;
+                var before = imported.Bounds;
+                var after = config.Bounds;
+                return Math.Max(after.MinX - x, 0) <= Math.Max(before.MinX - x, 0)
+                    && Math.Max(x - after.MaxX, 0) <= Math.Max(x - before.MaxX, 0)
+                    && Math.Max(after.MinZ - z, 0) <= Math.Max(before.MinZ - z, 0)
+                    && Math.Max(z - after.MaxZ, 0) <= Math.Max(z - before.MaxZ, 0);
+            }
+            for (int index = 0; index < config.Columns.Count; index++)
+            {
+                var column = config.Columns[index];
+                var existing = imported?.Columns.ElementAtOrDefault(index);
+                if (column != null && (!ColumnPointAllowed(column.StartX, column.StartZ, existing?.StartX, existing?.StartZ)
+                    || !ColumnPointAllowed(column.EndX, column.EndZ, existing?.EndX, existing?.EndZ)))
                     errors.Add(L("Coord_Bounds"));
+            }
             foreach (var rod in config.RebarGroups)
             {
                 if (rod == null) continue;

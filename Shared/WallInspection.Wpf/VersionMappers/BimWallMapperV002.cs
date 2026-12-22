@@ -337,7 +337,7 @@ namespace CncStation.VersionMappers
 
                     var center = new Vec2(
                         (float)point.X,
-                        point.Y > 0f ? (float)point.Y : WallConstants.StudEdgeDistance);
+                        point.GetYOrDefault(WallConstants.StudEdgeDistance));
 
                     // ── 构造腰形孔 Feature ────────────────────
                     //    总长 = 两圆心距 + 2 × 半径
