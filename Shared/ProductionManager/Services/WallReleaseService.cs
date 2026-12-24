@@ -31,6 +31,13 @@ public sealed class WallReleaseService(IDbContextFactory<ProductionDbContext> fa
         var wall = version.Wall;
         if (wall.CurrentVersionId != version.Id) throw new InvalidOperationException("仅能发布当前最新版本。");
         if (wall.ReleasedVersionId == version.Id) return;
+        // A pending edit can temporarily have zero slices. Do not treat it as ready for machining.
+        if (db.Database.IsMySql() && db.Database.GetDbConnection().Database == "Dcw_Dev" &&
+            await db.Database.SqlQueryRaw<int>(
+                "SELECT 1 AS Value FROM schema_migration_history WHERE module_name = 'pending_wall_edit_1'").AnyAsync() &&
+            await db.Database.SqlQuery<int>(
+                $"SELECT 1 AS Value FROM wall_version WHERE id = {version.Id} AND needs_slice_generation <> 0").AnyAsync())
+            throw new InvalidOperationException("该墙体尚需生成切片，请使用支持此编辑版本的客户端处理后再下发。");
         if (wall.ReleasedVersionId is long previous)
             await CancelAsync(db, previous, WallVersionStatus.Superseded);
 

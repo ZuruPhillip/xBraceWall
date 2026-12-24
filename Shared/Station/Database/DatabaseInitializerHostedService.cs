@@ -42,6 +42,39 @@ public sealed class DatabaseInitializerHostedService(IConfiguration configuratio
 
 public static class UnifiedDatabase
 {
+    // An optional migration already deployed in Dcw_Dev. This client never installs it.
+    private const string PendingWallEdit = "pending_wall_edit_1";
+    private const string PendingWallEditChecksum = "E8593A56540CBA6E3E7C61961930332E4ECF60535C42FFE40950F211CD6E2FAF";
+
+    internal static void ValidatePendingWallEdit(string database, int version, string checksum, bool succeeded)
+    {
+        if (database != "Dcw_Dev" || version != 1 || !succeeded ||
+            !string.Equals(checksum, PendingWallEditChecksum, StringComparison.Ordinal))
+            throw new InvalidOperationException($"{database} 的 {PendingWallEdit} 版本、校验和或执行状态不兼容。");
+    }
+
+    internal static void ValidateMigrationManifest(string database, IEnumerable<string> scripts,
+        IEnumerable<string> recordedModules)
+    {
+        var supported = new HashSet<string>(StringComparer.Ordinal)
+        {
+            TaskRevisionUpgrade.Name, TaskRevisionUpgrade.MomModels, "legacy_data", "column_upgrade"
+        };
+        foreach (var script in scripts)
+        {
+            supported.Add(script);
+            supported.Add("v2." + script);
+        }
+
+        var unknown = recordedModules.Where(module => !supported.Contains(module))
+            .Distinct(StringComparer.Ordinal).OrderBy(module => module, StringComparer.Ordinal).ToArray();
+        if (unknown.Length != 0)
+            throw new InvalidOperationException(
+                $"数据库结构版本高于客户端：{database}。\n" +
+                $"不支持的迁移模块：{string.Join(", ", unknown)}。\n" +
+                "请使用包含对应迁移的客户端，不要删除迁移历史。");
+    }
+
     public static async Task OpenAsync(string connection, bool initialize, bool seedAdmin, CancellationToken ct)
     {
         var settings = new MySqlConnectionStringBuilder(connection);
@@ -68,20 +101,44 @@ public static class UnifiedDatabase
             var hasHistory = Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='schema_migration_history'"));
             if (hasHistory == 0 && Convert.ToInt32(await Execute("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE()")) != 0)
                 throw new InvalidOperationException("目标库已有未登记版本的表，请先核对迁移基线。");
-            await Execute("""
-                CREATE TABLE IF NOT EXISTS schema_migration_history (
-                    module_name VARCHAR(80) PRIMARY KEY, version INT NOT NULL,
-                    checksum CHAR(64) NOT NULL, executed_at DATETIME(6) NOT NULL,
-                    succeeded BOOLEAN NOT NULL)
-                """);
+            if (hasHistory == 0)
+                await Execute("""
+                    CREATE TABLE IF NOT EXISTS schema_migration_history (
+                        module_name VARCHAR(80) PRIMARY KEY, version INT NOT NULL,
+                        checksum CHAR(64) NOT NULL, executed_at DATETIME(6) NOT NULL,
+                        succeeded BOOLEAN NOT NULL)
+                    """);
         }
         var assembly = typeof(UnifiedDatabase).Assembly;
         var scripts = assembly.GetManifestResourceNames().Where(n => n.StartsWith("Unified.")).Order().ToArray();
-        await using (var manifest = new MySqlCommand("SELECT module_name FROM schema_migration_history",server))
+        var recordedModules = new List<string>();
+        var hasPendingWallEdit = false;
+        await using (var manifest = new MySqlCommand("SELECT module_name, version, checksum, succeeded FROM schema_migration_history",server))
         await using (var rows = await manifest.ExecuteReaderAsync(ct))
             while (await rows.ReadAsync(ct))
-                if (rows.GetString(0) != TaskRevisionUpgrade.Name && rows.GetString(0) != TaskRevisionUpgrade.MomModels && rows.GetString(0) != "legacy_data" && !scripts.Contains(rows.GetString(0)) && !scripts.Any(n => "v2."+n == rows.GetString(0)) && rows.GetString(0)!="column_upgrade")
-                    throw new InvalidOperationException("数据库结构版本高于客户端。");
+            {
+                var module = rows.GetString(0);
+                if (module == PendingWallEdit)
+                {
+                    ValidatePendingWallEdit(database, rows.GetInt32(1), rows.GetString(2), rows.GetBoolean(3));
+                    hasPendingWallEdit = true;
+                }
+                else recordedModules.Add(module);
+            }
+        ValidateMigrationManifest(database, scripts, recordedModules);
+        if (hasPendingWallEdit)
+        {
+            // Validate this external schema without installing or replaying migrations on it.
+            initialize = false;
+            var matchingColumns = await Execute("""
+                SELECT COUNT(*) FROM information_schema.columns
+                WHERE table_schema = DATABASE() AND is_nullable = 'NO' AND column_default = '0'
+                  AND ((table_name = 'cnc_wall' AND column_name = 'design_edit_number' AND column_type = 'bigint')
+                    OR (table_name = 'wall_version' AND column_name = 'needs_slice_generation' AND column_type = 'tinyint(1)'))
+                """);
+            if (Convert.ToInt32(matchingColumns) != 2)
+                throw new InvalidOperationException($"{database} 的 {PendingWallEdit} 字段不兼容，请核对 cnc_wall.design_edit_number 和 wall_version.needs_slice_generation。");
+        }
         foreach (var script in scripts)
         {
             foreach (var legacy in new[] { true, false })

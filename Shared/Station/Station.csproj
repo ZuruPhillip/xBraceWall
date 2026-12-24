@@ -22,4 +22,7 @@
     <EmbeddedResource Include="../ProductionManager/Database/Sql/02_production_schema.sql" LogicalName="Unified.003_production.sql" />
     <EmbeddedResource Include="Database/Sql/*.sql" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Station.Tests" />
+  </ItemGroup>
 </Project>
