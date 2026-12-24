@@ -191,8 +191,7 @@ namespace CncStation.Services.DataCheck
 
             // 9. PipelineStage 联动
             var wallToUpdate = await saveDb.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
-            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId || wallToUpdate?.EffectiveRevisionId!=wall.EffectiveRevisionId
-                || wallToUpdate?.DesignEditNumber != wall.DesignEditNumber)
+            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId || wallToUpdate?.EffectiveRevisionId!=wall.EffectiveRevisionId)
                 throw new InvalidOperationException("校验期间墙体版本已变更，请重新执行。");
             if (wallToUpdate != null)
             {
@@ -405,8 +404,7 @@ namespace CncStation.Services.DataCheck
                 saveDb.Set<ValidationErrorEntity>().Add(err);
 
             var wallToUpdate = await saveDb.Walls.FirstOrDefaultAsync(w => w.Id == wallId);
-            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId || wallToUpdate?.EffectiveRevisionId!=wall.EffectiveRevisionId
-                || wallToUpdate?.DesignEditNumber != wall.DesignEditNumber)
+            if (wallToUpdate?.CentralVersionId != wall.CentralVersionId || wallToUpdate?.EffectiveRevisionId!=wall.EffectiveRevisionId)
                 throw new InvalidOperationException("校验期间墙体版本已变更，请重新执行。");
             if (wallToUpdate != null)
             {

@@ -23,7 +23,7 @@ public sealed class ManualWallCoordinateConverter : IManualWallCoordinateConvert
             (column.StartX, column.EndX) = (bounds.ReflectX(column.EndX), bounds.ReflectX(column.StartX));
             (column.StartZ, column.EndZ) = (bounds.ReflectZ(column.EndZ), bounds.ReflectZ(column.StartZ));
         }
-        // Both form modes use surface distances. Only the BIM reader/writer converts them to/from BIM Y.
+        // The second coordinate of an edge hole is measured through the thickness.
         foreach (var hole in copy.PositioningHoles) hole.X = bounds.ReflectX(hole.X);
         copy.BottomKeyXs = copy.BottomKeyXs.ConvertAll(bounds.ReflectX);
         copy.TopKeyXs = copy.TopKeyXs.ConvertAll(bounds.ReflectX);
@@ -55,6 +55,8 @@ public sealed class ManualWallCoordinateConverter : IManualWallCoordinateConvert
     {
         Devices = config.MepDevices.Where(d => !d.FrontFace),
         Cables = config.MepCables.Where(c => c.Points.Any(p => !p.FrontFace)),
-        Rods = config.RebarGroups.Where(g => g.Face == RebarFace.Bottom)
+        Rods = config.RebarGroups.Where(g => g.Face == RebarFace.Bottom),
+        config.BottomKeyXs,
+        Depth = config.BottomKeyXs.Count == 0 ? 0 : config.BottomKeyY
     });
 }

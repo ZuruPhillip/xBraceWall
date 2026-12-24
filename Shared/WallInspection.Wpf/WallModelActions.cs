@@ -38,12 +38,11 @@ public sealed class WallModelActions(IDbContextFactory<ProductionDbContext> fact
         await using var db = await factory.CreateDbContextAsync();
         await actor.RequireAsync(Permission.EditWall);
         await reader.ValidateSelectionAsync(db, row);
-        // Pending BIM can be edited while the mapper runs. Match the input within the update itself.
-        var inputHash = MjsonImportService.ContentHash(bim);
+        // Both records have immutable BIM content. Never update production state or a different revision.
         int changed = row.RevisionId is long revision
             ? await db.Revisions.Where(r => r.Id == revision).ExecuteUpdateAsync(u => u.SetProperty(r => r.MomJson, mom))
-            : await db.WallVersions.Where(v => v.Id == row.VersionId && v.ContentHash == inputHash).ExecuteUpdateAsync(u => u.SetProperty(v => v.MomJson, mom));
-        if (changed == 0) throw new InvalidOperationException(LocalizationService.Instance["Manual_EditConflict"]);
+            : await db.WallVersions.Where(v => v.Id == row.VersionId).ExecuteUpdateAsync(u => u.SetProperty(v => v.MomJson, mom));
+        if (changed == 0) throw new InvalidOperationException(LocalizationService.Instance["Bim_NoMatch"]);
     }
 
     public async Task<WallDetailDto> ReadMomAsync(BimWallRow row)

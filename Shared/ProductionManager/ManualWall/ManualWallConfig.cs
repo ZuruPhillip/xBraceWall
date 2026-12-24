@@ -106,7 +106,7 @@ namespace ProductionManager.ManualWall
         /// <summary>X 坐标（沿墙长）</summary>
         public float X { get; set; }
 
-        /// <summary>定位孔中心距墙表面的高度（mm）</summary>
+        /// <summary>Y 坐标（沿墙厚方向）</summary>
         public float Y { get; set; }
     }
 
@@ -188,9 +188,6 @@ namespace ProductionManager.ManualWall
         /// <summary>板厚（mm，>=100）</summary>
         public float Thickness { get; set; }
 
-        /// <summary>在距墙表面高度与 BIM 厚度坐标之间换算，两个方向使用同一公式。</summary>
-        internal float ReflectThroughThickness(float y) => Thickness - y;
-
         /// <summary>墙体类型</summary>
         public WallType WallType { get; set; } = WallType.XBraceWall;
 
@@ -209,14 +206,14 @@ namespace ProductionManager.ManualWall
         /// <summary>钢柱列表</summary>
         public List<ManualColumnConfig> Columns { get; set; } = new();
 
-        /// <summary>底部剪力钉共用的距墙表面高度（mm）</summary>
-        public float BottomKeyY { get; set; } = 125f;
+        /// <summary>底部 BendingKey 共用 Y</summary>
+        public float BottomKeyY { get; set; }
 
         /// <summary>底部 BendingKey 的 X 坐标列表</summary>
         public List<float> BottomKeyXs { get; set; } = new();
 
-        /// <summary>顶部剪力钉共用的距墙表面高度（mm）</summary>
-        public float TopKeyY { get; set; } = 120f;
+        /// <summary>顶部 BendingKey（剪力钉）共用 Y</summary>
+        public float TopKeyY { get; set; }
 
         /// <summary>顶部 BendingKey（剪力钉）的 X 坐标列表</summary>
         public List<float> TopKeyXs { get; set; } = new();

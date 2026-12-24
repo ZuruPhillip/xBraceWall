@@ -5,23 +5,14 @@
       xmlns:manual="clr-namespace:Station.Wpf.ManualWall"
       Loaded="LoadProjects" Validation.Error="InputError">
     <Page.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/Station.Wpf;component/Styles/SharedStyles.xaml"/></ResourceDictionary.MergedDictionaries>
-            <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
-        </ResourceDictionary>
+        <ResourceDictionary Source="/Station.Wpf;component/Styles/SharedStyles.xaml"/>
     </Page.Resources>
     <DockPanel Margin="12">
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
-            <Button Style="{StaticResource PrimaryButtonStyle}" Click="Save">
-                <Grid><TextBlock Text="{l:Loc Manual_Btn_Save}" Visibility="{Binding IsCreating, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    <TextBlock Text="{l:Loc Manual_SaveChanges}" Visibility="{Binding IsPendingEdit, Converter={StaticResource BoolToVisibilityConverter}}"/></Grid>
-            </Button>
-            <Button Style="{StaticResource BaseButtonStyle}" Click="Reset" Margin="8,0,12,0">
-                <Grid><TextBlock Text="{l:Loc Manual_Btn_Reset}" Visibility="{Binding IsCreating, Converter={StaticResource BoolToVisibilityConverter}}"/>
-                    <TextBlock Text="{l:Loc Common_Cancel}" Visibility="{Binding IsPendingEdit, Converter={StaticResource BoolToVisibilityConverter}}"/></Grid>
-            </Button>
+            <Button Style="{StaticResource PrimaryButtonStyle}" Click="Save" Content="{l:Loc Manual_Btn_Save}" />
+            <Button Style="{StaticResource BaseButtonStyle}" Click="Reset" Content="{l:Loc Manual_Btn_Reset}" Margin="8,0,12,0" />
             <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" />
         </DockPanel>
-        <manual:TaskWallFormView x:Name="FormView" />
+        <manual:TaskWallFormView />
     </DockPanel>
 </Page>

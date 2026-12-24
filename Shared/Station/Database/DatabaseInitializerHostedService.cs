@@ -116,7 +116,6 @@ public static class UnifiedDatabase
         await using (var manifest = new MySqlCommand("SELECT module_name, version, checksum, succeeded FROM schema_migration_history",server))
         await using (var rows = await manifest.ExecuteReaderAsync(ct))
             while (await rows.ReadAsync(ct))
-<<<<<<< HEAD
             {
                 var module = rows.GetString(0);
                 if (module == PendingWallEdit)
@@ -140,10 +139,6 @@ public static class UnifiedDatabase
             if (Convert.ToInt32(matchingColumns) != 2)
                 throw new InvalidOperationException($"{database} 的 {PendingWallEdit} 字段不兼容，请核对 cnc_wall.design_edit_number 和 wall_version.needs_slice_generation。");
         }
-=======
-                if (rows.GetString(0) is not (TaskRevisionUpgrade.Name or TaskRevisionUpgrade.MomModels or TaskRevisionUpgrade.PendingWallEdit or "legacy_data" or "column_upgrade") && !scripts.Contains(rows.GetString(0)) && !scripts.Any(n => "v2."+n == rows.GetString(0)))
-                    throw new InvalidOperationException("数据库结构版本高于客户端。");
->>>>>>> e389b1812084cfa60f9342959f272280d30c8227
         foreach (var script in scripts)
         {
             foreach (var legacy in new[] { true, false })
@@ -213,6 +208,5 @@ public static class UnifiedDatabase
         }
         await TaskRevisionUpgrade.RunAsync(server, initialize, ct);
         await TaskRevisionUpgrade.RunAsync(server, initialize, ct, TaskRevisionUpgrade.MomModels);
-        await TaskRevisionUpgrade.RunAsync(server, initialize, ct, TaskRevisionUpgrade.PendingWallEdit);
     }
 }

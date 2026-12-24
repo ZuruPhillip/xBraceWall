@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using ProductionManager.ManualWall.Versions;
 using Station.Security;
 using Station.Wpf.Bim;
 using Station.Wpf.Views;
@@ -15,7 +14,6 @@ public static class ProjectManagementPages
     public static IServiceCollection AddProjectManagement(this IServiceCollection services, Action<IServiceCollection>? registerInspection = null)
     {
         services.AddStationPage<ProjectWallsPage>("WallList", Permission.Walls);
-        services.AddSingleton<BimWallEditorRegistry>();
         services.AddStationPage<ManualWallCreatePage>("ManualWallCreate", Permission.EditWall);
         services.AddStationPage<ProductionOrdersPage>("ProductionOrders", Permission.Walls);
         services.AddBimPreview();
@@ -26,20 +24,11 @@ public static class ProjectManagementPages
 
 public sealed class ProjectWallsPage : Page
 {
-    private readonly BimWallList wallList;
-    private readonly TextBlock status = new() { Margin = new Thickness(12,4,12,4), TextWrapping = TextWrapping.Wrap };
-
-    internal void ShowWall(long versionId, string message)
-    {
-        status.Text = message;
-        wallList.FocusVersion(versionId);
-    }
-
     public ProjectWallsPage(BimWallList list, IMjsonImportService imports,IWallReleaseService releases,WorkstationSession session)
     {
         var panel=new DockPanel();
-        wallList = list;
         list.UseProjectMode();
+        var status=new TextBlock {Margin=new Thickness(12,4,12,4),TextWrapping=TextWrapping.Wrap};
         void Action(string labelKey, bool beforePipeline, Permission permission,Func<Task> run)
         {
             if (!session.Allows(permission)) return;

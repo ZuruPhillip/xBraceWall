@@ -49,7 +49,7 @@ public class BimNavigationTests
                 var preview = Assert.IsType<BimDataRenderPage>(first);
                 Assert.False(((Button)preview.FindName("LoadButton")).IsEnabled);
                 Assert.Equal(5, ((StackPanel)preview.FindName("Layers")).Children.OfType<System.Windows.Controls.Primitives.ToggleButton>().Count());
-                var match = new BimWallRow(17, "TB006", "04D635FD-4430-9E4C-DFE8-66805449F046_1", "Wall A", 2,
+                var match = new BimWallRow(17, "TB006", "04D635FD-4430-9E4C-DFE8-66805449F046_1", 2,
                     "0.0.2", ProductionManager.WallVersionStatus.Released, 1,
                     new DateTime(2026, 12, 16, 10, 43, 0), ProductionManager.ProcessTaskStatus.Ready);
                 var choices = (ComboBox)preview.FindName("ProjectChoice");

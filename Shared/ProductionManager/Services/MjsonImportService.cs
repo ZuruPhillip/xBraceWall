@@ -141,7 +141,7 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
         int sourceType, bool legacy, string json, JObject data, long lineId, bool createOnly = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(code);
-        var hash = ContentHash(json);
+        var hash = Convert.ToHexString(SHA256.HashData(Utf8.GetBytes(json))).ToLowerInvariant();
         var wall = await db.Walls.SingleOrDefaultAsync(w => w.ProjectId == batch.ProjectId && w.WallCode == code);
         if (wall == null)
         {
@@ -194,6 +194,4 @@ public sealed class MjsonImportService(IDbContextFactory<ProductionDbContext> fa
         if (!legacy) await CncWallProjection.ApplyAsync(db, wall.Id);
         return wall.Id;
     }
-
-    public static string ContentHash(string json) => Convert.ToHexString(SHA256.HashData(Utf8.GetBytes(json))).ToLowerInvariant();
 }

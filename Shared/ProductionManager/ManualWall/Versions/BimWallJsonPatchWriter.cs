@@ -194,7 +194,7 @@ namespace ProductionManager.ManualWall.Versions
                 config.BottomKeyXs.Select(x => (JToken)new JObject
                 {
                     ["x"] = x,
-                    ["y"] = config.ReflectThroughThickness(config.BottomKeyY),
+                    ["y"] = config.BottomKeyY,
                     ["z"] = 0f
                 }));
 
@@ -238,7 +238,7 @@ namespace ProductionManager.ManualWall.Versions
                 config.TopKeyXs.Select(x => (JToken)new JObject
                 {
                     ["x"] = x,
-                    ["y"] = config.ReflectThroughThickness(config.TopKeyY),
+                    ["y"] = config.TopKeyY,
                     ["z"] = config.Height
                 }));
 
@@ -313,7 +313,7 @@ namespace ProductionManager.ManualWall.Versions
                 config.PositioningHoles.Select(p => (JToken)new JObject
                 {
                     ["x"] = p.X,
-                    ["y"] = config.ReflectThroughThickness(p.Y),
+                    ["y"] = p.Y,
                     ["z"] = 0f
                 }));
 
@@ -560,7 +560,7 @@ namespace ProductionManager.ManualWall.Versions
                 config.BottomKeyXs.Select(x => (JToken)new JObject
                 {
                     ["x"] = x,
-                    ["y"] = config.ReflectThroughThickness(config.BottomKeyY)
+                    ["y"] = config.BottomKeyY
                 }));
 
             root["bendingKeys"] = node;
@@ -644,7 +644,7 @@ namespace ProductionManager.ManualWall.Versions
                     config.TopKeyXs.Select(x => (JToken)new JObject
                     {
                         ["x"] = x,
-                        ["y"] = config.ReflectThroughThickness(config.TopKeyY),
+                        ["y"] = config.TopKeyY,
                         ["z"] = config.Height
                     }));
 

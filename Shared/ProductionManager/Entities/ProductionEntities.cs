@@ -60,7 +60,7 @@ public class ProductionWall
     public ProductionProject Project { get; set; } = null!;
 }
 
-/// <summary>墙体设计版本。当前待审核版本可在项目侧编辑。</summary>
+/// <summary>不可变的墙体版本，BimJson 为 MJSON 原文。</summary>
 [Table("wall_version")]
 public class WallVersion
 {
@@ -77,7 +77,6 @@ public class WallVersion
     public double CoreHeight { get; set; }
     public double AacDensity { get; set; }
     public int SliceCount { get; set; }
-    public bool NeedsSliceGeneration { get; set; }
     public WallVersionStatus Status { get; set; }
     public long? ImportBatchId { get; set; }
     [MaxLength(64)] public string CreatedBy { get; set; } = string.Empty;

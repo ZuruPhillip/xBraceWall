@@ -50,7 +50,6 @@ namespace CncStation.Services.Application
             return new WallInfoDto
             {
                 Id = wall.Id,
-                DesignEditNumber = wall.DesignEditNumber,
                 CentralVersionId = wall.CentralVersionId, EffectiveRevisionId=wall.EffectiveRevisionId,
                 WallId = wall.WallId,
                 WallName = wall.WallName,
@@ -107,14 +106,14 @@ namespace CncStation.Services.Application
                 .ToListAsync();
         }
 
-        public async Task<int> SendAsync(long wallId, IReadOnlyList<PlcInstructionDto> instructions, long? expectedVersion, long? expectedRevision=null, int? startInstruction=null, long expectedEditNumber=0)
+        public async Task<int> SendAsync(long wallId, IReadOnlyList<PlcInstructionDto> instructions, long? expectedVersion, long? expectedRevision=null, int? startInstruction=null)
         {
             var actor = await _authorization.RequireAsync(Permission.PlcSend);
             if (instructions.Count == 0) throw new InvalidOperationException("没有可下发的 PLC 指令。");
 
             await using var db = await _dbFactory.CreateDbContextAsync();
             var job = await db.Walls.SingleAsync(w => w.Id == wallId && !w.IsDeleted);
-            if (job.CentralVersionId != expectedVersion || job.EffectiveRevisionId!=expectedRevision || expectedVersion == null || job.DesignEditNumber != expectedEditNumber)
+            if (job.CentralVersionId != expectedVersion || job.EffectiveRevisionId!=expectedRevision || expectedVersion == null)
                 throw new InvalidOperationException("墙体版本已变更，请重新加载指令。");
             var task = await _jobs.TaskForAsync(job);
             if (task.Status != ProductionManager.ProcessTaskStatus.Ready &&
@@ -164,7 +163,7 @@ namespace CncStation.Services.Application
         }
 
         /// <inheritdoc/>
-        public async Task SaveDraftAsync(long wallId, List<PlcInstructionEntity> instructions, string updatedBy, long? expectedVersion, long? expectedRevision=null, long expectedEditNumber=0)
+        public async Task SaveDraftAsync(long wallId, List<PlcInstructionEntity> instructions, string updatedBy, long? expectedVersion, long? expectedRevision=null)
         {
             updatedBy = (await _authorization.RequireAsync(Permission.PlcDraft)).Username;
             await using var db = await _dbFactory.CreateDbContextAsync();
@@ -172,7 +171,7 @@ namespace CncStation.Services.Application
             var now = DateTime.Now;
 
             var wall = await db.Walls.SingleAsync(w => w.Id == wallId);
-            if (wall.CentralVersionId != expectedVersion || wall.EffectiveRevisionId!=expectedRevision || wall.DesignEditNumber != expectedEditNumber) throw new InvalidOperationException("墙体版本已变更，请重新加载。");
+            if (wall.CentralVersionId != expectedVersion || wall.EffectiveRevisionId!=expectedRevision) throw new InvalidOperationException("墙体版本已变更，请重新加载。");
             // 1. 删除该墙体所有旧指令
             db.PlcInstructions.RemoveRange(await db.PlcInstructions.Where(i => i.WallId == wallId).ToListAsync());
             db.Entry(wall).Property(w => w.CentralVersionId).IsModified = true;

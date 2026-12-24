@@ -30,8 +30,6 @@ public sealed class WallReleaseService(IDbContextFactory<ProductionDbContext> fa
     {
         var wall = version.Wall;
         if (wall.CurrentVersionId != version.Id) throw new InvalidOperationException("仅能发布当前最新版本。");
-        if (version.NeedsSliceGeneration)
-            throw new InvalidOperationException(Station.Localization.LocalizationService.Instance["Manual_SlicesRequired"]);
         if (wall.ReleasedVersionId == version.Id) return;
         // A pending edit can temporarily have zero slices. Do not treat it as ready for machining.
         if (db.Database.IsMySql() && db.Database.GetDbConnection().Database == "Dcw_Dev" &&

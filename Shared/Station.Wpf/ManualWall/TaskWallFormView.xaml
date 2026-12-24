@@ -31,9 +31,7 @@
                          Click="ChooseOriginal" VerticalAlignment="Center" Margin="0,0,16,0"/>
             <Button Click="Diagram" Content="{l:Loc Coord_Diagram}" Style="{StaticResource BaseButtonStyle}"/>
             <Button Click="Preview" Margin="8,0" Content="{l:Loc Coord_Preview}" Style="{StaticResource BaseButtonStyle}"/>
-            <TextBlock Text="{l:Loc Coord_Notice}" VerticalAlignment="Center" TextWrapping="Wrap"
-                       Visibility="{Binding IsDrawing, Converter={StaticResource BoolToVisibilityConverter}}"
-                       Foreground="{StaticResource HintForeground}"/>
+            <TextBlock Text="{l:Loc Coord_Notice}" VerticalAlignment="Center" Foreground="#A45800"/>
         </WrapPanel>
             <Border Grid.Column="2" Background="{StaticResource BgWhite}" CornerRadius="4"
                     BorderBrush="{StaticResource BorderLight}" BorderThickness="1">
@@ -80,7 +78,7 @@
                                 <TextBlock Text="{l:Loc Manual_Section_WallInfo}" FontWeight="SemiBold" FontSize="13"
                                            Foreground="{StaticResource TextPrimary}" Margin="0,0,0,10" />
 
-                                <Grid IsEnabled="{Binding CanEditBasicInfo}">
+                                <Grid IsEnabled="{Binding IsCreating}">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="220" />
@@ -178,9 +176,9 @@
                                       Style="{StaticResource LightDataGridStyle}">
                                 <DataGrid.Columns>
                                     <DataGridTemplateColumn Header="{l:Loc Manual_Col_Select}" Width="44" CellTemplate="{StaticResource RowSelectTemplate}" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartX}" Binding="{Binding StartX, UpdateSourceTrigger=PropertyChanged, NotifyOnValidationError=True}" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_StartX}" Binding="{Binding StartX, NotifyOnValidationError=True}" Width="*" />
                                     <DataGridTextColumn Header="{l:Loc Manual_Col_StartZHeight}" Binding="{Binding StartZ, NotifyOnValidationError=True}" Width="*" />
-                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndX}" Binding="{Binding EndX, Mode=OneWay}" IsReadOnly="True" Width="*" />
+                                    <DataGridTextColumn Header="{l:Loc Manual_Col_EndX}" Binding="{Binding EndX, NotifyOnValidationError=True}" Width="*" />
                                     <DataGridTextColumn Header="{l:Loc Manual_Col_EndZHeight}" Binding="{Binding EndZ, NotifyOnValidationError=True}" Width="*" />
                                     <DataGridTextColumn Header="{l:Loc Manual_Col_Side}" Binding="{Binding SideText, NotifyOnValidationError=True}" Width="70" IsReadOnly="True" />
                                 </DataGrid.Columns>
@@ -252,7 +250,7 @@
                     </TabItem>
 
                     <!-- ⑤ 底部剪力钉 -->
-                    <TabItem x:Name="BottomKeyTab" Header="{l:Loc Manual_Tab_BottomKey}" IsEnabled="{Binding IsBottomKeyEditable}">
+                    <TabItem Header="{l:Loc Manual_Tab_BottomKey}" IsEnabled="{Binding IsBottomKeyEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
@@ -290,7 +288,7 @@
                     </TabItem>
 
                     <!-- ⑥ 顶部剪力钉 -->
-                    <TabItem x:Name="TopKeyTab" Header="{l:Loc Manual_Tab_TopKey}" IsEnabled="{Binding IsTopKeyEditable}">
+                    <TabItem Header="{l:Loc Manual_Tab_TopKey}" IsEnabled="{Binding IsTopKeyEditable}">
                         <Grid Margin="16,12">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />

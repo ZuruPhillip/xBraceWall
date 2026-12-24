@@ -575,7 +575,7 @@ namespace WallInspection.Wpf.ViewModels
         //  MomWall → Three.js D 对象映射
         // ══════════════════════════════════════════
 
-        private void MapToDObject(MomWall momWall, IReadOnlyDictionary<Hole, float>? originalStudY = null)
+        private void MapToDObject(MomWall momWall)
         {
             // 提取轮廓顶点
             var outline = momWall.Outline
@@ -607,7 +607,7 @@ namespace WallInspection.Wpf.ViewModels
                 }
                 else if (feature is Hole hole)
                 {
-                    features.Add(SerializeHole(hole, originalStudY != null && originalStudY.TryGetValue(hole, out var y) ? y : null));
+                    features.Add(SerializeHole(hole));
                 }
                 else if (feature is RebarSlot rebarSlot)
                 {
@@ -744,7 +744,7 @@ namespace WallInspection.Wpf.ViewModels
         /// HTML 端通过 featureType==='Hole' 筛选孔特征，
         /// 通过 shape==='Round'/'Slotted' 区分圆孔/腰孔。
         /// </summary>
-        private static object SerializeHole(Hole hole, float? originalStudY)
+        private static object SerializeHole(Hole hole)
         {
             var normal = hole.CurrentNormal;
 
@@ -759,7 +759,6 @@ namespace WallInspection.Wpf.ViewModels
                 slotAngleDeg = hole.SlotAngleDeg,
                 throughHole = hole.ThroughHole,
                 localPos = new { x = hole.LocalPos.X, y = hole.LocalPos.Y },
-                originalStudY,
                 currentNormal = new { x = normal.X, y = normal.Y, z = normal.Z },
                 initialSide = hole.InitialSide.ToString(),
                 currentSide = hole.CurrentSide.ToString()
@@ -920,20 +919,14 @@ namespace WallInspection.Wpf.ViewModels
                     f.RestoreFaceFromInitialSide();
 
                 // 按序应用变换：翻面 → 原点变换
-                Dictionary<Hole, float>? originalStudY = null;
                 if (IsFlipped)
-                {
-                    originalStudY = momWall.Features.OfType<Hole>()
-                        .Where(h => h.Shape == HoleShape.Slotted && h.InitialSide is MachineSide.Front or MachineSide.Back)
-                        .ToDictionary(h => h, h => h.LocalPos.Y);
                     momWall.ApplyFlipAroundY();
-                }
 
                 if (IsOriginTransformed)
                     momWall.ApplyOriginTransform();
 
                 // 映射渲染数据并注入 HTML
-                MapToDObject(momWall, originalStudY);
+                MapToDObject(momWall);
 
                 var escapedJson = _cachedDObjectJson.Replace("\\", "\\\\").Replace("'", "\\'");
                 await ExecuteScriptAsync($"loadWallData('{escapedJson}')");

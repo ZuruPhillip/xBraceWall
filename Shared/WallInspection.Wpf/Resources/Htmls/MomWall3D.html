@@ -796,8 +796,7 @@ function makeHoleCylinderTransform(worldPos, inwardNormal, depthMeters, radiusMe
 function slottedEndCentersWorld(holeFeature, WL, WH, WT) {
   const normal = holeFeature.currentNormal ?? {x:0,y:0,z:1};
   const r = (holeFeature.radius ?? 25) * S;
-  // Offsets and localPos are in mm. mepLocalToWorld scales both once.
-  const halfLen = (holeFeature.slotLength ?? 0) * 0.5;
+  const halfLen = (holeFeature.slotLength ?? 0) * S * 0.5;
   const angleRad = (holeFeature.slotAngleDeg ?? 0) * Math.PI / 180;
 
   const cx = holeFeature.localPos?.x ?? 0;
@@ -1282,15 +1281,12 @@ function showMomTooltip(mesh, mouseX, mouseY) {
     // 剪力钉孔显示中心点（取自 localPos），圆孔显示位置
     if (isSlotted) {
       const lp = feature.localPos;
-      const onEndFace = Math.abs(feature.currentNormal?.y ?? 0) > 0.5;
-      document.querySelector('#mtt-center-row .mtkey').textContent = window.t(onEndFace ? 'mom_stud_center' : 'mom_center');
-      document.getElementById('mtt-centerpt').textContent = lp ? `(${(+(lp.x??0)).toFixed(1)}, ${(+(lp.y??0)).toFixed(1)}) mm` : '—';
+      document.getElementById('mtt-centerpt').textContent = lp ? `(${(+(lp.x??0)).toFixed(1)}, ${(+(lp.y??0)).toFixed(1)})` : '—';
     } else {
       const lp = feature.localPos;
       document.getElementById('mtt-startpt').textContent = lp ? `(${(+(lp.x??0)).toFixed(1)}, ${(+(lp.y??0)).toFixed(1)})` : '—';
     }
-    document.getElementById('mtt-sub').textContent = isSlotted && feature.originalStudY != null
-      ? `${window.t('mom_original_stud_y')} ${(+feature.originalStudY).toFixed(1)} mm` : '';
+    document.getElementById('mtt-sub').textContent = '';
   } else if (featureType === 'RebarSlot') {
     const dia = feature.diameter ?? 0;
     const len = feature.length ?? 0;
@@ -2488,8 +2484,6 @@ window.resetAllLayers = function() {
     mom_start: { zh: '起点', en: 'Start' },
     mom_end: { zh: '终点', en: 'End' },
     mom_center: { zh: '中心点', en: 'Center' },
-    mom_stud_center: { zh: '当前孔心（X，厚度）', en: 'Current center (X, thickness)' },
-    mom_original_stud_y: { zh: '原始 MOM 厚度坐标', en: 'Original MOM thickness coordinate' },
     mom_position: { zh: '位置', en: 'Position' },
     mom_radius: { zh: '圆角半径', en: 'Fillet Radius' },
     mom_arc_center: { zh: '圆心', en: 'Arc Center' },

@@ -18,7 +18,7 @@ namespace CncStation.Services.Application
         /// </summary>
         Task<PlcGenerationResult> GeneratePlcInstructionsGroupedAsync(long wallId);
 
-        Task<int> SendAsync(long wallId, IReadOnlyList<PlcInstructionDto> instructions, long? expectedVersion, long? expectedRevision=null, int? startInstruction=null, long expectedEditNumber=0);
+        Task<int> SendAsync(long wallId, IReadOnlyList<PlcInstructionDto> instructions, long? expectedVersion, long? expectedRevision=null, int? startInstruction=null);
 
         /// <summary>从 PLC 指令表加载已保存的指令</summary>
         Task<List<PlcInstructionEntity>> LoadInstructionsAsync(long wallId);
@@ -26,6 +26,6 @@ namespace CncStation.Services.Application
         /// <summary>
         /// 保存指令草稿：先删除墙体旧指令，再批量插入新指令，同步设置 UpdatedBy / UpdatedAt
         /// </summary>
-        Task SaveDraftAsync(long wallId, List<PlcInstructionEntity> instructions, string updatedBy, long? expectedVersion, long? expectedRevision=null, long expectedEditNumber=0);
+        Task SaveDraftAsync(long wallId, List<PlcInstructionEntity> instructions, string updatedBy, long? expectedVersion, long? expectedRevision=null);
     }
 }

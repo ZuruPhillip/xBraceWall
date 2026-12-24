@@ -64,7 +64,6 @@
             <DataGrid.Columns>
                 <DataGridTextColumn Header="{l:Loc Common_Project}" Binding="{Binding Project}" Width="2*"/>
                 <DataGridTextColumn Header="{l:Loc Common_WallId}" Binding="{Binding WallCode}" Width="3*"/>
-                <DataGridTextColumn Header="{l:Loc Common_WallName}" Binding="{Binding WallName}" Width="2*" MinWidth="80"/>
                 <DataGridTextColumn Header="{l:Loc Common_Floor}" Binding="{Binding Floor}" Width="*"/>
                 <DataGridTextColumn Header="{l:Loc Bim_Revision}" Binding="{Binding Revision}" Width="*"/>
                 <DataGridTextColumn Header="Schema" Binding="{Binding Schema}" Width="*"/>

@@ -5,7 +5,6 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.ObjectModel;
 using ProductionManager.ManualWall;
 using ProductionManager.ManualWall.Versions;
-using ProductionManager.Services;
 using Newtonsoft.Json.Linq;
 
 namespace Station.Wpf.ManualWall
@@ -16,10 +15,6 @@ namespace Station.Wpf.ManualWall
         [ObservableProperty] private string[] _projects = [];
         public bool IsCreating { get; }
         public bool IsEditing => !IsCreating;
-        public bool IsPendingEdit => pendingWall != null;
-        public bool CanEditBasicInfo => IsCreating || IsPendingEdit;
-        private readonly PendingWallDocument? pendingWall;
-        private readonly ManualWallConfig? importedConfig;
 
         public TaskWallForm()
         {
@@ -37,19 +32,10 @@ namespace Station.Wpf.ManualWall
         private readonly IBimWallEditor editor;
         private readonly string source;
         private readonly JObject? initialForm;
-        public TaskWallForm(IBimWallEditor editor, string source, string? project = null, PendingWallDocument? pendingWall = null)
+        public TaskWallForm(IBimWallEditor editor,string source,string? project=null)
         {
-            this.editor = editor;
-            this.source = source;
-            this.pendingWall = pendingWall;
+            this.editor=editor;this.source=source;
             var originalConfig = editor.Read(source);
-            if (pendingWall != null)
-            {
-                originalConfig.WallId = pendingWall.WallCode;
-                originalConfig.WallName = pendingWall.WallName;
-                originalConfig.Floor = pendingWall.Floor;
-                importedConfig = originalConfig;
-            }
             originalSnapshot = originalConfig;
             drawingSnapshot = converter.ToDrawing(originalConfig);
             ApplyConfig(drawingSnapshot);
@@ -107,27 +93,6 @@ namespace Station.Wpf.ManualWall
             return result.ToObject<ManualWallConfig>()!;
         }
 
-        partial void OnLengthChanged(double oldValue, double newValue) => ResizeDrawing((float)oldValue, (float)Height);
-        partial void OnHeightChanged(double oldValue, double newValue) => ResizeDrawing((float)Length, (float)oldValue);
-
-        private void ResizeDrawing(float oldLength, float oldHeight)
-        {
-            if (_isApplyingConfig || !IsPendingEdit || !IsDrawing) return;
-            if (!float.IsFinite((float)Length) || !float.IsFinite((float)Height)) return;
-            // Keep the BIM positions fixed and recalculate the displayed coordinates around the new centre.
-            var previous = ReadForm();
-            previous.Length = float.IsFinite(oldLength) ? oldLength : drawingSnapshot.Length;
-            previous.Height = float.IsFinite(oldHeight) ? oldHeight : drawingSnapshot.Height;
-            var edited = RestoreUnchanged(previous, drawingSnapshot, converter.ToOriginal(previous), originalSnapshot);
-            edited.Length = (float)Length;
-            edited.Height = (float)Height;
-            originalSnapshot = JObject.FromObject(originalSnapshot).ToObject<ManualWallConfig>()!;
-            originalSnapshot.Length = edited.Length;
-            originalSnapshot.Height = edited.Height;
-            drawingSnapshot = converter.ToDrawing(originalSnapshot);
-            ApplyConfig(converter.ToDrawing(edited));
-        }
-
         internal ManualWallConfig ToConfig()
         {
             var input = ReadForm();
@@ -151,34 +116,10 @@ namespace Station.Wpf.ManualWall
             if (initialForm == null) return source;
             var baseline = initialForm;
             var config = ToConfig();
-            if (IsPendingEdit && (!float.IsFinite(config.Length) || !float.IsFinite(config.Height) || !float.IsFinite(config.Thickness)
-                || config.Length <= 0 || config.Height <= 0 || config.Floor < 1 || config.WallName.Length > 256))
-                throw new InvalidOperationException(L("Manual_CreateInvalid"));
-            var errors = importedConfig == null ? editor.Validate(config)
-                : ManualWallValidator.Validate(config, editor.Capabilities, importedConfig);
+            var errors = editor.Validate(config);
             if (IsDirty && errors.Count > 0) throw new InvalidOperationException(string.Join(" · ", errors));
             var edited = JObject.Parse(editor.Write(source,config));
             ApplyChanges(original, baseline, edited);
-            if (pendingWall != null)
-            {
-                pendingWall.WriteBasicInfo(original, config.WallName, config.Floor);
-                if (importedConfig!.Length != config.Length || importedConfig.Height != config.Height)
-                {
-                    // The generic adapters rebuild four corners. Keep the imported order, closing
-                    // vertex, collinear points and any extra attributes of this rectangular outline.
-                    var contour = (JArray)JObject.Parse(source)["aacWallElevation"]!["contour"]!;
-                    foreach (var point in contour.Cast<JObject>())
-                    {
-                        if (config.Length != importedConfig.Length)
-                            point["x"] = config.MinX + (point.Value<double>("x") - config.MinX) * config.Length / importedConfig.Length;
-                        if (config.Height != importedConfig.Height)
-                            point["y"] = config.MinZ + (point.Value<double>("y") - config.MinZ) * config.Height / importedConfig.Height;
-                    }
-                    original["aacWallElevation"]!["contour"] = contour;
-                }
-                if (importedConfig.Length != config.Length || importedConfig.Height != config.Height || importedConfig.Thickness != config.Thickness)
-                    original["aacSlices"] = new JArray();
-            }
             return original.ToString();
         }
 
@@ -315,7 +256,7 @@ namespace Station.Wpf.ManualWall
         private ManualColumnRow? _selectedColumn;
 
         [ObservableProperty]
-        private double _bottomKeyY;
+        private double _bottomKeyY = 118;
 
         [ObservableProperty]
         private ObservableCollection<KeyXRow> _bottomKeyXs = new();
@@ -324,7 +265,7 @@ namespace Station.Wpf.ManualWall
         private KeyXRow? _selectedBottomKeyX;
 
         [ObservableProperty]
-        private double _topKeyY;
+        private double _topKeyY = 107;
 
         [ObservableProperty]
         private ObservableCollection<KeyXRow> _topKeyXs = new();
@@ -509,6 +450,7 @@ namespace Station.Wpf.ManualWall
             {
                 StartX = Columns.Count == 0 ? minX : minX + (float)Length,
                 StartZ = minZ,
+                EndX = Columns.Count == 0 ? minX : minX + (float)Length,
                 EndZ = minZ + Height
             };
             row.PropertyChanged += Row_PropertyChanged;
@@ -614,7 +556,11 @@ namespace Station.Wpf.ManualWall
         [RelayCommand]
         private void AddPositioningHole()
         {
-            var row = new PositioningHoleRow();
+            var row = new PositioningHoleRow
+            {
+                X = 0,
+                Y = Math.Round(Thickness / 2, 1)
+            };
             row.PropertyChanged += Row_PropertyChanged;
             PositioningHoles.Add(row);
             MarkDirty();
