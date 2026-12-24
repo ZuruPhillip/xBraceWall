@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using ProductionManager.Services;
+using ProductionManager;
 using Station.Localization;
 using Station.Security;
 using Station.Wpf.ViewModels;
@@ -23,10 +24,12 @@ public partial class BimWallList : UserControl
         public PageCheck Check { get; } = new();
         public string Project => Row.Project;
         public string WallCode => Row.WallCode;
+        public string WallName => Row.WallName;
         public int Floor => Row.Floor;
         public int Revision => Row.Revision;
         public string Schema => Row.Schema;
-        public string AuditText => LocalizationService.Instance["Bim_" + Row.Audit];
+        public string AuditText => Row.NeedsSliceGeneration ? LocalizationService.Instance["Manual_PendingSlices"]
+            : LocalizationService.Instance["Bim_" + Row.Audit];
     }
 
     private readonly ManualWall.IWallCoordinatePreview? _preview;
@@ -83,6 +86,8 @@ public partial class BimWallList : UserControl
         ConvertButton.Width = 130;
         ConvertButton.Margin = new Thickness(0,0,12,2);
         BindLabel(ConvertButton, "WallList_Run");
+        if (_session.Allows(Permission.EditWall))
+            AddProjectAction("Manual_EditPending", true, EditPending);
         ProjectToolbarBand.Visibility = Visibility.Visible;
         FiltersBand.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(250,250,250));
         FiltersBand.Padding = new Thickness(12,10,12,10);
@@ -91,6 +96,27 @@ public partial class BimWallList : UserControl
         SearchButton.Height = 28;
         BindLabel(SearchButton, "Common_Search");
         ResetButton.Visibility = Visibility.Visible;
+    }
+
+    private void EditPending(object sender, RoutedEventArgs e)
+    {
+        var checkedRows = Rows.Items.OfType<DisplayRow>().Where(r => r.Check.Value).ToArray();
+        var row = checkedRows.Length == 0 ? Rows.SelectedItem as DisplayRow : checkedRows.Length == 1 ? checkedRows[0] : null;
+        if (row?.Row.Audit != WallVersionStatus.Pending)
+        {
+            Status.Text = LocalizationService.Instance["Manual_SelectPending"];
+            return;
+        }
+        void ShowWall(long versionId, string message) => _tabs.AddOrActivateTab(nameof(ProjectWallsPage),
+            page => ((ProjectWallsPage)page).ShowWall(versionId, message));
+        _tabs.AddOrActivateTab(nameof(ManualWallCreatePage), page => _ = ((ManualWallCreatePage)page).OpenPendingAsync(row.Row.VersionId, ShowWall));
+    }
+
+    private long? focusVersion;
+    internal void FocusVersion(long id)
+    {
+        focusVersion = id;
+        if (IsLoaded) _ = ReloadAsync();
     }
 
     internal void AddProjectAction(string labelKey, bool beforePipeline, RoutedEventHandler click)
@@ -157,6 +183,12 @@ public partial class BimWallList : UserControl
             var rows = result.Rows.Select(r => new DisplayRow(r)).ToArray();
             Rows.ItemsSource = rows;
             checks?.Reset(rows);
+            if (focusVersion is long version && rows.FirstOrDefault(r => r.Row.VersionId == version) is {} focus)
+            {
+                Rows.SelectedItem = focus;
+                Rows.ScrollIntoView(focus);
+                focusVersion = null;
+            }
             Status.Text = result.Total == 0 ? LocalizationService.Instance["Bim_NoMatch"] : "";
         }
         catch (Exception ex) { if (id == _request) Status.Text = ex.Message; }

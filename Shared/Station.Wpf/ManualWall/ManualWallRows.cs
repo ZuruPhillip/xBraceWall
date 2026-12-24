@@ -20,13 +20,13 @@ namespace Station.Wpf.ManualWall
     public partial class ManualColumnRow : SelectableRow
     {
         [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(EndX))]
         private double _startX;
 
         [ObservableProperty]
         private double _startZ;
 
-        [ObservableProperty]
-        private double _endX;
+        public double EndX => StartX;
 
         [ObservableProperty]
         private double _endZ;
@@ -35,28 +35,6 @@ namespace Station.Wpf.ManualWall
         [ObservableProperty]
         private string _sideText = "-";
 
-        /// <summary>防止起点/终点 X 联动时递归</summary>
-        private bool _isSyncingX;
-
-        /// <summary>中心线竖直，起点与终点 X 始终一致</summary>
-        partial void OnStartXChanged(double value)
-        {
-            if (_isSyncingX) return;
-
-            _isSyncingX = true;
-            EndX = value;
-            _isSyncingX = false;
-        }
-
-        /// <summary>中心线竖直，终点与起点 X 始终一致</summary>
-        partial void OnEndXChanged(double value)
-        {
-            if (_isSyncingX) return;
-
-            _isSyncingX = true;
-            StartX = value;
-            _isSyncingX = false;
-        }
     }
 
     /// <summary>
@@ -141,7 +119,7 @@ namespace Station.Wpf.ManualWall
 
         /// <summary>Y 坐标（沿墙厚方向）</summary>
         [ObservableProperty]
-        private double _y;
+        private double _y = 50;
     }
 
     /// <summary>

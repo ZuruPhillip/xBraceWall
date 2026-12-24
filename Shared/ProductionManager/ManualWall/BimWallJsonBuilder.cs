@@ -156,7 +156,7 @@ namespace ProductionManager.ManualWall
             {
                 Pn = ManualWallDefaults.BendingKeyPn,
                 Points = config.BottomKeyXs
-                    .Select(x => new PointXyDto { X = x, Y = config.BottomKeyY })
+                    .Select(x => new PointXyDto { X = x, Y = config.ReflectThroughThickness(config.BottomKeyY) })
                     .ToList()
             };
         }
@@ -166,7 +166,7 @@ namespace ProductionManager.ManualWall
             var topPlateWidth = ManualWallDefaults.GetTopPlateWidth(config.Thickness);
 
             var studsPoints = config.TopKeyXs
-                .Select(x => new PointXyzDto { X = x, Y = config.TopKeyY, Z = config.Height })
+                .Select(x => new PointXyzDto { X = x, Y = config.ReflectThroughThickness(config.TopKeyY), Z = config.Height })
                 .ToList();
 
             var cutoutPoints = config.BracingXs
@@ -283,7 +283,7 @@ namespace ProductionManager.ManualWall
         {
             var points = config.PositioningHoles
                 .Where(p => p != null)
-                .Select(p => new PointXyzDto { X = p.X, Y = p.Y, Z = 0f })
+                .Select(p => new PointXyzDto { X = p.X, Y = config.ReflectThroughThickness(p.Y), Z = 0f })
                 .ToList();
 
             if (points.Count == 0)

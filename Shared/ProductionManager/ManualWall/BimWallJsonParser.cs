@@ -87,7 +87,7 @@ namespace ProductionManager.ManualWall
             if (points == null || points.Count == 0)
                 return;
 
-            config.BottomKeyY = points[0].Y;
+            config.BottomKeyY = config.ReflectThroughThickness(points[0].Y);
             config.BottomKeyXs = points.Select(p => p.X).ToList();
         }
 
@@ -103,7 +103,7 @@ namespace ProductionManager.ManualWall
 
             if (studsPoints.Count > 0)
             {
-                config.TopKeyY = studsPoints[0].Y;
+                config.TopKeyY = config.ReflectThroughThickness(studsPoints[0].GetYOrDefault(WallConstants.StudEdgeDistance));
                 config.TopKeyXs = studsPoints.Select(p => p.X).ToList();
             }
 
@@ -127,7 +127,7 @@ namespace ProductionManager.ManualWall
 
             config.PositioningHoles = points
                 .Where(p => p != null)
-                .Select(p => new ManualPositioningHoleConfig { X = p.X, Y = p.Y })
+                .Select(p => new ManualPositioningHoleConfig { X = p.X, Y = config.ReflectThroughThickness(p.Y) })
                 .ToList();
         }
 

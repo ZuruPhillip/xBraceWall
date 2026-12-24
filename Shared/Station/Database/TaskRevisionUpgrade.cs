@@ -9,9 +9,17 @@ internal static class TaskRevisionUpgrade
 {
     internal const string Name = "production_task_revisions_1";
     internal const string MomModels = "wall_mom_models_1";
+    internal const string PendingWallEdit = "pending_wall_edit_1";
     internal static async Task RunAsync(MySqlConnection connection, bool initialize, CancellationToken ct, string module = Name)
     {
-        using var reader = new StreamReader(typeof(TaskRevisionUpgrade).Assembly.GetManifestResourceStream(module == Name ? "TaskRevisions.sql" : "WallMomModels.sql")!);
+        var resource = module switch
+        {
+            Name => "TaskRevisions.sql",
+            MomModels => "WallMomModels.sql",
+            PendingWallEdit => "PendingWallEdit.sql",
+            _ => throw new ArgumentOutOfRangeException(nameof(module))
+        };
+        using var reader = new StreamReader(typeof(TaskRevisionUpgrade).Assembly.GetManifestResourceStream(resource)!);
         var sql = (await reader.ReadToEndAsync(ct)).Replace("\r\n","\n");
         var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(sql)));
         async Task<object?> Query(string command, params (string Name, object Value)[] args)

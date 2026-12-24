@@ -9,6 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MySqlConnector;
 using ProductionManager.Services;
+using Newtonsoft.Json.Linq;
 using Station.Security;
 using Xunit;
 
@@ -140,10 +141,13 @@ public sealed class ProductionTests : IAsyncLifetime
         for (int i = 0; i < 23; i++)
         {
             var code = $"W{i:D2}";
-            await Imports.ImportWallAsync("Paging", code, 1, Sample);
+            var json = JObject.Parse(Sample);
+            json["wallName"] = $"North wall {i}";
+            var source = json.ToString();
+            await Imports.ImportWallAsync("Paging", code, 1, source);
             var first = (await reader.ListAsync(false, "Paging", code)).Single();
             await Releases.ReleaseAsync(first.VersionId);
-            if (i == 22) await Imports.ImportWallAsync("Paging", code, 1, Sample + " ");
+            if (i == 22) await Imports.ImportWallAsync("Paging", code, 1, source + " ");
         }
         await db.ProcessTasks.Where(t => t.ProcessCode == ProcessCode.Splice)
             .ExecuteUpdateAsync(u => u.SetProperty(t => t.Status, ProcessTaskStatus.Ready));
@@ -157,6 +161,8 @@ public sealed class ProductionTests : IAsyncLifetime
         Assert.Equal(2, end.Rows.Last().Revision);
         var job = (await reader.PageAsync(true, "Paging", "", 3, 10)).Rows.Last();
         Assert.Equal("W22", job.WallCode);
+        Assert.Equal("North wall 22", job.WallName);
+        Assert.Equal("North wall 22", end.Rows.Last().WallName);
         Assert.Equal(1, job.Revision);
         Assert.Equal(ProcessTaskStatus.Ready, job.Stage);
         Assert.Null(end.Rows.Last().Stage);
@@ -172,6 +178,72 @@ public sealed class ProductionTests : IAsyncLifetime
         Assert.Empty(result.Errors);
         await using var db = _factory.CreateDbContext();
         return (await db.Walls.SingleAsync()).CurrentVersionId!.Value;
+    }
+
+    [Theory]
+    [InlineData("length")]
+    [InlineData("height")]
+    [InlineData("thickness")]
+    public async Task EditPendingMultiSliceWallInPlace(string dimension)
+    {
+        var raw = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "TB006", "0", "Walls", "D887AB57-4666-B629-A081-688527919886_1.mjson"));
+        var versionId = await ImportAsync(raw);
+        var service = new PendingWallEditService(_factory, _guard, _actor);
+        var original = await service.OpenAsync(versionId);
+        await using var db = _factory.CreateDbContext();
+        var item = await db.OrderItems.AsNoTracking().SingleAsync();
+        await db.WallVersions.ExecuteUpdateAsync(u => u.SetProperty(v => v.MomJson, "old model"));
+        await service.SaveAsync(original, original.Json, "Renamed", 2);
+        var renamed = await service.OpenAsync(versionId);
+        Assert.Equal(("Renamed", 2), (renamed.WallName, renamed.Floor));
+        Assert.Equal(4, await db.WallSlices.CountAsync());
+        Assert.True(JToken.DeepEquals(JObject.Parse(raw)["aacSlices"], JObject.Parse(renamed.Json)["aacSlices"]));
+        Assert.Null((await db.WallVersions.AsNoTracking().SingleAsync()).MomJson);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(original, original.Json, "Stale", 1));
+        _actor.Deny = Permission.EditWall;
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => service.SaveAsync(renamed, renamed.Json, "No permission", 1));
+        _actor.Deny = null;
+        var design = JObject.Parse(renamed.Json);
+        if (dimension == "thickness") design["coreThickness"] = 300;
+        else
+        {
+            var axis = dimension == "length" ? "x" : "y";
+            foreach (var point in design["aacWallElevation"]!["contour"]!.Where(p => p.Value<double>(axis) > 0))
+                point[axis] = point.Value<double>(axis) + 100;
+            if (dimension == "height") design["coreHeight"] = design.Value<double>("coreHeight") + 100;
+        }
+        await service.SaveAsync(renamed, design.ToString(), renamed.WallName, renamed.Floor);
+        var resized = await service.OpenAsync(versionId);
+        await service.SaveAsync(resized, resized.Json, "New name", 3);
+        var v = await db.WallVersions.AsNoTracking().SingleAsync();
+        Assert.Equal((versionId, 1, WallVersionStatus.Pending, 0, true), (v.Id, v.VersionNo, v.Status, v.SliceCount, v.NeedsSliceGeneration));
+        Assert.Empty(await db.WallSlices.ToListAsync());
+        Assert.Empty((JArray)JObject.Parse(v.BimJson)["aacSlices"]!);
+        Assert.Equal(MjsonImportService.ContentHash(v.BimJson), v.ContentHash);
+        Assert.Equal(item.Id, (await db.OrderItems.SingleAsync()).Id);
+        Assert.Equal(item.ProductionOrderId, (await db.Orders.SingleAsync()).Id);
+        var orders = new ProductionOrderService(_factory, _guard, _actor);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Releases.ReleaseAsync(versionId));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => orders.ReleaseItemAsync(item.Id, default));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => orders.ReleaseAsync(item.ProductionOrderId, default));
+        Assert.Empty(await db.ProcessTasks.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ReleasedOrSupersededEditorCannotSaveAndIrregularOutlineCannotOpen()
+    {
+        var raw = await File.ReadAllTextAsync(Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "TB006", "0", "Walls"))[0]);
+        long id = await ImportAsync(raw);
+        var service = new PendingWallEditService(_factory, _guard, _actor);
+        var original = await service.OpenAsync(id);
+        await Releases.ReleaseAsync(id);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(original, raw, "Stale", 1));
+        await Releases.WithdrawAsync(id);
+        var irregular = JObject.Parse(raw);
+        irregular["aacWallElevation"]!["contour"]![1]!["x"] = 100;
+        long next = await ImportAsync(irregular.ToString());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.OpenAsync(next));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.SaveAsync(original, raw, "Stale", 1));
     }
 
     [Fact]
@@ -381,7 +453,8 @@ public sealed class ProductionTests : IAsyncLifetime
         await using var db = _factory.CreateDbContext();
         using var delta=new StreamReader(typeof(Station.StationOptions).Assembly.GetManifestResourceStream("TaskRevisions.sql")!);
         using var mom = new StreamReader(typeof(Station.StationOptions).Assembly.GetManifestResourceStream("WallMomModels.sql")!);
-        var changes=await delta.ReadToEndAsync() + "\n" + await mom.ReadToEndAsync();
+        using var edit = new StreamReader(typeof(Station.StationOptions).Assembly.GetManifestResourceStream("PendingWallEdit.sql")!);
+        var changes=await delta.ReadToEndAsync() + "\n" + await mom.ReadToEndAsync() + "\n" + await edit.ReadToEndAsync();
         foreach (var table in db.Model.GetRelationalModel().Tables)
         {
             var match = Regex.Match(schema, @"CREATE TABLE IF NOT EXISTS " + table.Name + @" \((.*?)\) ENGINE=InnoDB;", RegexOptions.Singleline);

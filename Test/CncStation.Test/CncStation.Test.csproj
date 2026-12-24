@@ -8,6 +8,7 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
+    <None Include="../../TB006/0/Walls/D887AB57-4666-B629-A081-688527919886_1.mjson" Link="Fixtures/PendingWall.mjson" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../Application/CncStation/Resources/TestMjsons/Wall1.mjson" Link="Fixtures/Wall1.mjson" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.0" />
